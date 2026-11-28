@@ -2,7 +2,7 @@
 
 BigBrain är ett privat hemmaprojekt. Pengar och behörighetsgränser skyddas hårt; resten får gå sönder, rullas tillbaka och återskapas. En regel som inte skyddar mot ekonomisk skada, dataförlust eller överskridna behörighetsgränser ska vara kort eller saknas.
 
-**Finance KISS – ägarinriktning 2026-11-27:** Finance är ett privat forsknings- och investeringsverktyg för en enda ägares egna tillgångar, inte en enterprise- eller revisionsprodukt. Kräv endast kontroller som konkret skyddar kapital, behörigheter, användardata, källrättigheter eller forskningsresultatens riktighet. Separera praktiskt spårbar intern RESEARCH från *oberoende verifierad prospektiv evidens*; lokal tid/NTP, hashkedja och egen journal är inte extern tidsattest. Låt inte evidensambitioner eller organisationsprocesser utan påvisat behov blockera säkert avgränsat forskningsarbete. Finanshandel, nycklar, root och ändringar av skyddsregler förblir nivå 3. Gällande nivå-2-villkor och verifieringskrav står kvar tills de faktiskt är uppfyllda. [Kanonisk avgränsning](docs/policy/risk-policy.md#finance--privat-kiss-inriktning-2026-11-27).
+**Finance Snowball – ägarbeslut 2026-11-28.** Utveckla Finance i BigBrain som ett privat projekt för historisk analys, backtester och lokal simulerad handel. Produktägaren styr omfattning och prioritering. Använd relevanta tester och vanlig CI. Ingen numerisk riskklass, isoleringsacceptans, särskild DoD-acceptans eller obligatorisk oberoende granskning krävs för det här arbetet. Denna arbetsregel gäller före de generella processkraven nedan. [Finance-policyn](docs/policy/risk-policy.md#finance--privat-kiss-inriktning-2026-11-27).
 
 ## 1. Roller och auktoritet
 
@@ -26,7 +26,7 @@ Välj enklaste lösning som uppfyller kraven och återanvänd befintliga kompone
 - Nivå 2, normal drift: beständiga data, databasstruktur, API-beteende, schemaläggning och åtkomst till hushållsdata.
 - Nivå 3, ekonomisk säkerhet: order, PAPER/LIVE, handels- eller kapitalauktoritet, ekonomiska nycklar eller konton, root, sudo, Docker-root, Docker-socket, administratörsåtkomst, en väg från en vanlig modul till dessa, samt ändringar av skyddsreglerna själva.
 
-Finance med handelsförmåga är alltid nivå 3. Finance RESEARCH på historisk data är nivå 2 först när ägaren i `docs/STATUS.md` har noterat att isoleringsvillkoren och RESEARCH-garantin i risk-policyn är verifierade; tills dess är Finance nivå 3.
+Särskilda regler för Finance Snowball står ovan. Riktiga order, kapital, mäklarbehörigheter och privilegier följer de ordinarie skyddsreglerna.
 Risknivå anges i uppdraget. Vid verklig osäkerhet om en nivå 3-trigger används den högre nivån; Codex får inte sänka nivån för att undvika granskning. Risknivå ger ingen ny auktorisering.
 Tillfällig nivå 2-grind: självständig deployment av databasändringar får inte aktiveras förrän
 verifierad daglig backup av viktiga databaser och minst ett lyckat isolerat återställningsprov
@@ -48,7 +48,7 @@ Undvik kontrollomgångar, vänteloopar och administration utan nödvändig verif
 - Destruktiva funktioner kräver tydlig auktorisering, uttrycklig bekräftelse och audit. Radera eller skriv aldrig över användardata. Ändra inte andra containers, tjänster eller konfigurationer utan uttryckligt uppdrag.
 - Moduler läser eller skriver inte andra modulers datalager direkt. Externa tjänster kapslas bakom adapters; publika API:er versionssätts och API-fel använder Problem Details.
 - `BigBrain.Brain` innehåller endast AI-orkestrering. AI får bara använda deklarerade capabilities genom det auktoriserade API:t; godtycklig tredjepartskod laddas inte i API, Web eller Brain.
-- Finance-ADR:erna om risk, rättigheter, lineage, vetenskaplig integritet och kapitalgränser gäller som tekniska krav. Dokumentationspublicering och RESEARCH ger ingen tradingbehörighet. Före simulerad eller riktig handel krävs separat ägarbeslut och förlustgränser som inte enbart beror på strategikod.
+- Finance-ADR:erna om risk, rättigheter, lineage, vetenskaplig integritet och kapitalgränser gäller som tekniska krav. Dokumentationspublicering och RESEARCH ger ingen tradingbehörighet. Före riktig handel krävs separat ägarbeslut och förlustgränser som inte enbart beror på strategikod.
 - Permanenta generella root-, sudo- och Docker-root-ekvivalenta privilegieökningar kräver nivå 3, oberoende granskning, avgränsade och återkallbara rättigheter samt sanerad loggning. Docker-gruppåtkomst till rootful Docker är root-ekvivalent. Ägargodkännande ersätter inte teknisk verifiering av privilegiegränsen.
 
 ## 6. Dokumentation – minsta beständiga sanning
