@@ -730,6 +730,10 @@ not as investment logic or evidence of profitability.
   canonical normalizer, carries explicit gaps into replay evidence and delegates correction
   membership to the existing immutable assembler. Its journal contains policy/deletion,
   counts, findings and result revision, never authentication material.
+  Journal quality findings aggregate normalization findings and the current acquisition's
+  deduplicated explicit gap evidence, preserving finding code and revision-member identity.
+  Gap findings do not increase accepted/rejected/duplicate observation counts; inherited
+  revision gaps are not reported as newly acquired evidence.
 - `HistoricalDatasetManifest` binds exact revision membership to deterministic SHA-256,
   schema/storage versions, scope and coverage, acquisition and entitlement evidence,
   counts, correction lineage and retention/deletion obligations without credentials or

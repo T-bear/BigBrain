@@ -270,11 +270,15 @@ public sealed class HistoricalDataIngestionPipeline
 
         var gaps = unique.SelectMany(batch => batch.Gaps).OrderBy(value => value.TradingDate)
             .ThenBy(value => value.Id.Value, StringComparer.Ordinal).GroupBy(value => value.Id).Select(group => group.First()).ToArray();
+        var qualityFindings = normalized.Findings.ToBuilder();
         foreach (var gap in gaps)
         {
             var evidence = new ReplayQualityEvidence(gap.InstrumentId, gap.TradingDate, gap.FindingCode,
                 gap.Classification, gap.ObservedAtUtc, request.DestinationRevision.Id, gap.Evidence);
-            members.Add(DatasetRevisionMember.ForQualityEvidence(MemberId(gap.Id), evidence, request.Policy));
+            var member = DatasetRevisionMember.ForQualityEvidence(MemberId(gap.Id), evidence, request.Policy);
+            members.Add(member);
+            qualityFindings.Add(new MarketDataQualityFinding(gap.FindingCode, member.LogicalObservationIdentity,
+                $"Explicit gap evidence: {gap.Classification}."));
         }
 
         var corrections = unique.SelectMany(batch => batch.Corrections).OrderBy(value => value.AvailableAtUtc)
@@ -283,13 +287,14 @@ public sealed class HistoricalDataIngestionPipeline
                 MemberId(value.ReplacementObservationId), value.AvailableAtUtc, value.ReasonCode, value.Evidence)).ToArray();
         var revision = ImmutableDatasetRevisionAssembler.Assemble(
             new DatasetRevisionAssemblyRequest(request.DestinationRevision, parent, members, corrections));
+        // Gap evidence is a quality finding, not a received observation rejected by normalization.
         var duplicateObservations = normalized.Findings.Count(value => value.Code == MarketDataFindingCode.DuplicateObservation);
         var journal = new AcquisitionJournalEntry(request.Id, AcquisitionOutcome.Accepted, request.Provider,
             request.ProviderDataset, request.InstrumentId, request.FromDate, request.ToDate, request.AcquiredAtUtc,
             request.Policy, policy!.Evidence, entitlement.Retention, entitlement.Deletion, entitlement.DeletionDeadlineUtc,
             received.Length, received.Length - unique.Length, normalized.Accepted.Length + actions.Length,
             normalized.Findings.Count(value => value.Code != MarketDataFindingCode.DuplicateObservation), duplicateObservations,
-            normalized.Findings, revision.Id, MarketDataEntitlementReasons.Allowed);
+            qualityFindings.ToImmutable(), revision.Id, MarketDataEntitlementReasons.Allowed);
         return new HistoricalDataIngestionResult(journal, revision, normalized.Accepted, actions.Select(value => value.Canonical).ToImmutableArray());
     }
 

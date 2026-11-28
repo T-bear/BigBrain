@@ -129,6 +129,14 @@ public sealed class FinanceHistoricalDataAcquisitionTests
         var result = Pipeline().Prepare(Request(), Policy(), Adapter(Batch("gap", [], gaps: [gap])));
         var member = Assert.Single(result.Revision!.Members);
         Assert.Equal(ObservationGapClassification.ProviderGap, member.QualityEvidence!.Classification);
+        var finding = Assert.Single(result.Journal.QualityFindings);
+        Assert.Equal(MarketDataFindingCode.ProviderGap, finding.Code);
+        Assert.Equal(member.LogicalObservationIdentity, finding.ObservationIdentity);
+        Assert.Equal("Explicit gap evidence: ProviderGap.", finding.Reason);
+        Assert.Equal(result.Revision.Id, result.Journal.ResultingRevisionId);
+        Assert.Equal(0, result.Journal.AcceptedObservationCount);
+        Assert.Equal(0, result.Journal.RejectedObservationCount);
+        Assert.Equal(0, result.Journal.DuplicateObservationCount);
 
         var calendar = new SyntheticMarketSessionCalendar(Xsto, "XSTO", "Europe/Stockholm",
             [Trading(new DateOnly(2024, 6, 4))]);
@@ -136,6 +144,56 @@ public sealed class FinanceHistoricalDataAcquisitionTests
             result.Revision.Id, Provider, Product, "XSTO", Utc(2024, 6, 4, 0), Utc(2024, 6, 6, 0),
             [Instrument], [], [], [member.QualityEvidence]));
         Assert.Contains(replay, value => value.GapClassification == ObservationGapClassification.ProviderGap);
+    }
+
+    [Theory]
+    [InlineData(MarketDataFindingCode.ProviderGap, ObservationGapClassification.ProviderGap)]
+    [InlineData(MarketDataFindingCode.MissingObservation, ObservationGapClassification.MissingObservation)]
+    [InlineData(MarketDataFindingCode.InvalidPriceRange, ObservationGapClassification.InvalidObservation)]
+    public void JournalAggregatesExplicitGapsAndNormalizationFindingsWithoutInflatingObservationCounts(
+        MarketDataFindingCode code, ObservationGapClassification classification)
+    {
+        var gap = new AcquiredGapEvidence(new ProviderObservationId("gap-1"), Instrument, new DateOnly(2024, 6, 4),
+            code, classification, Acquired, new EvidenceReference("fixture:explicit-quality"));
+        var first = Batch("batch-a", [Bar("bar-a", new DateOnly(2024, 6, 3), 10m)], gaps: [gap]);
+        var second = Batch("batch-b", [Bar("bar-b-copy", new DateOnly(2024, 6, 3), 10m),
+            Bar("bar-c-conflict", new DateOnly(2024, 6, 3), 11m)], gaps: [gap]);
+
+        var result = Pipeline().Prepare(Request(), Policy(), Adapter(second, first, first));
+        var reordered = Pipeline().Prepare(Request(), Policy(), Adapter(first, first, second));
+
+        Assert.Equal(1, result.Journal.DuplicateBatchCount);
+        Assert.Equal(1, result.Journal.AcceptedObservationCount);
+        Assert.Equal(1, result.Journal.RejectedObservationCount);
+        Assert.Equal(1, result.Journal.DuplicateObservationCount);
+        Assert.Equal([MarketDataFindingCode.DuplicateObservation, MarketDataFindingCode.ConflictingObservation, code],
+            result.Journal.QualityFindings.Select(value => value.Code));
+        Assert.Equal($"Explicit gap evidence: {classification}.", result.Journal.QualityFindings[2].Reason);
+        Assert.Equal(result.Journal.QualityFindings.ToArray(), reordered.Journal.QualityFindings.ToArray());
+        Assert.Equal(HistoricalDatasetIntegrity.Compute(result.Revision!), HistoricalDatasetIntegrity.Compute(reordered.Revision!));
+        Assert.Equal(10m, Assert.Single(result.Bars).Close.Value);
+        var qualityMember = Assert.Single(result.Revision!.Members.Where(value => value.QualityEvidence is not null));
+        Assert.Equal(qualityMember.LogicalObservationIdentity, result.Journal.QualityFindings[2].ObservationIdentity);
+        Assert.Equal(gap.Evidence, qualityMember.QualityEvidence!.Evidence);
+    }
+
+    [Fact]
+    public void JournalDoesNotReportInheritedGapAsNewAcquisitionEvidence()
+    {
+        var gap = new AcquiredGapEvidence(new ProviderObservationId("gap-1"), Instrument, new DateOnly(2024, 6, 4),
+            MarketDataFindingCode.ProviderGap, ObservationGapClassification.ProviderGap, Acquired,
+            new EvidenceReference("fixture:explicit-provider-gap"));
+        var parent = Pipeline().Prepare(Request(), Policy(), Adapter(Batch("parent", [], gaps: [gap])));
+        var acquired = Acquired.AddDays(1);
+        var child = Pipeline().Prepare(Request("revision-002", acquired, parent.Revision!.Id), Policy(validAt: acquired),
+            Adapter(Batch("child", [Bar("bar-1", new DateOnly(2024, 6, 3), 10m, "revision-002", acquired)],
+                receivedAt: acquired, revision: "revision-002")), parent.Revision);
+
+        Assert.Single(parent.Journal.QualityFindings);
+        Assert.Empty(child.Journal.QualityFindings);
+        Assert.Single(child.Revision!.Members.Where(value => value.QualityEvidence is not null));
+        Assert.Equal(1, child.Journal.AcceptedObservationCount);
+        Assert.Equal(0, child.Journal.RejectedObservationCount);
     }
 
     [Fact]
