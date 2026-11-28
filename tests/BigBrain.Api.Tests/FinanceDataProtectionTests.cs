@@ -66,6 +66,38 @@ public sealed class FinanceDataProtectionTests
             fixture.ProtectionOptions with { RestoreStagingDirectory = fixture.BackupDirectory }));
     }
 
+    public static bool IsLinux => OperatingSystem.IsLinux();
+
+    [Fact(Skip = "Requires Linux file permissions", SkipUnless = nameof(IsLinux))]
+    public void ProtectedArchiveCorruptionDrillPreservesReadOnlySourceAndRemovesScratch()
+    {
+        if (!OperatingSystem.IsLinux()) throw new PlatformNotSupportedException();
+        using var fixture = new ProtectionFixture(); fixture.PromoteWiki();
+        var manifest = fixture.Protection.CreatePublicDomainBackup(DateTimeOffset.UtcNow, "synthetic");
+        var artifactPath = Path.Combine(fixture.BackupDirectory, manifest.Artifacts.Single().Path);
+        var manifestPath = Path.Combine(fixture.BackupDirectory, manifest.BackupId + ".manifest.json");
+        var originalArtifact = File.ReadAllBytes(artifactPath);
+        var originalManifest = File.ReadAllBytes(manifestPath);
+        File.SetUnixFileMode(artifactPath, UnixFileMode.UserRead);
+        File.SetUnixFileMode(manifestPath, UnixFileMode.UserRead);
+        Assert.Equal(UnixFileMode.UserRead, File.GetUnixFileMode(artifactPath));
+        Assert.Equal(UnixFileMode.UserRead, File.GetUnixFileMode(manifestPath));
+        var reader = new FinanceDataProtectionStore(fixture.Market, fixture.ProtectionOptions with { ReadOnlyArchive = true });
+        Assert.True(reader.Verify(manifest.BackupId));
+
+        var result = reader.DrillCorruption(manifest.BackupId);
+
+        Assert.True(result.ChecksumMismatchDetected);
+        Assert.True(result.RestoreRejected);
+        Assert.Equal("CorruptedCopyRejectedThenRemoved", result.StagingState);
+        Assert.Equal(originalArtifact, File.ReadAllBytes(artifactPath));
+        Assert.Equal(originalManifest, File.ReadAllBytes(manifestPath));
+        Assert.Equal(UnixFileMode.UserRead, File.GetUnixFileMode(artifactPath));
+        Assert.Equal(UnixFileMode.UserRead, File.GetUnixFileMode(manifestPath));
+        Assert.True(reader.Verify(manifest.BackupId));
+        Assert.Empty(Directory.EnumerateFileSystemEntries(fixture.ProtectionOptions.RestoreStagingDirectory));
+    }
+
     [Fact]
     public void ArtifactTraversalAndLinksCannotEscapeArchiveOrBeRestored()
     {

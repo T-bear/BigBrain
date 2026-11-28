@@ -7,6 +7,75 @@ The [five host conditions and four CI guarantees](../../policy/risk-policy.md#fi
 remain the DoD. No policy change or owner acceptance is recorded.
 **RESEARCH / 0 SEK / NONE; G3a BLOCKED / G3b NOT RUN.**
 
+## Bounded P1-01 repair — 2026-11-28
+
+**REVIEW CHECKPOINT / RISK 3 / NOT QUALIFIED.** Owner authorized one bounded repair
+on the same checkpoint, starting at `4334653ebb7cd5cd698211fbae300143e27a5197`, tree
+`2f6dd56bb31c70b135605f56ad38ffd98bcf9b4a`; accepted main remains
+`bb8c4b021dea69a674df92ade79b45d3c440fb6e`. Local identities match; GitHub connector
+readback confirms both branch heads. This supersedes the previous candidate's pending
+publication status: that SHA was published. Owner reports ordinary host documentation
+and whitespace verification **PASS** before that publication. GitHub readback confirms
+[CI 46158490251](https://github.com/T-bear/BigBrain/actions/runs/46158490251) for that exact
+SHA: six jobs **SUCCESS**, including the non-required candidate-package job.
+These are prior-candidate results, not verification of this repair.
+
+**Requirement and defect (BB-163 / P1-01):** the H5 protected-reader contract above the
+cutover boundary and ADR 0028 require isolated verification while preserving archive
+bytes/permissions. Publisher files are 0400. Independent review supplied an unprivileged
+synthetic .NET SDK 10.0.302 reproduction: source `UserRead`, `File.Copy` destination
+`UserRead`, append denied. `DrillCorruption` therefore cannot complete its promised
+corruption detection on publisher output. Prior green CI did not cover this mode.
+
+**Minimal design:** keep `File.Copy`, verification, result semantics and `finally`
+cleanup; change permissions only on the newly created scratch copy. On Unix set exact
+owner read/write (0600); on Windows clear only its ReadOnly attribute. No source chmod,
+publisher change, archive write authority, group/world grant or new architecture.
+
+**Authorized DoD:** (1) reproduce with a real Linux 0400 source; (2) repair only private
+scratch writability; (3) protected-mode regression detects/rejects corruption and proves
+original artifact/manifest bytes and modes unchanged plus scratch removal; (4) run the
+targeted regression, existing data-protection tests and build; (5) check diff/docs and
+preserve unrelated cache; (6) record exact results/limits and publish a review checkpoint
+if permitted. Independent final review is **PENDING**, never inferred from local tests.
+H3/H4, actual H2/H5 host qualification and separately authorized real cutover remain pending.
+No production data, credentials, providers, Docker/socket, privilege, real backup operation,
+runtime change, deployment, policy relaxation or merge is authorized or performed.
+
+### P1-01 verification evidence and limits
+
+One implementation repair attempt. Synthetic Linux fixtures only, unprivileged user,
+.NET SDK 10.0.302/runtime 10.0.10; clean child environment, no provider/network calls.
+
+| Command/check | Exact result |
+| --- | --- |
+| API test project Release build before fix, after adding regression | PASS, 0 warnings/errors. |
+| New regression against unchanged `DrillCorruption` | Expected FAIL, exit 1: 1 total / 1 failed / 0 skipped, `UnauthorizedAccessException` at scratch append. Confirms the independent report locally. |
+| `dotnet build tests/BigBrain.Api.Tests/BigBrain.Api.Tests.csproj --configuration Release --no-restore --disable-build-servers -m:1 -p:UseSharedCompilation=false` after fix | PASS, exit 0, 0 warnings/errors. Uses cached dependencies. |
+| In-process runner: `-method BigBrain.Api.Tests.FinanceDataProtectionTests.ProtectedArchiveCorruptionDrillPreservesReadOnlySourceAndRemovesScratch -failSkips -noLogo` | PASS, exit 0: 1 total / 0 failed / 0 skipped. |
+| Same runner: `-class BigBrain.Api.Tests.FinanceDataProtectionTests -failSkips -noLogo` | PASS, exit 0: 11 total / 0 failed / 0 skipped; includes existing classification, deterministic backup/restore, rejection, protected archive, traversal/link, cleanup and disk-gate coverage. |
+| `dotnet format whitespace --folder . --include src/BigBrain.Api/Finance/FinanceDataProtection.cs tests/BigBrain.Api.Tests/FinanceDataProtectionTests.cs --verify-no-changes` | PASS, exit 0. |
+| `dotnet format tests/BigBrain.Api.Tests/BigBrain.Api.Tests.csproj --include src/BigBrain.Api/Finance/FinanceDataProtection.cs tests/BigBrain.Api.Tests/FinanceDataProtectionTests.cs --verify-no-changes --no-restore` | FAIL/environment, exit 1: formatter build-host pipe connection denied (`SocketException 13`; child exit 137). No semantic-format PASS claimed. |
+| `node scripts/verify-documentation.mjs` | FAIL/environment, exit 1: `spawnSync git EPERM`. |
+| Exact documentation validation body in temporary copy, replacing only Git file-list acquisition with separately captured `git ls-files --cached --others --exclude-standard` output | PASS, exit 0: 298 Markdown files / 58 unique backlog IDs. Explicit fallback, not canonical-command PASS. |
+| `git diff HEAD --check`, scoped diff review, unrelated cache SHA-256 comparison | PASS; only the two C# files and four canonical documents changed. Cache unchanged and excluded from staging. |
+| Git remote read and `git push --dry-run` | BLOCKED, exit 128: SSH system configuration owner/permissions rejected. Git/SSH permissions unchanged. Staging succeeds in this session; the previous index-lock block is historical. |
+
+Publication remains blocked by that transport preflight. Local repair commit/tree identity
+comes from Gitmetadata, not a self-referential SHA in this text. The last verified remote
+checkpoint is still `4334653ebb7cd5cd698211fbae300143e27a5197`; its local object has tree
+`2f6dd56bb31c70b135605f56ad38ffd98bcf9b4a`. Preserve the bounded delta for publication
+from an already authorized environment; no alternate history or permission workaround.
+
+Runner command prefix is `dotnet tests/BigBrain.Api.Tests/bin/Release/net10.0/BigBrain.Api.Tests.dll`.
+Regression verifies actual 0400 artifact **and manifest**, protected reader mode, mismatch
+and restore-rejection results, unchanged original bytes/modes, original verification still
+passing and an empty scratch directory. It does not prove read-only mount enforcement,
+cross-principal isolation or live backup custody. Windows attribute handling is implemented
+but not executed here; the Linux regression explicitly skips on other platforms.
+The unchanged publisher/network Python suites and full solution suite were not rerun;
+their prior results do not substitute for new exact-candidate CI. No final review PASS.
+
 ## Bounded H2/H5 implementation candidate — 2026-11-28
 
 **REVIEW CHECKPOINT / RISK 3 / NOT QUALIFIED.** Later explicit owner authorization

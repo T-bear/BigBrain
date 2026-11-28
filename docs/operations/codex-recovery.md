@@ -8,20 +8,26 @@ Detta är ingången för aktiva avbrott och osäkra återhämtningsbehov, inte e
 ## Finance RESEARCH nivå-2-kvalificering — H2/H5-återupptagning 2026-11-28
 
 **INTERRUPTED — SAFE TO RESUME / REVIEW CHECKPOINT, inte Merge Candidate.**
-Kreditavbrottet i process 1174584 är återupptaget inom uttryckligt ägarmandat, risk 3.
-Samma branch/worktree `checkpoint/finance-research-level2-isolation-20261127`;
-HEAD och GitHub-checkpoint `d2123f6e63524068355318d3db3db38c6e450717`, main
-`bb8c4b021dea69a674df92ade79b45d3c440fb6e`, omverifierade via GitHub-anslutningen.
-De nio ursprungliga staged filerna och orelaterad `scripts/__pycache__/` är bevarade.
-Ingen exekverbar fil ändrades vid återupptagningen; STATUS/runbook/recovery har ostagead
-slutavstämning. Build och 34/34 fokuserade C#-tester PASS; Python 288 PASS / 3 SKIP.
-Format FAIL/miljöblockerad (intern pipe); ordinarie dokumentkontroll FAIL/miljöblockerad
-(Git subprocess), samma kontroller med explicit filistefallback PASS. Full evidens och
-begränsningar finns i [kandidatavsnittet](runbooks/finance-research-isolation-qualification.md#bounded-h2h5-implementation-candidate--2026-11-28).
-Publicering återstår: skrivskyddad Gitmetadata nekar indexlås; SSH-konfiguration nekar
-remote-kommandot. Inga rättigheter ändrades. Nästa steg är endast slutliga kanoniska
-kontroller, staging/commit/push av bevarad delta och remote-match i redan behörig miljö,
-sedan oberoende kandidatgranskning. Ingen ny implementationsloop behövs utifrån körda tester.
+Tidigare H2/H5-arbete är publicerat som `4334653ebb7cd5cd698211fbae300143e27a5197`, tree
+`2f6dd56bb31c70b135605f56ad38ffd98bcf9b4a`; GitHub-readback bekräftar checkpoint och main
+`bb8c4b021dea69a674df92ade79b45d3c440fb6e`. Exakt CI 46158490251: sex SUCCESS.
+Ägaren rapporterar ordinarie hostdokumentation/whitespace PASS före den publiceringen.
+Tidigare uppgifter om nio opublicerade filer/indexlås är historiska, inte aktuellt tillstånd.
+
+Nuvarande avgränsade ägarmandat: ett P1-01-försök, risk 3, samma branch/worktree
+`checkpoint/finance-research-level2-isolation-20261127`. Endast ny korruptions-scratch blir
+skrivbar; Linux-test med 0400 original reproducerade felet före fix och klarar nu originalens
+bytes/rättigheter, detektion/avvisning och cleanup. 1/1 riktat, 11/11 dataskyddstester,
+Release-build (0 varningar/fel) och whitespace PASS; semantisk formatkontroll miljöblockerad.
+[Exakta kommandon, dokumentkontroll och begränsningar](runbooks/finance-research-isolation-qualification.md#bounded-p1-01-repair--2026-11-28).
+
+Publiceringspreflight BLOCKED: SSH-konfigurationens rättigheter nekar både remote-läsning
+via Git och push dry-run. Staging är tillåten i denna session; lokal reparationsrevision/tree
+hämtas ur Gitmetadata. Delta: FinanceDataProtection.cs, FinanceDataProtectionTests.cs,
+STATUS, BACKLOG (BB-163), kvalificeringsrunbook och denna recovery. Orelaterad Python-cache
+är byteidentisk och ska inte stageas. Inga rättigheter eller SSH-inställningar ändrades.
+Nästa steg är endast publicering av den bevarade reparationen från redan behörig miljö,
+remote-match, återstående format/CI och oberoende kandidatgranskning. Ingen ny reparationsloop.
 H3/H4, faktisk H2/H5-hostgräns, separat releasekontrakt/cutover och verklig restore kvarstår.
 Ingen produktionsoperation är avbruten; RESEARCH / 0 SEK / NONE, ingen kvalificering,
 ägaracceptans, merge eller deployment.

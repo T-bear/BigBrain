@@ -196,7 +196,16 @@ internal sealed class FinanceDataProtectionStore
         if (!Verify(backupId)) throw new InvalidDataException("Original backup must verify before the corruption drill.");
         var manifest = ReadManifest(backupId); var artifact = manifest.Artifacts.Single(); EnsureDisk(artifact.Bytes);
         CreateMaintenanceDirectory(_options.RestoreStagingDirectory); var staging = Path.Combine(_options.RestoreStagingDirectory, $".staging-corruption-{backupId}-{Guid.NewGuid():N}"); Directory.CreateDirectory(staging);
-        try { var copy = Path.Combine(staging, artifact.Path); File.Copy(Path.Combine(_options.BackupDirectory, artifact.Path), copy); using (var stream = new FileStream(copy, FileMode.Append, FileAccess.Write, FileShare.None)) stream.WriteByte(0x00); var mismatch = Sha(File.ReadAllBytes(copy)) != artifact.Sha256; return new(backupId, mismatch, mismatch, "CorruptedCopyRejectedThenRemoved"); }
+        try
+        {
+            var copy = Path.Combine(staging, artifact.Path); File.Copy(Path.Combine(_options.BackupDirectory, artifact.Path), copy);
+            // File.Copy preserves read-only archive permissions; only this new scratch copy may be writable.
+            if (OperatingSystem.IsWindows()) File.SetAttributes(copy, File.GetAttributes(copy) & ~FileAttributes.ReadOnly);
+            else File.SetUnixFileMode(copy, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+            using (var stream = new FileStream(copy, FileMode.Append, FileAccess.Write, FileShare.None)) stream.WriteByte(0x00);
+            var mismatch = Sha(File.ReadAllBytes(copy)) != artifact.Sha256;
+            return new(backupId, mismatch, mismatch, "CorruptedCopyRejectedThenRemoved");
+        }
         finally { if (Directory.Exists(staging)) Directory.Delete(staging, true); }
     }
 

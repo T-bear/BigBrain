@@ -1,7 +1,7 @@
 # BigBrain Status
 
-- Senast uppdaterad: 2026-11-28 — Finance-isolering: H2/H5 repo-kandidat; H2–H5 fortsatt ofullständiga, ingen driftkvalificering.
-- Verifierad mot commit: GitHub main `bb8c4b021dea69a674df92ade79b45d3c440fb6e` och checkpoint `d2123f6e63524068355318d3db3db38c6e450717`, omverifierade 2026-11-28. H2/H5-kandidaten är lokal och opublicerad; Gitmetadata är skrivskyddade. Ingen merge/acceptans.
+- Senast uppdaterad: 2026-11-28 — Finance P1-01: avgränsad reparationskandidat, Linux-regression PASS; oberoende slutgranskning och H2–H5-kvalificering återstår.
+- Verifierad mot commit: GitHub main `bb8c4b021dea69a674df92ade79b45d3c440fb6e` och publicerad checkpoint `4334653ebb7cd5cd698211fbae300143e27a5197`, tree `2f6dd56bb31c70b135605f56ad38ffd98bcf9b4a`, omverifierade 2026-11-28. Lokal P1-01-delta/publiceringshinder dokumenteras i runbook/recovery; ingen merge/acceptans.
 - Runtime senast verifierad: ägarrapporterad operatörsinspektion 2026-11-28 med avgränsningar i runbooken; ingen egen hostkontroll i denna uppföljning.
 
 Git visar accepterad implementation; tester/CI visar verifiering för respektive revision.
@@ -72,10 +72,15 @@ Nät-/lagringscutover ryms inte i STANDARD:s nätbevarande kontrakt och är inte
 implementerad som releaseväg. Befintliga kopior och runtime lämnas orörda;
 H3/H4 väntar fortsatt på ägarunderlag. Syntetisk evidens och begränsningar finns i
 [aktuellt kandidatavsnitt](operations/runbooks/finance-research-isolation-qualification.md#bounded-h2h5-implementation-candidate--2026-11-28).
-Slutlig lokal Release-build och fokuserade C#-tester 34/34 PASS; Python 288 PASS / 3 SKIP.
-Format och ordinarie dokumentkommando miljöblockerade; dokumentkontroll med explicit
-filistefallback PASS. Publicering återstår enligt [recovery](operations/codex-recovery.md#finance-research-nivå-2-kvalificering--h2h5-återupptagning-2026-11-28).
-Oberoende kandidatgranskning och verklig exekveringsgräns återstår.
+H2/H5-kandidaten publicerades som `4334653`; exakt CI 46158490251 har sex SUCCESS.
+Ägaren rapporterar ordinarie hostkontroll av dokumentation/whitespace PASS före publicering.
+Oberoende review fann P1-01 (BB-163): 0400 följer med till scratch och append nekas.
+Ett ägarauktoriserat reparationsförsök ändrar endast den nya scratch-kopians skrivbarhet.
+Ny Linux-regression reproducerade felet före fix; efter fix 1/1 PASS, dataskyddssviten
+11/11 PASS, Release-build och whitespace PASS. Semantisk formatkontroll miljöblockerad.
+[Exakta resultat och begränsningar](operations/runbooks/finance-research-isolation-qualification.md#bounded-p1-01-repair--2026-11-28);
+[publiceringshinder/recovery](operations/codex-recovery.md#finance-research-nivå-2-kvalificering--h2h5-återupptagning-2026-11-28).
+Oberoende slutgranskning av reparationen, ny CI och verklig exekveringsgräns återstår.
 **Ingen nivå-2-kvalificering eller ägaracceptans.**
 Hela Finance omfattas inte av bibliotekstesterna. RESEARCH / 0 SEK / NONE kvarstår.
 [Avgränsning, exakt evidens och skrivskyddad hostprocedur](operations/runbooks/finance-research-isolation-qualification.md).
