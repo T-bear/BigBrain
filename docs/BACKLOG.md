@@ -174,6 +174,12 @@ generellt tillstånd eller bevis för dagens drift. Bevara följande DoD utöver
 - BB-082, P1: längre nollkostnadshistorik kräver namngiven verifierbar källa eller normalt stödd
   bulk/API-väg med automation/lagring/proveniens klarlagd; budget och åtkomstkontroller består.
 
+2026-11-29, lokal BB-045-delta: journalens kvalitetsfynd kompletteras med explicita,
+deduplicerade gap från samma acquisition; tidigare fanns de endast i revisionen.
+Observationsräknare och ärvda gap hålls åtskilda. Release-build PASS (0 varningar/fel);
+16/16 fokuserade syntetiska tester PASS i separat oprivilegierad `bwrap`-miljö
+utan nätverk, hostdata eller nycklar. Full DoD är fortsatt öppen; ingen deployment.
+
 Källor: [BB-045](history/backlog-before-doc-2b-20261024.md#bb-045--m2-historical-market-data-ingestion-and-provenance),
 [BB-073](history/backlog-before-doc-2b-20261024.md#bb-073--live-market-observation-and-prospective-shadow-learning),
 [BB-131](history/backlog-before-doc-2b-20261024.md#bb-131--finance-research-learning-foundation),
