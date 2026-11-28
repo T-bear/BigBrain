@@ -6,7 +6,7 @@ Princip: skydda pengar och behörighetsgränser hårt. Låt resten av BigBrain v
 
 ## Finance – privat KISS-inriktning 2026-11-27
 
-**Ägarbeslut 2026-11-28.** Snowball fortsätter i Finance på BigBrain. Historisk analys, backtester och lokal simulering utan mäklaranslutning eller riktiga order utvecklas utan risknivå, isoleringsgodkännande eller särskilda gransknings- och acceptanssteg. Använd vanliga tester och CI. Detta gäller även när en ändring i det arbetet sparar forskningsresultat lokalt. Kraven på kapital-, order-, nyckel- och privilegieskydd gäller vid ändringar som berör dessa förmågor.
+**Ägarbeslut 2026-11-28.** Finance fortsätter på BigBrain. Hela modulen får utvecklas och testas utan numerisk riskklassning, isoleringsgodkännande eller särskilda gransknings- och acceptanssteg. Testkörningar ska sakna tillgång till riktiga order, kapital, mäklarnycklar och administrativa privilegier. Använd vanliga tester och CI. Detta gäller även när en ändring i det arbetet sparar forskningsresultat lokalt. Kapital-, order-, nyckel- och privilegieskydd gäller när en ändring ger eller använder sådan faktisk åtkomst.
 
 **Två olika evidensnivåer:** lokal NTP-synkroniserad klocka, oföränderlig/append-orienterad journal, kryptografisk integritetskontroll, versionsbunden lineage och reproducerbar utvärdering är en rimlig *intern forskningsnivå*, förutsatt praktiskt verifierade skydd mot omskrivning och läckage från framtiden. Detta är **inte** en oberoende betrodd tidsattest; samma administratör kan i princip påverka klocka, journal och kopior. Historiskt backfill får aldrig märkas som en faktisk förhandsprognos. Allt som enligt accepterad ADR 0029 eller befintligt prospektivt evidenskontrakt kräver extern utfärdare/tid för statusen *oberoende verifierad*, behåller det kravet tills ett separat godkänt kontraktsbeslut ändrar det. `NOT_VERIFIED` och `RealProspectiveAdmission=false` får inte ändras genom detta dokumentationsbeslut.
 
@@ -21,7 +21,7 @@ Risknivå anges i uppdraget utifrån vad ändringen kan göra och vilken åtkoms
 | Risknivå | Utlöses av | Verifiering och granskning |
 | --- | --- | --- |
 | 1 – experiment och bekvämlighet | UI, media, prototyper, testdata, dokumentation, isolerad forskning och läsbaserade bekvämlighetsfunktioner utan ändrad datalagring, åtkomstkontroll eller privilegieökning. Befintliga leverantörs- och driftvillkor gäller. | Fokuserade tester och CI. |
-| 2 – normal drift | Beständiga data, databasstruktur, API-beteende, schemaläggning och åtkomst till hushållsdata utan nivå 3-konsekvens. Undantaget för Snowball står ovan. | CI, egenkontroll och relevant backup. Dataintegritet, migration och avgränsad åtkomst verifieras. |
+| 2 – normal drift | Beständiga data, databasstruktur, API-beteende, schemaläggning och åtkomst till hushållsdata utan nivå 3-konsekvens. Undantaget för Finance-utveckling står ovan. | CI, egenkontroll och relevant backup. Dataintegritet, migration och avgränsad åtkomst verifieras. |
 | 3 – ekonomisk säkerhet | Order, PAPER/LIVE, handels- eller kapitalauktoritet; ekonomiska nycklar eller konton; root, sudo, Docker-root, Docker-socket, administratörsåtkomst eller nätverksexponering; ändringar som kan öppna en väg dit; ändringar av skyddsreglerna själva. | Oberoende granskning, negativa tester och specifika godkännanden. |
 
 Risknivå är inte i sig ett merge-, deployment-, root- eller upptiningsgodkännande. Befintliga giltiga godkännanden återanvänds inom sin omfattning; installerade skydd och aktuella kontrakt får inte kringgås utom enligt följande.
@@ -34,7 +34,7 @@ Leveransspår:
 
 ### Finance RESEARCH och isoleringsvillkor
 
-Villkoren nedan dokumenterar den tidigare kvalificeringen av den isolerade produktionsmiljön. De är frivilliga som utvecklingsmetod för Snowball. Den äldre kvalificeringen ger ingen order- eller driftbehörighet.
+Villkoren nedan dokumenterar den tidigare kvalificeringen av den isolerade produktionsmiljön. De är frivilliga som utvecklingsmetod för Finance-utveckling. Den äldre kvalificeringen ger ingen order- eller driftbehörighet.
 
 
 Isoleringsvillkor (engångsverifiering, nivå 3):

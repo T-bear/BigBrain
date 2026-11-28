@@ -2,7 +2,7 @@
 
 BigBrain är ett privat hemmaprojekt. Pengar och behörighetsgränser skyddas hårt; resten får gå sönder, rullas tillbaka och återskapas. En regel som inte skyddar mot ekonomisk skada, dataförlust eller överskridna behörighetsgränser ska vara kort eller saknas.
 
-**Finance Snowball – ägarbeslut 2026-11-28.** Utveckla Finance i BigBrain som ett privat projekt för historisk analys, backtester och lokal simulerad handel. Produktägaren styr omfattning och prioritering. Använd relevanta tester och vanlig CI. Ingen numerisk riskklass, isoleringsacceptans, särskild DoD-acceptans eller obligatorisk oberoende granskning krävs för det här arbetet. Denna arbetsregel gäller före de generella processkraven nedan. [Finance-policyn](docs/policy/risk-policy.md#finance--privat-kiss-inriktning-2026-11-27).
+**Finance – ägarbeslut 2026-11-28.** Utveckla hela Finance i BigBrain som ett privat projekt. Detta omfattar utveckling och test av alla funktioner i en miljö där testkörningar saknar tillgång till riktiga order, kapital, mäklarnycklar och administrativa privilegier. Produktägaren styr omfattning och prioritering. Använd relevanta tester och vanlig CI. Ingen numerisk riskklass, isoleringsacceptans, särskild DoD-acceptans eller obligatorisk oberoende granskning krävs för det här arbetet. Denna arbetsregel gäller före de generella processkraven nedan. [Finance-policyn](docs/policy/risk-policy.md#finance--privat-kiss-inriktning-2026-11-27).
 
 ## 1. Roller och auktoritet
 
@@ -26,7 +26,7 @@ Välj enklaste lösning som uppfyller kraven och återanvänd befintliga kompone
 - Nivå 2, normal drift: beständiga data, databasstruktur, API-beteende, schemaläggning och åtkomst till hushållsdata.
 - Nivå 3, ekonomisk säkerhet: order, PAPER/LIVE, handels- eller kapitalauktoritet, ekonomiska nycklar eller konton, root, sudo, Docker-root, Docker-socket, administratörsåtkomst, en väg från en vanlig modul till dessa, samt ändringar av skyddsreglerna själva.
 
-Särskilda regler för Finance Snowball står ovan. Riktiga order, kapital, mäklarbehörigheter och privilegier följer de ordinarie skyddsreglerna.
+Arbetsreglerna för utveckling av Finance står ovan. Riktiga order, kapital, mäklarbehörigheter och privilegier följer de ordinarie skyddsreglerna.
 Risknivå anges i uppdraget. Vid verklig osäkerhet om en nivå 3-trigger används den högre nivån; Codex får inte sänka nivån för att undvika granskning. Risknivå ger ingen ny auktorisering.
 Tillfällig nivå 2-grind: självständig deployment av databasändringar får inte aktiveras förrän
 verifierad daglig backup av viktiga databaser och minst ett lyckat isolerat återställningsprov
