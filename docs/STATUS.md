@@ -1,7 +1,7 @@
 # BigBrain Status
 
-- Senast uppdaterad: 2026-11-28 — Finance-isolering: ägarrapporterad CI PASS och H1-mountevidens PASS; H2–H5 ofullständiga.
-- Verifierad mot commit: remote main `bb8c4b021dea69a674df92ade79b45d3c440fb6e`, utgångscheckpoint `0b84a6d96dd656daa5772b8233f75d167f524e4e`; dokumentuppföljning `edca674cc8b7e37f581f85dce49676ee27424016` publicerad och remote-match verifierad. Slutlig avstämningsrevision framgår av Git; ingen merge/acceptans.
+- Senast uppdaterad: 2026-11-28 — Finance-isolering: H2/H5 repo-kandidat; H2–H5 fortsatt ofullständiga, ingen driftkvalificering.
+- Verifierad mot commit: GitHub main `bb8c4b021dea69a674df92ade79b45d3c440fb6e` och checkpoint `d2123f6e63524068355318d3db3db38c6e450717`, omverifierade 2026-11-28. H2/H5-kandidaten är lokal och opublicerad; Gitmetadata är skrivskyddade. Ingen merge/acceptans.
 - Runtime senast verifierad: ägarrapporterad operatörsinspektion 2026-11-28 med avgränsningar i runbooken; ingen egen hostkontroll i denna uppföljning.
 
 Git visar accepterad implementation; tester/CI visar verifiering för respektive revision.
@@ -65,10 +65,16 @@ auktoritativ credentialkapabilitet, effektiv Tailscale-ACL och Finance-backupsky
 Nov 19 accepterad ingress har token och loopback; Nov 18 Media HTTP 200 är historik.
 Token är inte nätisolering. Hushållsbackupens skydd bevisar inte Finance-skydd;
 EACCES för operatören bevisar inte att API nekas. Ingen faktisk radering har testats.
-Repoinspektion ger konkreta metadatafält och separationsförslag för H2/H5. Nätändringen
-ryms inte i befintlig releasevägs nätbevarande; backupkonstruktorn skriver/rensar staging.
-Separat granskat ändringsscope krävs före sådan implementation/drift. Denna uppföljning
-ändrar endast dokumentation; inga nya verktyg, runtimeåtgärder eller policyundantag.
+Ägaren har därefter auktoriserat en avgränsad H2/H5-kandidat: offline-rendering av
+separat API/Web-nät med begränsade Media-adapterflöden, explicit backup-maintenance,
+skrivskyddat arkivläge och betrodd hostpublicering av WIKI-export. Ingen ny tjänst.
+Nät-/lagringscutover ryms inte i STANDARD:s nätbevarande kontrakt och är inte
+implementerad som releaseväg. Befintliga kopior och runtime lämnas orörda;
+H3/H4 väntar fortsatt på ägarunderlag. Syntetisk evidens och begränsningar finns i
+[aktuellt kandidatavsnitt](operations/runbooks/finance-research-isolation-qualification.md#bounded-h2h5-implementation-candidate--2026-11-28).
+Slutlig lokal Release-build och fokuserade C#-tester 34/34 PASS; Python 288 PASS / 3 SKIP.
+Format och ordinarie dokumentkommando miljöblockerade; dokumentkontroll med explicit
+filistefallback PASS. Publicering återstår enligt [recovery](operations/codex-recovery.md#finance-research-nivå-2-kvalificering--h2h5-återupptagning-2026-11-28).
 Oberoende kandidatgranskning och verklig exekveringsgräns återstår.
 **Ingen nivå-2-kvalificering eller ägaracceptans.**
 Hela Finance omfattas inte av bibliotekstesterna. RESEARCH / 0 SEK / NONE kvarstår.

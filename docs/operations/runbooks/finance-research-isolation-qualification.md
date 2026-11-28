@@ -7,6 +7,158 @@ The [five host conditions and four CI guarantees](../../policy/risk-policy.md#fi
 remain the DoD. No policy change or owner acceptance is recorded.
 **RESEARCH / 0 SEK / NONE; G3a BLOCKED / G3b NOT RUN.**
 
+## Bounded H2/H5 implementation candidate — 2026-11-28
+
+**REVIEW CHECKPOINT / RISK 3 / NOT QUALIFIED.** Later explicit owner authorization
+permits this repository-only implementation and synthetic verification, superseding the
+previous follow-up's implementation stop **for candidate preparation only**. Supplied and
+GitHub-verified main: `bb8c4b021dea69a674df92ade79b45d3c440fb6e`; starting checkpoint:
+`d2123f6e63524068355318d3db3db38c6e450717`. Same branch; unrelated Python cache preserved.
+No new service, policy relaxation, gateway revival, deployment, real data, credentials,
+provider access, Docker/socket access, network probes or privileged operation.
+H3/H4 remain pending owner evidence. H1's earlier supplied evidence is not reverified.
+
+### Requirements and actual dependencies
+
+Waterfall: read requirements/accepted boundaries, map actual dependencies, select the
+minimum design, implement, then verify synthetic positive/negative controls. DoD is a
+bounded reviewable candidate, preserved source rights/format/history, explicit cutover
+and release limits, focused regressions, documentation/scope checks and no qualification claim.
+
+| Requirement/source | Actual dependency | Candidate decision |
+| --- | --- | --- |
+| Risk policy H2; ADR 0001/0003; modular monolith | `compose.yaml` attaches Finance-hosting API to `default` and external `media`; Web/Sentinel use default. No service split is required by source. | Remove only API's Media attachment in a complete candidate model; separate backend bridge/address plan. No API shell/host capability, Sentinel change or new service. |
+| Legitimate Media flows | `Program.cs`/Media clients use Jellyfin 8096, Sonarr 8989, Radarr 7878, Prowlarr 9696, Audiobookshelf 80, Librarr 5050 and qBittorrent 8080. Playback/posters reuse these adapters. OpenLibrary is external. Librarr also talks directly to Media peers. | Seven exact API-initiated TCP destinations, static host mappings, matching established replies only. Media peer traffic and IPv4 external download traffic continue to existing policy. |
+| Alternate Finance ingress | Web nginx proxies `/api/` and `/health` to API; API publishes loopback 18080 and Web publishes 13000. Authentication remains required. | Deny Media to backend, host ingress and every local published alias before DNAT; include explicitly inventoried external proxy addresses. IPv6 Media forwarding is denied, with no IPv6 adapter exception. |
+| Existing release contract | [Deployment compatibility](../deployment/README.md#bigbrain-101--stöd-för-dubbla-tidigare-privata-releaser-kandidat-2026-11-18) preserves API volumes/Media network; STANDARD/ingress exception pins source/runtime/config. | **Release portion STOP:** using that runner for this network/storage change conflicts with its mandatory contract. Runner, lanes and gateway remain unchanged. Candidate rendering is not a release bypass. |
+| ADR 0028, H5 | `FinanceDataProtectionStore` construction formerly created directories/deleted staging; maintenance dispatcher instantiated migrating `EodhdMarketMemory` before read commands. | Side-effect-free construction; explicit initialize/cleanup commands; no memory initialization in inventory/verify; SQLite reads use `ReadOnly`, no create. |
+| Provider rights and immutable backups | Existing deterministic JSON + manifest, WIKI-only creation, EODHD Restricted, restore scratch | Keep format and rights. Protected mode forbids backup creation and skips archive cleanup. Trusted host publishes exact verified WIKI bytes, without replacing completed or partial copies. Restricted copies/BB-132K are outside this publisher. |
+
+### H2 candidate and release boundary
+
+[Offline renderer](../../../scripts/finance-isolation-candidate.py) accepts a **sanitized,
+normalized long-form Compose JSON model** and a reviewed IPv4 address plan; it neither
+runs Compose nor reads `.env`. It emits a complete modified model, ordered iptables/
+ip6tables rule arguments and required hook positions. Full-model replacement avoids
+Compose list merging retaining the Media attachment. It preserves services, original
+Finance mounts, API ports, guard configuration and Web proxy; only the separate read-only
+archive mount/configuration is additionally introduced for H5. Unknown networks, host
+network mode, privilege additions, changed adapter URLs, overlapping address plans and
+lexically overlapping writable archive binds are rejected. This is not an effective-mount
+or ACL collector; named-volume backing/aliases require operator evidence.
+
+The existing host bridge/netfilter mechanism provides the bounded routing candidate.
+The rule evaluator exercises the **emitted arguments**, including matching conntrack
+original tuple/direction; no blanket established-traffic exception admits Media ingress.
+Owner → Web → API remains under existing policy/authentication. Rule `RETURN` means
+continue to existing policy, not proof that the connection succeeds. The seven adapters
+have positive request/reply controls and wrong direction/port/tuple negatives.
+
+**Separately authorized cutover remains required:** bind candidate/image/config/receipts,
+reserve and verify actual adapter addresses, verify exclusive backend membership and
+all Media bridges, reconcile existing routes/overrides and all proxy addresses, verify
+Docker's iptables backend plus bridge-netfilter handling, install first jumps before
+existing accept rules in both families, and verify effective denial including direct,
+Web/proxy, userland proxy, IPv4/IPv6 and alternate published routes. Docker DNS names on
+the Media network are replaced only for API by exact host mappings; address drift must
+stop cutover. Existing external proxies cannot be inferred from repo source; incomplete
+inventory prevents qualification. Existing Media IPv6-dependent flows need explicit
+assessment because this candidate permits adapter routing only over IPv4.
+
+No installer/release executor is provided: the accepted runner cannot install these
+changes, and no accepted alternative was established. A separately reviewed, bounded
+network/storage release contract, rollback and operator scope must precede installation.
+No accepted architecture is silently amended. Frozen Sentinel/gateway paths are untouched.
+
+### H5 reader, maintenance and protected publication
+
+[Reader/maintenance implementation](../../../src/BigBrain.Api/Finance/FinanceDataProtection.cs)
+keeps archive reads independent of initialization and cleanup. `finance-backup-inventory`
+and `finance-backup-verify` do not instantiate market memory, migrate schemas, create
+missing DBs/directories or remove interrupted staging. Verify does not open the DB.
+Inventory still classifies existing source rows; SQLite ReadOnly is not a guarantee of
+zero filesystem atime/locking/SHM effects on a live writable mount. Any future strictly
+write-free operator inventory requires a verified read-only source mount/snapshot and
+separate source/custody authorization. Nothing here authorizes a real invocation.
+
+`finance-backup-initialize` and `finance-backup-cleanup-staging` are explicit mutating
+maintenance commands. Restore/corruption drills create only their separate scratch.
+`ReadOnlyArchive=true` rejects create and excludes the archive from cleanup; overlap
+and maintenance-directory links fail closed. Missing protected archive fails, while a
+fresh legacy inventory can report no backups without creating a directory. Existing
+manifest identity/schema, artifact basename and link checks prevent restore traversal;
+corrupt repeated creation is rejected instead of returning a misleading existing receipt.
+These application checks are not the H5 OS boundary.
+
+[Host publisher](../../../scripts/finance-archive-publish.py) accepts an existing WIKI
+export plus its independently trusted manifest SHA-256 from the authorized verification
+receipt. It does not grant source rights or validate an arbitrary export by trusting its
+own claimed digest. It checks the existing provider format, COMPLETE status, public-domain
+WIKI scope, payload digest/size/revision identity, rejects links/hardlinks and copies exact
+bytes into a pre-provisioned private host archive. Each final name is published atomically
+without replacement after fsync; manifest is last. A failure preserves partial files for
+operator reconciliation, with no automatic retry or archive cleanup. Only newly owned
+publication scratch is unlinked on success. Limits are 4 MiB manifest / 256 MiB payload;
+larger exports stop for separate assessment. No existing copy is moved or deleted.
+
+The candidate mount is `/finance-archive:ro`, outside writable Finance storage, with
+host-path creation disabled. The host publisher is never registered in API/Web or made
+container-callable. No maintenance container receives a writable archive mount or host
+publication credentials. Host owner/mode, container UID mapping/readability, parent and
+alias mounts, ACLs and interfaces must be verified at cutover. Private 0700/0400 storage
+requires a deliberately compatible mapped reader UID through the read-only mount;
+permissions alone do not isolate a same-UID container with another writable alias.
+No broad chmod, group grant or root action is introduced. Preserve all existing copies
+until separately authorized custody/copy/restore/disposition work covers them; adding a
+protected copy alone cannot pass H5. Daily-backup/real-restore evidence remains pending.
+
+### Synthetic verification and publication
+
+Results below are candidate evidence only. No runtime PASS, source-rights acceptance,
+independent risk-3 review, H2/H5 qualification or owner acceptance is claimed.
+
+- Previous evidence inspected before changes: the retained C# log reports 44/44 PASS;
+  the earlier runbook records cached-package restore/build and 11/11 Python PASS.
+  The old log does not establish verification of the final fresh-inventory regression.
+- Resumed verification on 2026-11-28: API test project Release build with
+  `--no-restore -m:1` **PASS**, 0 warnings/errors. In-process xUnit selection of
+  `FinanceDataProtectionTests`, `FinanceAccessGuardTests` and `MediaClientTests`:
+  **34/34 PASS**, including the final fresh-inventory regression. Clean child environment,
+  fresh temporary data paths, fake HTTP/in-memory TestServer; no live probes.
+- New Python candidate/publisher controls rerun: **11/11 PASS**. Initial publisher run rejected
+  sandbox ancestor ownership (3 errors); production check was preserved. Tests model
+  only the sandbox-mapped `/` and `/tmp` ancestor owners as root. Real fixture files,
+  permissions, no-follow checks and no-replace publication remain exercised; no separate
+  UID/read-only mount isolation is claimed.
+- Full `tests/deployment/test_*.py` regression: **288 PASS / 3 SKIP**, 291 total.
+  Skips are separate-principal isolation, private read-only mount/backing seal and
+  opt-in synthetic Docker integration. No Docker opt-in or runtime access was enabled.
+- `python3 scripts/verify-finance-research-boundary.py --resolved`: **PASS**, 12 source
+  files and cached resolved dependencies; no restore/network.
+- `dotnet format` on the API test project with only the two changed C# files included:
+  **FAIL (environment)**, build-host pipe connection denied; formatting result unavailable.
+  No source repair or permission workaround was attempted.
+- Canonical `node scripts/verify-documentation.mjs`: **FAIL (environment)**,
+  `spawnSync git EPERM`. The same validation body, with only its Git file-list acquisition
+  replaced in a temporary copy by the exact separately captured `git ls-files` output:
+  **PASS**, 298 Markdown files / 57 unique backlog IDs. This is an explicit fallback,
+  not a claim that the canonical invocation passed.
+- Diff/scope checks and byte comparison of unrelated cache: **PASS**. The six executable/
+  test files are unchanged from the nine-file staged candidate; this resumption changes
+  only canonical status/evidence/recovery. No new implementation repair attempt was needed.
+  The earlier fixture-only ancestor-owner adjustment above remains recorded.
+- GitHub connector readback **PASS**: main remains
+  `bb8c4b021dea69a674df92ade79b45d3c440fb6e`, checkpoint remains
+  `d2123f6e63524068355318d3db3db38c6e450717` (its local Git object has tree
+  `5e7501b56362e6616bf436b982f0cecc750e7bcb`). **Publication BLOCKED** in this worktree:
+  SSH configuration permissions reject `git ls-remote`; `git write-tree` cannot create
+  the index lock on read-only Git metadata. No new commit/tree was published, no alternate
+  worktree or history rewrite, and the original nine staged entries remain preserved.
+  Final documentation edits are unstaged. Resume staging/commit/push and remote verification
+  only in an already authorized environment; rerun the unavailable canonical checks there.
+- Actual Compose parser, kernel rule installation/routing, image start, archive mount,
+  real backup/restore, CI for this candidate and independent review: NOT RUN.
+
 ## Bounded host-evidence follow-up — 2026-11-28
 
 **REVIEW CHECKPOINT / RISK 3 / NOT QUALIFIED.** This section supersedes the older

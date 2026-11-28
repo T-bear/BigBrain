@@ -11,6 +11,7 @@ public sealed record FinanceDataProtectionOptions
     public const string Section = "Finance:DataProtection";
     public string BackupDirectory { get; set; } = Path.Combine(Path.GetTempPath(), "bigbrain-finance", "backups");
     public string RestoreStagingDirectory { get; set; } = Path.Combine(Path.GetTempPath(), "bigbrain-finance", "restore-staging");
+    public bool ReadOnlyArchive { get; set; }
     public long MinimumFreeBytesAfterOperation { get; set; } = 1_000_000_000;
     public int RejectedQuarantineRetentionDays { get; set; } = 30;
 }
@@ -64,18 +65,60 @@ internal sealed class FinanceDataProtectionStore
     public FinanceDataProtectionStore(EodhdFinanceOptions market, FinanceDataProtectionOptions options)
     {
         _market = market; _options = options;
-        Directory.CreateDirectory(options.BackupDirectory);
-        Directory.CreateDirectory(options.RestoreStagingDirectory);
-        foreach (var directory in Directory.EnumerateDirectories(options.BackupDirectory, ".staging-*")) Directory.Delete(directory, true);
-        foreach (var directory in Directory.EnumerateDirectories(options.RestoreStagingDirectory, ".staging-*")) Directory.Delete(directory, true);
+        var backup = Path.GetFullPath(options.BackupDirectory).TrimEnd(Path.DirectorySeparatorChar);
+        var restore = Path.GetFullPath(options.RestoreStagingDirectory).TrimEnd(Path.DirectorySeparatorChar);
+        if (backup == restore || backup.StartsWith(restore + Path.DirectorySeparatorChar, StringComparison.Ordinal) ||
+            restore.StartsWith(backup + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+            throw new ArgumentException("Backup archive and restore scratch must be disjoint.");
     }
 
-    private string ConnectionString => new SqliteConnectionStringBuilder { DataSource = _market.DatabasePath }.ToString();
+    // Initialization/cleanup belong to explicit maintenance, never construction or readers.
+    internal void InitializeMaintenanceStorage()
+    {
+        if (!_options.ReadOnlyArchive) CreateMaintenanceDirectory(_options.BackupDirectory);
+        CreateMaintenanceDirectory(_options.RestoreStagingDirectory);
+    }
+
+    internal void CleanupInterruptedStaging()
+    {
+        var roots = _options.ReadOnlyArchive
+            ? new[] { _options.RestoreStagingDirectory }
+            : new[] { _options.BackupDirectory, _options.RestoreStagingDirectory };
+        foreach (var root in roots)
+        {
+            RejectDirectoryLinks(root);
+            if (!Directory.Exists(root)) continue;
+            foreach (var directory in Directory.EnumerateDirectories(root, ".staging-*"))
+            {
+                if ((File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0)
+                    throw new IOException("Staging links are not maintenance directories.");
+                Directory.Delete(directory, true);
+            }
+        }
+    }
+
+    private static void RejectDirectoryLinks(string path)
+    {
+        for (var directory = new DirectoryInfo(Path.GetFullPath(path)); directory is not null; directory = directory.Parent)
+            if (directory.LinkTarget is not null) throw new IOException("Maintenance directory links are not accepted.");
+    }
+
+    private static void CreateMaintenanceDirectory(string path)
+    {
+        RejectDirectoryLinks(path);
+        Directory.CreateDirectory(path);
+    }
+
+    private string ConnectionString => new SqliteConnectionStringBuilder
+    { DataSource = _market.DatabasePath, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString();
 
     internal FinanceBackupInventory Inventory()
     {
-        var backups = Directory.EnumerateFiles(_options.BackupDirectory, "*.manifest.json")
-            .Select(path => JsonSerializer.Deserialize<FinanceBackupManifest>(File.ReadAllText(path), Json))
+        string[] files;
+        try { files = Directory.GetFiles(_options.BackupDirectory, "*.manifest.json"); }
+        catch (DirectoryNotFoundException) when (!_options.ReadOnlyArchive) { files = []; }
+        var backups = files
+            .Select(path => ReadManifest(Path.GetFileName(path)[..^".manifest.json".Length]))
             .Where(value => value is { Status: "Complete" }).Cast<FinanceBackupManifest>()
             .OrderByDescending(value => value.CreatedAtUtc).ThenBy(value => value.BackupId, StringComparer.Ordinal).ToArray();
         return new(DateTimeOffset.UtcNow, "RESEARCH", backups, ClassifySources());
@@ -83,6 +126,7 @@ internal sealed class FinanceDataProtectionStore
 
     internal FinanceBackupManifest CreatePublicDomainBackup(DateTimeOffset createdAtUtc, string version)
     {
+        if (_options.ReadOnlyArchive) throw new InvalidOperationException("Only the trusted host publisher may write the protected archive.");
         var sources = ClassifySources();
         var included = sources.Where(x => x.BackupEligibility == FinanceBackupEligibility.Eligible && x.RightsClass == "PublicDomain").ToArray();
         if (included.Length == 0) throw new InvalidOperationException("No verified public-domain Finance revision is backup-eligible.");
@@ -92,8 +136,13 @@ internal sealed class FinanceDataProtectionStore
         var bytes = JsonSerializer.SerializeToUtf8Bytes(payload, Json); var fingerprint = Sha(bytes);
         var backupId = $"finance-backup-{fingerprint[7..23]}";
         var existing = Path.Combine(_options.BackupDirectory, backupId + ".manifest.json");
-        if (File.Exists(existing)) return JsonSerializer.Deserialize<FinanceBackupManifest>(File.ReadAllText(existing), Json)!;
+        if (File.Exists(existing))
+        {
+            if (!Verify(backupId)) throw new InvalidDataException("Existing backup failed verification; no replacement is allowed.");
+            return ReadManifest(backupId);
+        }
         EnsureDisk(bytes.LongLength * 2);
+        CreateMaintenanceDirectory(_options.BackupDirectory);
         var staging = Path.Combine(_options.BackupDirectory, $".staging-{backupId}-{Guid.NewGuid():N}"); Directory.CreateDirectory(staging);
         try
         {
@@ -114,7 +163,10 @@ internal sealed class FinanceDataProtectionStore
     internal bool Verify(string backupId)
     {
         var manifest = ReadManifest(backupId); if (manifest.Status != "Complete" || manifest.Artifacts.Count != 1) return false;
-        var artifact = manifest.Artifacts[0]; var path = Path.Combine(_options.BackupDirectory, artifact.Path);
+        var artifact = manifest.Artifacts[0];
+        if (artifact.Path != backupId + ".data.json" || artifact.Bytes < 0) return false;
+        var path = Path.Combine(_options.BackupDirectory, artifact.Path);
+        if (File.Exists(path) && (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0) return false;
         if (!File.Exists(path) || new FileInfo(path).Length != artifact.Bytes) return false;
         var bytes = File.ReadAllBytes(path); if (Sha(bytes) != artifact.Sha256 || artifact.Sha256 != manifest.ContentFingerprint) return false;
         var payload = JsonSerializer.Deserialize<BackupPayload>(bytes, Json); return payload is not null &&
@@ -126,6 +178,7 @@ internal sealed class FinanceDataProtectionStore
     {
         if (!Verify(backupId)) throw new InvalidDataException("Backup verification failed; restore is rejected.");
         var manifest = ReadManifest(backupId); var artifact = manifest.Artifacts.Single(); EnsureDisk(artifact.Bytes);
+        CreateMaintenanceDirectory(_options.RestoreStagingDirectory);
         var staging = Path.Combine(_options.RestoreStagingDirectory, $".staging-{backupId}-{Guid.NewGuid():N}"); Directory.CreateDirectory(staging);
         try
         {
@@ -141,7 +194,8 @@ internal sealed class FinanceDataProtectionStore
     internal FinanceCorruptionDrillResult DrillCorruption(string backupId)
     {
         if (!Verify(backupId)) throw new InvalidDataException("Original backup must verify before the corruption drill.");
-        var manifest = ReadManifest(backupId); var artifact = manifest.Artifacts.Single(); EnsureDisk(artifact.Bytes); var staging = Path.Combine(_options.RestoreStagingDirectory, $".staging-corruption-{backupId}-{Guid.NewGuid():N}"); Directory.CreateDirectory(staging);
+        var manifest = ReadManifest(backupId); var artifact = manifest.Artifacts.Single(); EnsureDisk(artifact.Bytes);
+        CreateMaintenanceDirectory(_options.RestoreStagingDirectory); var staging = Path.Combine(_options.RestoreStagingDirectory, $".staging-corruption-{backupId}-{Guid.NewGuid():N}"); Directory.CreateDirectory(staging);
         try { var copy = Path.Combine(staging, artifact.Path); File.Copy(Path.Combine(_options.BackupDirectory, artifact.Path), copy); using (var stream = new FileStream(copy, FileMode.Append, FileAccess.Write, FileShare.None)) stream.WriteByte(0x00); var mismatch = Sha(File.ReadAllBytes(copy)) != artifact.Sha256; return new(backupId, mismatch, mismatch, "CorruptedCopyRejectedThenRemoved"); }
         finally { if (Directory.Exists(staging)) Directory.Delete(staging, true); }
     }
@@ -150,7 +204,11 @@ internal sealed class FinanceDataProtectionStore
     {
         if (string.IsNullOrWhiteSpace(backupId) || backupId.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) throw new ArgumentException("Invalid backup ID.");
         var path = Path.Combine(_options.BackupDirectory, backupId + ".manifest.json");
-        return File.Exists(path) ? JsonSerializer.Deserialize<FinanceBackupManifest>(File.ReadAllText(path), Json)! : throw new KeyNotFoundException("Backup does not exist.");
+        if (!File.Exists(path)) throw new KeyNotFoundException("Backup does not exist.");
+        if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0) throw new InvalidDataException("Manifest links are not accepted.");
+        var manifest = JsonSerializer.Deserialize<FinanceBackupManifest>(File.ReadAllText(path), Json) ?? throw new InvalidDataException("Missing manifest.");
+        if (manifest.BackupId != backupId || manifest.SchemaVersion != FinanceBackupPolicyV1.Version) throw new InvalidDataException("Manifest identity/schema mismatch.");
+        return manifest;
     }
 
     private List<FinanceSourceProtection> ClassifySources()
@@ -295,14 +353,16 @@ internal static class FinanceDataProtectionMaintenanceCommand
         var market = configuration.GetSection(EodhdFinanceOptions.Section).Get<EodhdFinanceOptions>() ?? new();
         var datasets = configuration.GetSection(FinanceDatasetOptions.Section).Get<FinanceDatasetOptions>() ?? new();
         var options = configuration.GetSection(FinanceDataProtectionOptions.Section).Get<FinanceDataProtectionOptions>() ?? new();
-        _ = new EodhdMarketMemory(market); var protection = new FinanceDataProtectionStore(market, options);
+        var protection = new FinanceDataProtectionStore(market, options);
+        if (args[0] == "finance-backup-initialize" && args.Length == 1) { protection.InitializeMaintenanceStorage(); return true; }
+        if (args[0] == "finance-backup-cleanup-staging" && args.Length == 1) { protection.CleanupInterruptedStaging(); return true; }
         if (args[0] == "finance-backup-create" && args.Length == 1) { Console.WriteLine(JsonSerializer.Serialize(protection.CreatePublicDomainBackup(DateTimeOffset.UtcNow, "BB-085"), Output)); return true; }
         if (args[0] == "finance-backup-verify" && args.Length == 2) { Console.WriteLine($"backup={args[1]} verified={protection.Verify(args[1])}"); return true; }
         if (args[0] == "finance-backup-restore-drill" && args.Length == 2) { Console.WriteLine(JsonSerializer.Serialize(protection.DrillRestore(args[1]), Output)); return true; }
         if (args[0] == "finance-backup-corruption-drill" && args.Length == 2) { Console.WriteLine(JsonSerializer.Serialize(protection.DrillCorruption(args[1]), Output)); return true; }
         if (args[0] == "finance-backup-inventory" && args.Length == 1) { Console.WriteLine(JsonSerializer.Serialize(protection.Inventory(), Output)); return true; }
         if (args[0] == "finance-quarantine-cleanup-drill" && args.Length == 1)
-        { var intake = new FinanceDatasetIntakeStore(market, datasets); var cutoff = DateTimeOffset.UtcNow.AddDays(-Math.Max(0, options.RejectedQuarantineRetentionDays)); Console.WriteLine(JsonSerializer.Serialize(intake.CleanupRejected(cutoff), Output)); return true; }
-        throw new ArgumentException("Use finance-backup-create, finance-backup-inventory, finance-backup-verify <id>, finance-backup-restore-drill <id>, finance-backup-corruption-drill <id>, or finance-quarantine-cleanup-drill.");
+        { _ = new EodhdMarketMemory(market); var intake = new FinanceDatasetIntakeStore(market, datasets); var cutoff = DateTimeOffset.UtcNow.AddDays(-Math.Max(0, options.RejectedQuarantineRetentionDays)); Console.WriteLine(JsonSerializer.Serialize(intake.CleanupRejected(cutoff), Output)); return true; }
+        throw new ArgumentException("Use finance-backup-initialize, finance-backup-cleanup-staging, finance-backup-create, finance-backup-inventory, finance-backup-verify <id>, finance-backup-restore-drill <id>, finance-backup-corruption-drill <id>, or finance-quarantine-cleanup-drill.");
     }
 }

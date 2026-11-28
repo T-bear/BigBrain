@@ -4,11 +4,91 @@ using System.Text.Json;
 using BigBrain.Api.Finance;
 using BigBrain.Modules.Finance;
 using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.Configuration;
 
 namespace BigBrain.Api.Tests;
 
 public sealed class FinanceDataProtectionTests
 {
+    [Fact]
+    public void ReadCommandsNeverInitializeMissingStorageOrCleanStaging()
+    {
+        using var fixture = new ProtectionFixture();
+        fixture.PromoteWiki();
+        Assert.Empty(fixture.Protection.Inventory().Backups);
+        Assert.False(Directory.Exists(fixture.BackupDirectory));
+        var missingArchive = new FinanceDataProtectionStore(fixture.Market, fixture.ProtectionOptions with { ReadOnlyArchive = true });
+        Assert.Throws<DirectoryNotFoundException>(() => missingArchive.Inventory());
+        var manifest = fixture.Protection.CreatePublicDomainBackup(DateTimeOffset.UtcNow, "synthetic");
+        var partial = Path.Combine(fixture.BackupDirectory, ".staging-partial");
+        Directory.CreateDirectory(partial);
+        File.WriteAllText(Path.Combine(partial, "keep"), "unfinished");
+        var before = File.ReadAllBytes(fixture.Market.DatabasePath);
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Finance:Eodhd:DatabasePath"] = fixture.Market.DatabasePath,
+            ["Finance:Eodhd:PayloadDirectory"] = Path.Combine(fixture.Root, "never-create-payloads"),
+            ["Finance:DataProtection:BackupDirectory"] = fixture.BackupDirectory,
+            ["Finance:DataProtection:RestoreStagingDirectory"] = fixture.ProtectionOptions.RestoreStagingDirectory
+        }).Build();
+        Assert.True(FinanceDataProtectionMaintenanceCommand.TryRun(["finance-backup-inventory"], configuration));
+        Assert.True(FinanceDataProtectionMaintenanceCommand.TryRun(["finance-backup-verify", manifest.BackupId], configuration));
+        Assert.True(File.Exists(Path.Combine(partial, "keep")));
+        Assert.False(Directory.Exists(fixture.ProtectionOptions.RestoreStagingDirectory));
+        Assert.False(Directory.Exists(Path.Combine(fixture.Root, "never-create-payloads")));
+        Assert.Equal(before, File.ReadAllBytes(fixture.Market.DatabasePath));
+        configuration["Finance:Eodhd:DatabasePath"] = Path.Combine(fixture.Root, "absent.db");
+        Assert.Throws<SqliteException>(() => FinanceDataProtectionMaintenanceCommand.TryRun(["finance-backup-inventory"], configuration));
+        Assert.False(File.Exists(configuration["Finance:Eodhd:DatabasePath"]));
+        Assert.Throws<ArgumentException>(() => FinanceDataProtectionMaintenanceCommand.TryRun(["finance-backup-invalid"], configuration));
+        Assert.True(FinanceDataProtectionMaintenanceCommand.TryRun(["finance-backup-verify", manifest.BackupId], configuration));
+    }
+
+    [Fact]
+    public void ProtectedArchiveDeniesCreationAndCleanupButAllowsReadAndRestoreScratch()
+    {
+        using var fixture = new ProtectionFixture(); fixture.PromoteWiki();
+        var manifest = fixture.Protection.CreatePublicDomainBackup(DateTimeOffset.UtcNow, "synthetic");
+        var archivePartial = Path.Combine(fixture.BackupDirectory, ".staging-preserved");
+        Directory.CreateDirectory(archivePartial);
+        var manifestPath = Path.Combine(fixture.BackupDirectory, manifest.BackupId + ".manifest.json");
+        var original = File.ReadAllBytes(manifestPath);
+        var reader = new FinanceDataProtectionStore(fixture.Market, fixture.ProtectionOptions with { ReadOnlyArchive = true });
+        Assert.Throws<InvalidOperationException>(() => reader.CreatePublicDomainBackup(DateTimeOffset.UtcNow, "denied"));
+        reader.InitializeMaintenanceStorage(); reader.CleanupInterruptedStaging();
+        Assert.True(Directory.Exists(archivePartial));
+        Assert.Single(reader.Inventory().Backups); Assert.True(reader.Verify(manifest.BackupId));
+        Assert.True(reader.DrillRestore(manifest.BackupId).RestoredIdentityMatches);
+        Assert.True(reader.DrillCorruption(manifest.BackupId).ChecksumMismatchDetected);
+        Assert.Equal(original, File.ReadAllBytes(manifestPath));
+        Assert.Empty(Directory.EnumerateFileSystemEntries(fixture.ProtectionOptions.RestoreStagingDirectory));
+        Assert.Throws<ArgumentException>(() => new FinanceDataProtectionStore(fixture.Market,
+            fixture.ProtectionOptions with { RestoreStagingDirectory = fixture.BackupDirectory }));
+    }
+
+    [Fact]
+    public void ArtifactTraversalAndLinksCannotEscapeArchiveOrBeRestored()
+    {
+        using var fixture = new ProtectionFixture(); fixture.PromoteWiki();
+        var manifest = fixture.Protection.CreatePublicDomainBackup(DateTimeOffset.UtcNow, "synthetic");
+        var path = Path.Combine(fixture.BackupDirectory, manifest.BackupId + ".manifest.json");
+        File.WriteAllText(path, JsonSerializer.Serialize(manifest with
+        { Artifacts = [manifest.Artifacts[0] with { Path = "../outside.json" }] }));
+        Assert.False(fixture.Protection.Verify(manifest.BackupId));
+        Assert.Throws<InvalidDataException>(() => fixture.Protection.DrillRestore(manifest.BackupId));
+        Assert.Throws<InvalidDataException>(() => fixture.Protection.CreatePublicDomainBackup(DateTimeOffset.UtcNow, "no-overwrite"));
+        if (!OperatingSystem.IsWindows())
+        {
+            File.WriteAllText(path, JsonSerializer.Serialize(manifest));
+            var artifact = Path.Combine(fixture.BackupDirectory, manifest.Artifacts[0].Path);
+            var outside = Path.Combine(fixture.Root, "outside.json"); File.Move(artifact, outside);
+            File.CreateSymbolicLink(artifact, outside);
+            Assert.False(fixture.Protection.Verify(manifest.BackupId));
+            Directory.CreateSymbolicLink(fixture.ProtectionOptions.RestoreStagingDirectory, fixture.BackupDirectory);
+            Assert.Throws<IOException>(() => fixture.Protection.CleanupInterruptedStaging());
+        }
+    }
+
     [Fact]
     public void ProviderClassificationIsExplicitAndUnknownRightsFailClosed()
     {
@@ -38,13 +118,15 @@ public sealed class FinanceDataProtectionTests
     }
 
     [Fact]
-    public void CorruptionAndIncompleteBackupsAreRejectedAndCrashStagingIsRemoved()
+    public void CorruptionAndIncompleteBackupsAreRejectedAndCleanupIsExplicit()
     {
         using var fixture = new ProtectionFixture(); fixture.PromoteWiki(); var manifest = fixture.Protection.CreatePublicDomainBackup(DateTimeOffset.UtcNow, "test");
         var artifact = Path.Combine(fixture.BackupDirectory, manifest.Artifacts.Single().Path); var original = File.ReadAllBytes(artifact); File.AppendAllText(artifact, "corruption");
         Assert.False(fixture.Protection.Verify(manifest.BackupId)); Assert.Throws<InvalidDataException>(() => fixture.Protection.DrillRestore(manifest.BackupId)); File.WriteAllBytes(artifact, original); Assert.True(fixture.Protection.Verify(manifest.BackupId));
         var crash = Path.Combine(fixture.BackupDirectory, ".staging-interrupted"); Directory.CreateDirectory(crash); File.WriteAllText(Path.Combine(crash, "partial"), "partial");
-        _ = new FinanceDataProtectionStore(fixture.Market, fixture.ProtectionOptions); Assert.False(Directory.Exists(crash));
+        var restarted = new FinanceDataProtectionStore(fixture.Market, fixture.ProtectionOptions); Assert.True(Directory.Exists(crash));
+        restarted.Inventory(); restarted.Verify(manifest.BackupId); Assert.True(Directory.Exists(crash));
+        restarted.CleanupInterruptedStaging(); Assert.False(Directory.Exists(crash));
         File.WriteAllText(Path.Combine(fixture.BackupDirectory, "incomplete.manifest.json"), JsonSerializer.Serialize(manifest with { BackupId = "incomplete", Status = "Staging" }));
         Assert.DoesNotContain(fixture.Protection.Inventory().Backups, x => x.BackupId == "incomplete");
     }
@@ -53,7 +135,7 @@ public sealed class FinanceDataProtectionTests
     public void DiskGateFailsBeforeBackupPublication()
     {
         using var fixture = new ProtectionFixture(minimumFreeBytes: long.MaxValue); fixture.PromoteWiki();
-        Assert.Throws<IOException>(() => fixture.Protection.CreatePublicDomainBackup(DateTimeOffset.UtcNow, "test")); Assert.Empty(Directory.GetFiles(fixture.BackupDirectory, "*.manifest.json"));
+        Assert.Throws<IOException>(() => fixture.Protection.CreatePublicDomainBackup(DateTimeOffset.UtcNow, "test")); Assert.False(Directory.Exists(fixture.BackupDirectory));
     }
 
     [Fact]
