@@ -1,11 +1,63 @@
 # Finance RESEARCH isolation qualification — 2026-11-27
 
-**REVIEW CHECKPOINT / RISK 3 / NOT QUALIFIED.** Owner-authorized repository-only
-qualification from `bb8c4b021dea69a674df92ade79b45d3c440fb6e`, on
-`checkpoint/finance-research-level2-isolation-20261127`.
-The [five host conditions and four CI guarantees](../../policy/risk-policy.md#finance-research-och-isoleringsvillkor)
-remain the DoD. No policy change or owner acceptance is recorded.
+**PR126 MERGED / RISK 3 / NOT RUNTIME QUALIFIED.** Accepted implementation and
+P1-01 repair are in main `7e3f2e7b6e0eaee859d4f222e63552250a1368fa`, tree
+`ac066f0b353c9b7420b8c3521e1afec02444bf61`. The
+[five host conditions and four CI guarantees](../../policy/risk-policy.md#finance-research-och-isoleringsvillkor)
+remain mandatory. No risk-2 qualification or runtime acceptance is recorded.
 **RESEARCH / 0 SEK / NONE; G3a BLOCKED / G3b NOT RUN.**
+
+## Release-contract preparation — 2026-11-28
+
+Owner-authorized repository-only risk-3 preparation on the dedicated checkpoint
+`checkpoint/finance-isolation-release-20261128`, from the accepted main above.
+[Canonical release contract](../deployment/README.md#h2h5-release-contract--review-preparation-2026-11-28)
+contains the actual mechanism comparison, exact source/image/config binding, evidence
+matrix, operator boundary, ordered cutover/rollback and STOP gates. This assignment
+excludes host mutation, real data/backup operations, credentials, probes/providers,
+privileged execution, deployment, policy relaxation and merge.
+
+GitHub readback confirms PR126 merged head `85277246888c2416d6d81781182c53ee46bf2b93`
+(same tree as merge), current main and exact CI 46161852212 SUCCESS: five jobs succeeded;
+non-required candidate-package job SKIP. Prior publication failures and CI/format gaps
+below describe earlier checkpoints; they are superseded for the accepted merge, not
+rewritten as local PASS. No separate prior review verdict is inferred from merge or CI.
+
+Waterfall finding: STANDARD's source pin and network/mount fingerprint are incompatible
+with this cutover. The renderer also replaces the shared default-network definition;
+unchanged Sentinel service text is not proof of unchanged effective transport. Compatible
+executor, current topology/address/proxy inventory, protected old-copy custody and actual
+backup/restore evidence remain UNKNOWN. H3/H4 remain PENDING owner evidence. These are
+cutover blockers, not reasons to build a privileged installer or weaken a gate.
+
+### Preparation verification
+
+Verification on 2026-11-28, synthetic fixtures only; no runtime qualification.
+
+| Scoped check | Result and limit |
+| --- | --- |
+| `PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=tests/deployment python3 -m unittest test_finance_isolation_candidate test_finance_archive_publish test_standard_deployment.GitGuardTests -v` | **PASS**, 21 tests / 0 failures / 0 skips. Seven adapter request/reply controls, route/proxy/IPv6 denial, unknown topology, publisher integrity/rights/no-replace/partial retention and source-pin/allowlist controls. Git fixtures are temporary local repositories; no remote or Docker calls. |
+| `PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=tests/deployment python3 -m unittest test_finance_isolation_release_contract -v` | **PASS**, 2 tests / 0 failures / 0 skips. Actual STANDARD matcher accepts image-only replacement/rollback but rejects H2 network removal, H5 mount and config deltas. Renderer preserves Sentinel service text while changing its shared network; output remains blocked. |
+| `node scripts/verify-documentation.mjs` | Initial canonical invocation **PASS**, 298 Markdown files / 58 unique backlog IDs. Final invocation after evidence/recovery edits **FAIL/environment**, `spawnSync git EPERM`; not a final canonical PASS. Explicit fallback **PASS**, 298 Markdown files / 58 unique backlog IDs: unchanged validation body with only Git file-list acquisition replaced by separately captured `git ls-files --cached --others --exclude-standard`. |
+| `git diff --check` and scoped diff inspection | **PASS**. Six canonical documents and one synthetic test file only; production code, renderer/publisher, STANDARD, policy, Compose, gateway and Sentinel unchanged. |
+| New full C# build/test/format, full deployment suite and exact-checkpoint CI | **NOT RUN** locally: no production code changed. Prior merge CI above remains scoped to PR126; fresh checkpoint CI and independent review are pending. |
+| Effective topology, addresses/routes/proxies, archive custody, real backup/restore, host/runtime tests and deployment | **NOT RUN / UNKNOWN**, explicitly outside preparation. H3/H4 PENDING owner evidence. |
+
+No repair attempt was needed. Existing publisher tests model only the sandbox-mapped
+root/tmp ancestor owners; real synthetic leaf files/modes and no-replace behavior are
+exercised. No fixture proves cross-principal/mount/kernel enforcement, installed firewall
+rules or current backup protection. Synthetic `RETURN` continues to existing policy and
+is not a successful Media flow. No new validator is treated as an installation approval.
+
+Publication **BLOCKED**: Git SSH transport rejected system configuration permissions;
+local staging then failed because Git metadata is read-only (both exit 128).
+No new commit/push, retry, permission change or alternate history. Seven files remain
+unstaged on the dedicated branch; [recovery handoff](../codex-recovery.md#h2h5-releasekontrakt--publicering-blockerad-2026-11-28)
+records the exact bounded resumption. This does not change PR126's verified merged state.
+
+Earlier sections below retain dated implementation/review history. Their old
+“publication blocked”, “accepted main remains” and “review pending” statements do not
+replace the current merge identity above. H2/H5 host qualification remains pending.
 
 ## Bounded P1-01 repair — 2026-11-28
 

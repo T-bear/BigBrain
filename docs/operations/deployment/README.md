@@ -4,6 +4,152 @@ Appliance boot/shutdown uses the [lifecycle runbook](../runbooks/bigbrain-applia
 Docker and `bigbrain.service` must be enabled. The unit performs Compose preflight/readiness
 and bounded stop without embedding secrets. External media and `/mnt/media` are noncritical.
 
+## H2/H5 release contract — review preparation 2026-11-28
+
+**REVIEW CHECKPOINT / RISK 3 / CUTOVER STOP / NOT RUNTIME QUALIFIED.**
+The owner authorized bounded repository preparation after PR126 and requested deployment;
+this assignment expressly excludes execution and merge. Dedicated checkpoint:
+`checkpoint/finance-isolation-release-20261128`. DoD: source-backed minimum contract,
+exact bindings, ordered cutover/rollback with fail-closed gates, synthetic positive/negative
+controls, canonical reconciliation and scoped checks, review publication if permitted.
+Waterfall: requirements → source/dependency mapping → contract → synthetic verification.
+No new service, installer, grant, policy exception or general release platform is proposed.
+
+### Accepted source and existing mechanisms
+
+[PR126](https://github.com/T-bear/BigBrain/pull/126) merged candidate
+`85277246888c2416d6d81781182c53ee46bf2b93` into accepted main
+`7e3f2e7b6e0eaee859d4f222e63552250a1368fa`; both have tree
+`ac066f0b353c9b7420b8c3521e1afec02444bf61`.
+GitHub readback on 2026-11-28 confirms that main and
+[merge CI 46161852212](https://github.com/T-bear/BigBrain/actions/runs/46161852212)
+SUCCESS: backend, frontend, documentation, secrets and Finance RESEARCH synthetic isolation
+succeeded; the non-required TEST candidate package was **SKIPPED**, not successful.
+This supersedes earlier publication-blocked statements for PR126 only. It proves neither
+an installed image nor host qualification. [Qualification history and evidence limits](../runbooks/finance-research-isolation-qualification.md)
+remain intact; local CI is not independent prospective time evidence under ADR 0029.
+
+| Existing source | Verified behavior and compatibility decision |
+| --- | --- |
+| [STANDARD](../../../scripts/deploy-standard.py): `git_guard`, `release_config`, `runtime_matches` | Source allowlist excludes this Finance change. Release snapshots preserve existing external network identities and mounts; runtime fingerprint rejects network/mount/config drift. **Not compatible with H2/H5 cutover.** |
+| Same runner, `--finance-ingress-release` | Pins `38698f3377327dfe8c18ae29ef720935faf24b23`, exact prior API/Web revisions and source/build inputs. PR126 changes `FinanceDataProtection.cs` relative to that pin. `FinanceIngressSourceChanged` is a mandatory stop, not a switch to update. Media modes and Web-only release do not authorize this change. |
+| [Offline candidate renderer](../../../scripts/finance-isolation-candidate.py): `render` | Complete normalized model, API removed from Media; seven exact IPv4 adapter destinations; archive bind read-only; ordered dual-family rules plus first-jump requirements. Emits `REVIEW_ONLY_NOT_INSTALLED` and blocked release. It does not discover topology, install rules, create networks or prove effective mounts. |
+| [Host publisher](../../../scripts/finance-archive-publish.py) and [reader](../../../src/BigBrain.Api/Finance/FinanceDataProtection.cs) | Existing WIKI export plus separately trusted manifest digest, exact-byte/no-replace publication, protected reader, private scratch. Neither provisions host custody nor protects old copies still reachable through writable storage. |
+| [Archived gateway](../runbooks/approved-operations.md#fryst-och-arkiverat-skollunchspår--2026-11-01), ADR 0001/0003 | Old gateway/worker execution remains frozen; Sentinel v1 is read-only. API/Web/Brain cannot become installers. Existing operator rights are not evidence of permission to bypass these boundaries. |
+
+**Executor UNKNOWN / STOP.** No compatible accepted installation mechanism was established.
+This contract defines conditions for a later reviewed, bounded operator operation; it does
+not authorize direct Compose/firewall commands or extend STANDARD. A concrete executor and
+its authority must be independently reviewed before any host mutation. If it requires a
+new Sentinel capability or contradicts an accepted invariant, record the exact conflict
+and stop for the applicable architecture decision; no implementation workaround.
+
+**Shared-network blocker:** `render` replaces the top-level `default` network definition,
+while Web/Sentinel still reference it. An unchanged service dictionary does not preserve
+its effective network. Current network IDs/IPAM/bridge/membership are **UNKNOWN** here.
+Before approval, demonstrate how the exact plan preserves Sentinel's existing container,
+network identity, addresses, transport and access without reconnect/recreate or altered
+policy. If a new network would require a Sentinel change, this candidate cannot execute
+within scope. Do not apply the full model with an all-services operation. Multiple Media
+bridges, non-default adapter URLs, IPv6-dependent Media flows or extra ingress paths also
+require a separately reviewed compatible plan; the renderer supports only one Media bridge.
+
+### Required binding and evidence gates
+
+One private release record binds all inputs below, with observation time, collector role,
+verification result and evidence reference. Public summaries contain sanitized labels,
+counts and results only; no private addresses, paths, identities, environment values or
+credentials. Raw configuration stays in existing protected operator custody. Hashes prove
+binding, not truth, source rights or authorization. **UNKNOWN, missing, stale after a relevant
+change, contradictory, FAIL or required SKIP means STOP**; no default, waiver or automatic retry.
+
+| Gate | Required exact evidence before its dependent step | Current evidence |
+| --- | --- | --- |
+| G0 source/authority | Accepted source SHA/tree above; reviewed contract/executor SHA/tree, candidate diff and independent risk-3 review; exact relevant CI; bounded operator mandate and window, affected resources, abort owner and recovery access. Recheck main/diff if acceptance moves. | Source/merge CI verified. Contract review, executor and operational mandate **PENDING/UNKNOWN**; this turn excludes execution. |
+| G1 image/config | For each candidate and rollback API/Web: immutable local image ID and available digest, platform, build source/tree/archive hash, Dockerfile/build-input/base-image digests, build receipt, runtime UID/entrypoint and configuration. Verify compiled source including protected-reader repair; no inherited OCI label, movable tag or mixed Finance source accepted alone. Bind exact baseline Compose inputs/overrides and per-service effective config hashes, plan bytes/hash, renderer blob SHA, full output/rules/jump-order hashes, archive identity and receipt hashes. Sanitized model alone cannot bind actual secrets/config. Require an allowlisted delta and exact private equality for everything else. | Installed identities, builds and config **UNKNOWN**. No image build or credential read here. |
+| G2 effective topology/access | Dated inventory of all running/stopped relevant containers, privileges, capabilities/devices/namespaces, mounts/parents/aliases, UID mappings and network IDs/memberships. Complete IPv4/IPv6 subnets, bridges, reserved adapter addresses/ports, DNS, host aliases, loopback/LAN/published endpoints, DNAT/userland proxies, external/reverse/Tailscale/subnet routes and proxies. Verify Docker firewall backend, bridge netfilter, both families' effective hook ordering before existing accepts, and address reservation/drift behavior. Include owner access, API→Sentinel and all legitimate Media dependencies. | Earlier H1/nonprivilege observations are scoped owner evidence only. Effective current topology/rules/proxy coverage **UNKNOWN**; H2 unqualified. |
+| G3 data/rollback | Current schema/data compatibility across old/new images and all intervening code, verified important-database coverage, actual backup receipts and a successful isolated restore from a real backup. Preserve hashes, provider/revision/lineage/counts and evidence of usable restored stores. Include API-hosted household data and Finance; STANDARD's six-database backup excludes Finance. Daily-backup evidence remains separately required by the [backup gate](../backup-restore/README.md#nivå-2-grind--evidens-och-återstående-verifiering); no synthetic substitute. Prove both images restart safely with isolated authorized copies and no providers. | Coverage, current schema compatibility, daily operation and applicable real restore **UNKNOWN**. Old WIKI checks are not full Finance recovery evidence. |
+| G4 archive custody | Inventory every existing backup class/copy, including partial files, container layers, old Finance backup paths and BB-132K. Provider read/copy/use/restore/retention rights must be explicit. Verify publisher-only host custody (0700 directory, 0400 files), mapped reader UID readability through a read-only mount, parent ownership/ACLs, no writable alias/ancestor/volume backing or indirect delete API/credential. Confirm no compromised container can unlink, rename, overwrite or chmod any backup. Pre-provisioning method/authority must be reviewed separately. | Effective custody and disposition **UNKNOWN**. Adding a protected WIKI copy does not satisfy H5 for accessible existing copies. Preserve originals; unresolved writable old backups mean H5 STOP. |
+| G5 remaining qualification | H3 authoritative credential-capability/custody metadata and H4 effective access-policy/necessity evidence from the owner, as specified in the [qualification runbook](../runbooks/finance-research-isolation-qualification.md#h3h4--exact-owner-provided-metadata). All five host conditions, CI guarantees and owner STATUS note are needed for risk 2. | H3/H4 **PENDING owner evidence**. Neither release nor these fixtures imply risk-2 admission. |
+
+### Ordered cutover contract — conditional, not executable authorization
+
+1. **Before preparation:** satisfy G0; resolve the executor/shared-network blockers and freeze
+   the exact resource list. A future operator may affect only the approved API/Web instances,
+   bounded network/rule objects and separately authorized archive resources. No grants,
+   providers, schema changes, general Docker/root access or gateway/Sentinel edits follow.
+   Record existing out-of-band recovery access; the owner must retain service/control access
+   throughout the planned stages. An untested recovery path blocks the window.
+2. **Before any switch:** complete G1–G4 and record G5's independent status. Verify retained
+   old images/config/networks, restore evidence and a reviewed reverse plan for every mutation.
+   Resolve older backup custody without moving/deleting/overwriting originals under this
+   contract. If preservation and H5 cannot both be met, STOP for separately scoped disposition.
+   Stage only isolated, rights-approved artifacts. No production restore, migration or research
+   startup is allowed. Unknown startup effects of the source delta stop the release.
+3. **Before removing a network attachment:** approved operator prepares only named new
+   resources and denial rules, with exact before/after snapshots and a durable phase receipt.
+   Verify first jumps into `BBF_PRE` in raw PREROUTING, `BBF_INPUT` in filter INPUT and
+   `BBF_FORWARD` in filter DOCKER-USER for both families, before pre-existing accepts;
+   preserve unrelated rules. The plan must cover the transition while old and new identities
+   coexist. The renderer alone does not supply that transition plan. Unknown chain collisions,
+   conntrack/DNAT behavior, crash recovery or rule persistence after Docker/host restart STOP.
+4. **Before replacement:** verify denials and retained owner/Media access under the approved
+   test scope below. Bind the pre-existing protected archive read-only; prove mapped reader
+   access and inability to write using disposable canaries, never real backup deletion.
+   Only then may the reviewed executor switch the exact API/Web resources in its approved
+   dependency order. Sentinel and other services remain unchanged. Do not attach the new API
+   to Media as a temporary availability fix. Never merge Compose lists that retain it.
+5. **After replacement, before release PASS:** verify actual image/config/mount/network IDs
+   against G1, health, full positive/negative matrix and data/custody continuity. Repeat after
+   the bounded restart only if separately authorized in the operational plan. Address drift,
+   unexpected service changes, loss of required access or any missing result trigger the
+   rollback decision below. No PASS from HTTP health alone. Preserve old resources/copies.
+6. **Close:** record exact phase/results, residual UNKNOWNs and whether cutover or rollback
+   occurred. H2/H5 receive only the scope actually proven. H3/H4 and owner risk-2 acceptance
+   remain separate; no runtime qualification or owner acceptance is recorded by this preparation.
+
+### Positive and negative acceptance matrix
+
+These are requirements for separately authorized operator evidence, **NOT RUN** here.
+Network denial must be demonstrated as an enforced routing/firewall denial, not a 401,
+wrong credential, dead service, timeout of unknown cause or synthetic rule verdict alone.
+Use controls proving the intended destination is healthy and that the test originated
+under the actual Media/container principal; publish only sanitized results.
+
+| Positive control that must remain usable | Required negative control |
+| --- | --- |
+| Owner→Web→API, existing authenticated Finance access, API→Sentinel read-only metrics; baseline Media peer flows and needed external downloads/DNS. | Every Media principal→API/backend, Web `/api/` and `/health`, host published aliases/ports, reverse/external proxies, DNAT/userland proxy and IPv6 routes denied. Cover every inventoried path; unenumerated paths STOP. |
+| API→Jellyfin 8096, Sonarr 8989, Radarr 7878, Prowlarr 9696, Audiobookshelf 80, Librarr 5050, qBittorrent 8080; actual approved read-only feature probes including playback/poster paths. Matching established replies work. | Media-initiated NEW/ESTABLISHED-original, wrong source/destination/port/conntrack original tuple, spoofed source and non-API backend→Media exceptions denied. No order/download creation, provider request or user-data mutation as a test. |
+| Protected reader verifies trusted manifest/payload; scratch restore/corruption detection rejects corruption and leaves original bytes/modes unchanged. Existing services retain data access. | Under each relevant container principal, attempts to create/overwrite/unlink/rename/chmod disposable archive canaries denied, including parent/alias and indirect interfaces. Tests use exact equivalent custody/mounts; mocked permissions or host-operator EACCES are insufficient. Existing/partial publication cannot be replaced, wrong hash/rights/links rejected. |
+
+### Ordered rollback and interruption gates
+
+1. On a failed gate, stop progression and record the last confirmed phase. Before any mutation,
+   leave the baseline running. After an uncertain mutation, **MANUAL_REVIEW_REQUIRED**: do not
+   replay commands or assume the old state. Reconcile exact resource IDs and durable receipts.
+2. Preserve every original/partial/completed backup, image and receipt. Verify the approved
+   recovery identity still has access; establish that the failed candidate is the exact owned
+   replacement before stopping it. Unknown IDs, data/schema drift, OOM/uncertain exit or loss
+   of access block automatic recovery. There is no automatic database restore or chmod.
+3. Restore service access using retained exact baseline images/config/mounts only if G3 proves
+   compatibility and the reviewed reverse sequence preserves current custody and denials.
+   The old API's Media attachment cannot be silently restored as an isolation exception.
+   If protected rollback cannot both restore required service access and preserve the boundary,
+   STOP for operator/owner disposition; do not claim safe rollback. This feasibility must be
+   demonstrated before cutover, while rollback resources are still intact.
+4. Verify original image/config identities, health, owner/Media/Sentinel access, data integrity
+   and backup readability/protection. Only then consider removal of precisely this attempt's
+   unused rule/network objects, with explicit authorization and proof no dependency remains.
+   Never flush firewall tables, prune volumes/images, remove archive files or use all-services
+   teardown. Required denials remain; unrelated policy and frozen resources stay unchanged.
+5. Record rollback result and H2/H5 status honestly. Restoring availability alone is not isolation
+   qualification. An incomplete reverse plan, unverified restored state or any unknown authority
+   remains STOP. No automatic retry; at most two bounded repairs of demonstrated failures in
+   this preparation assignment, with no runtime repair authority.
+
+Synthetic/check results are maintained in the
+[qualification runbook](../runbooks/finance-research-isolation-qualification.md#release-contract-preparation--2026-11-28).
+
 ## BigBrain #101 – stöd för dubbla tidigare privata releaser (kandidat 2026-11-18)
 
 Den generella STANDARD API+Web-runnern har en avgränsad kompatibilitetskorrigering

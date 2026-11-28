@@ -18,14 +18,17 @@ acceptans är olika saker. Källhänvisningarnas B-nummer pekar på DOC-2B:s urs
 
 ### BB-163 — Finance P1-01: korruptionsprov med skyddat 0400-arkiv
 
-**P1 / reparationskandidat, oberoende slutgranskning PENDING — 2026-11-28.**
-`File.Copy` bevarar 0400 och efterföljande append i `DrillCorruption` nekas.
+**Reparation MERGAD via PR126 — 2026-11-28; runtime inte kvalificerad.**
+Tidigare fel: `File.Copy` bevarar 0400 och efterföljande append i `DrillCorruption` nekas.
 Kravkälla: H5-kandidatens skyddade läsarkontrakt och ADR 0028:s isolerade verifiering.
 Ägaren auktoriserade ett avgränsat risk-3-försök på samma checkpoint: endast ny scratch
 får bli skrivbar, originalens bytes/rättigheter och arkivgränsen ska bevaras.
 Linux-regression och exakt verifiering/publiceringsstatus finns i
 [P1-01-underlaget](operations/runbooks/finance-research-isolation-qualification.md#bounded-p1-01-repair--2026-11-28).
-Ingen merge, deployment eller H2/H5-kvalificering; H3/H4 och verklig cutover kvarstår.
+Accepterad merge `7e3f2e7b6e0eaee859d4f222e63552250a1368fa`, exakt CI 46161852212
+SUCCESS. Ingen deployment eller H2/H5-kvalificering; H3/H4 och verklig cutover kvarstår.
+[Releasekontraktets återstående executor-/topologi-/custodygrindar](operations/deployment/README.md#h2h5-release-contract--review-preparation-2026-11-28)
+är dokumenterade, inte ett nytt automatiskt implementationsuppdrag.
 
 ### BB-158 — Media URL Import & Audio Extraction
 

@@ -25,6 +25,13 @@ Databasändringen behöver fortfarande sin egen riskmotiverade recovery och gran
 
 ## H5 repo-kandidat — 2026-11-28, inte installerad
 
+Implementation och P1-01 är nu mergade via PR126/main `7e3f2e7`; ingen installation
+eller ny verklig backup-/restoreevidens följer. Det
+[förberedda releasekontraktet](../deployment/README.md#h2h5-release-contract--review-preparation-2026-11-28)
+kräver verifierad befintlig custody, rättigheter, verklig återläsning och reversibel
+cutover innan exekvering. Okända kopior/rättigheter förblir UNKNOWN/STOP; äldre
+kopior bevaras och får inte raderas, flyttas eller göras skrivbara som genväg.
+
 Den auktoriserade [H2/H5-kandidaten](../runbooks/finance-research-isolation-qualification.md#bounded-h2h5-implementation-candidate--2026-11-28)
 separerar läsande inventory/verify från initiering och staging-cleanup. Kandidatens
 `ReadOnlyArchive` förbjuder skapande/cleanup i arkivet; restore-scratch är separat.

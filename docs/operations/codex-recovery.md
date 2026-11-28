@@ -5,36 +5,47 @@ Detta är ingången för aktiva avbrott och osäkra återhämtningsbehov, inte e
 [AGENTS avsnitt 9](../../AGENTS.md#9-avbrott-och-blockerad-implementation) styr återupptagning;
 [STATUS](../STATUS.md) skiljer accepterad kod från drift och manuell acceptans.
 
-## Finance RESEARCH nivå-2-kvalificering — H2/H5-återupptagning 2026-11-28
+## H2/H5-releasekontrakt — publicering blockerad 2026-11-28
 
 **INTERRUPTED — SAFE TO RESUME / REVIEW CHECKPOINT, inte Merge Candidate.**
-Tidigare H2/H5-arbete är publicerat som `4334653ebb7cd5cd698211fbae300143e27a5197`, tree
-`2f6dd56bb31c70b135605f56ad38ffd98bcf9b4a`; GitHub-readback bekräftar checkpoint och main
-`bb8c4b021dea69a674df92ade79b45d3c440fb6e`. Exakt CI 46158490251: sex SUCCESS.
-Ägaren rapporterar ordinarie hostdokumentation/whitespace PASS före den publiceringen.
-Tidigare uppgifter om nio opublicerade filer/indexlås är historiska, inte aktuellt tillstånd.
+Branch `checkpoint/finance-isolation-release-20261128`, lokal HEAD och verifierad
+GitHub main `7e3f2e7b6e0eaee859d4f222e63552250a1368fa`, tree
+`ac066f0b353c9b7420b8c3521e1afec02444bf61`. Förberedelsen är färdig lokalt;
+ingen ny commit eller publicerad kandidat finns från detta uppdrag.
+Git remote-läsning via SSH nekades av systemkonfigurationens rättigheter (exit 128).
+Staging nekades därefter av skrivskyddad Gitmetadata/indexlås (exit 128).
+Inget nytt försök, rättighetsbyte, transportundantag eller alternativ historik användes.
 
-Nuvarande avgränsade ägarmandat: ett P1-01-försök, risk 3, samma branch/worktree
-`checkpoint/finance-research-level2-isolation-20261127`. Endast ny korruptions-scratch blir
-skrivbar; Linux-test med 0400 original reproducerade felet före fix och klarar nu originalens
-bytes/rättigheter, detektion/avvisning och cleanup. 1/1 riktat, 11/11 dataskyddstester,
-Release-build (0 varningar/fel) och whitespace PASS; semantisk formatkontroll miljöblockerad.
-[Exakta kommandon, dokumentkontroll och begränsningar](runbooks/finance-research-isolation-qualification.md#bounded-p1-01-repair--2026-11-28).
+Bevara exakt sju ostageade filer: STATUS, BACKLOG, deployment-README,
+backup-restore-README, kvalificeringsrunbooken, denna recovery samt
+`tests/deployment/test_finance_isolation_release_contract.py`.
+23 syntetiska tester PASS (0 fel/skip), diffkontroll PASS. Första kanoniska
+dokumentkontrollen PASS; slutlig kontroll miljöblockerad av `spawnSync git EPERM`.
+Slutlig fallback PASS (298 Markdown-filer / 58 BB-ID:n): samma validator med separat
+infångad Git-fillista, inte ett kanoniskt slut-PASS;
+[kommandon och evidensgränser](runbooks/finance-research-isolation-qualification.md#release-contract-preparation--2026-11-28).
+Inga produktionsfiler ändrade, ingen reparationsloop eller hostoperation.
 
-Publicering BLOCKED: SSH-konfigurationens rättigheter nekar remote-läsning via Git,
-push dry-run och faktisk push (exit 128). Reparationen är lokalt committad som
-`590e5f950092e9168adbe210c96dd6f3254c5f45`, tree `e64d61f2c38d043a248306818aa0c4e3b4e018ea`.
-Slutlig avstämning i denna recovery och runbooken är ostagead: efter lyckad första commit
-nekades nytt indexlås av skrivskyddad Gitmetadata (exit 128). Ingen andra commit eller retry.
-Delta: FinanceDataProtection.cs, FinanceDataProtectionTests.cs,
-STATUS, BACKLOG (BB-163), kvalificeringsrunbook och denna recovery. Orelaterad Python-cache
-är byteidentisk och ska inte stageas. Inga rättigheter eller SSH-inställningar ändrades.
-Nästa steg är endast commit av de två bevarade dokumentavstämningarna och publicering
-av reparationen från redan behörig miljö,
-remote-match, återstående format/CI och oberoende kandidatgranskning. Ingen ny reparationsloop.
-H3/H4, faktisk H2/H5-hostgräns, separat releasekontrakt/cutover och verklig restore kvarstår.
-Ingen produktionsoperation är avbruten; RESEARCH / 0 SEK / NONE, ingen kvalificering,
-ägaracceptans, merge eller deployment.
+Återuppta endast för verifiering/staging/commit/push i redan behörig miljö,
+remote-SHA/tree-match, exakt kandidat-CI och oberoende risk-3-review.
+[Kontraktets STOP-grindar](deployment/README.md#h2h5-release-contract--review-preparation-2026-11-28)
+kvarstår: kompatibel executor, effektiv topologi och Sentinel-kompatibilitet,
+gamla kopiors custody samt verklig backup/restore är UNKNOWN; H3/H4 PENDING ägarunderlag.
+Ingen merge, deployment, privilegieåtgärd, ny implementation eller runtimekvalificering
+är auktoriserad av denna återhämtningsnot. Orelaterade worktrees lämnas orörda.
+
+## Finance RESEARCH nivå-2-kvalificering — H2/H5-återupptagning 2026-11-28
+
+**AVSLUTAD publiceringsåterhämtning för PR126 — 2026-11-28.**
+GitHub readback: kandidat `85277246888c2416d6d81781182c53ee46bf2b93` mergad till
+`7e3f2e7b6e0eaee859d4f222e63552250a1368fa`, gemensamt tree
+`ac066f0b353c9b7420b8c3521e1afec02444bf61`; exakt CI 46161852212 SUCCESS
+(fem jobb SUCCESS, frivilligt kandidatpaket SKIP). Tidigare lokal commit `590e5f9`,
+index-/SSH-hinder och reparationsresultat är [daterad historik](runbooks/finance-research-isolation-qualification.md#bounded-p1-01-repair--2026-11-28),
+inte en order att återpublicera gammal delta. Andra worktrees har inte ändrats.
+Ny separat H2/H5-releaseförberedelse följer
+[aktuellt kontrakt](deployment/README.md#h2h5-release-contract--review-preparation-2026-11-28).
+Ingen runtimekvalificering, deployment eller risknedklassning har skett här.
 
 ## PREDEPLOY — avslutat inom beslutat scope, 2026-11-14
 

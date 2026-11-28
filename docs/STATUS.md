@@ -1,7 +1,7 @@
 # BigBrain Status
 
-- Senast uppdaterad: 2026-11-28 — Finance P1-01: avgränsad reparationskandidat, Linux-regression PASS; oberoende slutgranskning och H2–H5-kvalificering återstår.
-- Verifierad mot commit: GitHub main `bb8c4b021dea69a674df92ade79b45d3c440fb6e` och publicerad checkpoint `4334653ebb7cd5cd698211fbae300143e27a5197`, tree `2f6dd56bb31c70b135605f56ad38ffd98bcf9b4a`, omverifierade 2026-11-28. Lokal P1-01-delta/publiceringshinder dokumenteras i runbook/recovery; ingen merge/acceptans.
+- Senast uppdaterad: 2026-11-28 — PR126 inklusive P1-01 mergad; H2/H5-releasekontrakt förberett för review. Cutover STOP, ingen runtimekvalificering.
+- Verifierad mot commit: GitHub main `7e3f2e7b6e0eaee859d4f222e63552250a1368fa`, tree `ac066f0b353c9b7420b8c3521e1afec02444bf61`; exakt CI 46161852212 SUCCESS (fem lyckade jobb, frivilligt kandidatpaket SKIP).
 - Runtime senast verifierad: ägarrapporterad operatörsinspektion 2026-11-28 med avgränsningar i runbooken; ingen egen hostkontroll i denna uppföljning.
 
 Git visar accepterad implementation; tester/CI visar verifiering för respektive revision.
@@ -53,37 +53,27 @@ frontend/full-CI är obligatorisk före merge; tidigare rött resultat kvarstår
 
 ## Frysningar och operativa osäkerheter
 
-**Finance RESEARCH-isoleringskvalificering, 2026-11-28 — REVIEW CHECKPOINT / RISK 3:**
-ägaren rapporterar alla sex CI-kontroller PASS, isolerat 234/234 och Python 5/5 för
-checkpoint `0b84a6d96dd656daa5772b8233f75d167f524e4e`; inte ny CI-verifiering här.
-Tidigare `BWRAP_MISSING` och reparationshistorik bevaras i runbooken.
-Operatörsunderlag: 12 containrar, noll socket-/föräldramountöverlapp (**H1 PASS inom
-rapporterat scope**), noll privileged/extra caps/devices/host namespaces. API:s två
-Finance-mounts överlappar inga andra containrar, men API delar nät med nio Media-tjänster
-och ett annat med Web/Sentinel. **H2–H5 ofullständiga:** aktuell nät-/ingressenforcement,
-auktoritativ credentialkapabilitet, effektiv Tailscale-ACL och Finance-backupskydd saknas.
-Nov 19 accepterad ingress har token och loopback; Nov 18 Media HTTP 200 är historik.
-Token är inte nätisolering. Hushållsbackupens skydd bevisar inte Finance-skydd;
-EACCES för operatören bevisar inte att API nekas. Ingen faktisk radering har testats.
-Ägaren har därefter auktoriserat en avgränsad H2/H5-kandidat: offline-rendering av
-separat API/Web-nät med begränsade Media-adapterflöden, explicit backup-maintenance,
-skrivskyddat arkivläge och betrodd hostpublicering av WIKI-export. Ingen ny tjänst.
-Nät-/lagringscutover ryms inte i STANDARD:s nätbevarande kontrakt och är inte
-implementerad som releaseväg. Befintliga kopior och runtime lämnas orörda;
-H3/H4 väntar fortsatt på ägarunderlag. Syntetisk evidens och begränsningar finns i
-[aktuellt kandidatavsnitt](operations/runbooks/finance-research-isolation-qualification.md#bounded-h2h5-implementation-candidate--2026-11-28).
-H2/H5-kandidaten publicerades som `4334653`; exakt CI 46158490251 har sex SUCCESS.
-Ägaren rapporterar ordinarie hostkontroll av dokumentation/whitespace PASS före publicering.
-Oberoende review fann P1-01 (BB-163): 0400 följer med till scratch och append nekas.
-Ett ägarauktoriserat reparationsförsök ändrar endast den nya scratch-kopians skrivbarhet.
-Ny Linux-regression reproducerade felet före fix; efter fix 1/1 PASS, dataskyddssviten
-11/11 PASS, Release-build och whitespace PASS. Semantisk formatkontroll miljöblockerad.
-[Exakta resultat och begränsningar](operations/runbooks/finance-research-isolation-qualification.md#bounded-p1-01-repair--2026-11-28);
-[publiceringshinder/recovery](operations/codex-recovery.md#finance-research-nivå-2-kvalificering--h2h5-återupptagning-2026-11-28).
-Oberoende slutgranskning av reparationen, ny CI och verklig exekveringsgräns återstår.
-**Ingen nivå-2-kvalificering eller ägaracceptans.**
-Hela Finance omfattas inte av bibliotekstesterna. RESEARCH / 0 SEK / NONE kvarstår.
-[Avgränsning, exakt evidens och skrivskyddad hostprocedur](operations/runbooks/finance-research-isolation-qualification.md).
+**Finance RESEARCH-isolering, 2026-11-28 — PR126 MERGAD / RISK 3 / INTE KVALIFICERAD:**
+head `85277246888c2416d6d81781182c53ee46bf2b93` och merge har samma tree ovan.
+Det ersätter tidigare publiceringshinder för H2/H5 och P1-01 (BB-163); historisk
+lokal regression/evidens bevaras i [kvalificeringsrunbooken](operations/runbooks/finance-research-isolation-qualification.md).
+Ingen installerad image eller slutlig hostisolering styrks av merge/CI.
+H1 har tidigare avgränsat ägarrapporterat PASS (12 containrar, inga socketöverlapp).
+H2/H5 saknar aktuell effektiv nät-/ingress- och backupcustody-/restoreevidens;
+H3/H4 väntar på ägarens credentialkapabilitets- och effektiva policyunderlag.
+
+Ägaren har auktoriserat repository-only releaseförberedelse på
+`checkpoint/finance-isolation-release-20261128`. Det
+[separat granskningsbara kontraktet](operations/deployment/README.md#h2h5-release-contract--review-preparation-2026-11-28)
+binder källor/images/config, operatörsscope, bevisgrindar och ordnad cutover/rollback.
+**Cutover STOP:** STANDARD bevarar nät/mounts och ingressundantaget har äldre källpin;
+ingen kompatibel accepterad executor är styrkt. Rendererns delade default-nät kräver
+verifierad Sentinel-kompatibilitet utan ändrad tjänst/transport. Okända fakta är UNKNOWN,
+inte antaganden. Fryst gateway/Sentinel, STANDARD och befintlig drift lämnas oförändrade.
+[Scoped syntetisk verifiering och begränsningar](operations/runbooks/finance-research-isolation-qualification.md#release-contract-preparation--2026-11-28).
+Förberedelsen finns lokalt; staging/publicering är miljöblockerad, ingen ny kandidatcommit.
+[Avgränsad recovery](operations/codex-recovery.md#h2h5-releasekontrakt--publicering-blockerad-2026-11-28).
+Ingen deployment, risk-2-notering eller manuell ägaracceptans. RESEARCH / 0 SEK / NONE.
 
 **Finance KISS – ägarinriktning 2026-11-27 (målbild, ej tekniskt PASS):** en persons privata aktieanalys; proportionerliga kontroller, inte enterprise. Intern RESEARCH kan sikta på risknivå 2 först efter att [riskpolicyns isoleringsvillkor och CI-garantier](policy/risk-policy.md#finance-research-och-isoleringsvillkor) verifierats och ägaren noterat resultatet här. **Ingen sådan statusverifiering registreras med detta beslut; Finance kvarstår nivå 3 för oklassificerat arbete.** Lokal journal/tid kan vara praktisk forskning men är inte oberoende attest enligt ADR 0029; externa trust-krav för den etiketten står kvar. RESEARCH / 0 SEK / NONE, G3a BLOCKED / G3b NOT RUN, ingen drift-/handelstillåtelse.
 
