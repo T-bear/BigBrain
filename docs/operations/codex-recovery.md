@@ -21,12 +21,16 @@ bytes/rättigheter, detektion/avvisning och cleanup. 1/1 riktat, 11/11 dataskydd
 Release-build (0 varningar/fel) och whitespace PASS; semantisk formatkontroll miljöblockerad.
 [Exakta kommandon, dokumentkontroll och begränsningar](runbooks/finance-research-isolation-qualification.md#bounded-p1-01-repair--2026-11-28).
 
-Publiceringspreflight BLOCKED: SSH-konfigurationens rättigheter nekar både remote-läsning
-via Git och push dry-run. Staging är tillåten i denna session; lokal reparationsrevision/tree
-hämtas ur Gitmetadata. Delta: FinanceDataProtection.cs, FinanceDataProtectionTests.cs,
+Publicering BLOCKED: SSH-konfigurationens rättigheter nekar remote-läsning via Git,
+push dry-run och faktisk push (exit 128). Reparationen är lokalt committad som
+`590e5f950092e9168adbe210c96dd6f3254c5f45`, tree `e64d61f2c38d043a248306818aa0c4e3b4e018ea`.
+Slutlig avstämning i denna recovery och runbooken är ostagead: efter lyckad första commit
+nekades nytt indexlås av skrivskyddad Gitmetadata (exit 128). Ingen andra commit eller retry.
+Delta: FinanceDataProtection.cs, FinanceDataProtectionTests.cs,
 STATUS, BACKLOG (BB-163), kvalificeringsrunbook och denna recovery. Orelaterad Python-cache
 är byteidentisk och ska inte stageas. Inga rättigheter eller SSH-inställningar ändrades.
-Nästa steg är endast publicering av den bevarade reparationen från redan behörig miljö,
+Nästa steg är endast commit av de två bevarade dokumentavstämningarna och publicering
+av reparationen från redan behörig miljö,
 remote-match, återstående format/CI och oberoende kandidatgranskning. Ingen ny reparationsloop.
 H3/H4, faktisk H2/H5-hostgräns, separat releasekontrakt/cutover och verklig restore kvarstår.
 Ingen produktionsoperation är avbruten; RESEARCH / 0 SEK / NONE, ingen kvalificering,

@@ -59,10 +59,14 @@ One implementation repair attempt. Synthetic Linux fixtures only, unprivileged u
 | `node scripts/verify-documentation.mjs` | FAIL/environment, exit 1: `spawnSync git EPERM`. |
 | Exact documentation validation body in temporary copy, replacing only Git file-list acquisition with separately captured `git ls-files --cached --others --exclude-standard` output | PASS, exit 0: 298 Markdown files / 58 unique backlog IDs. Explicit fallback, not canonical-command PASS. |
 | `git diff HEAD --check`, scoped diff review, unrelated cache SHA-256 comparison | PASS; only the two C# files and four canonical documents changed. Cache unchanged and excluded from staging. |
-| Git remote read and `git push --dry-run` | BLOCKED, exit 128: SSH system configuration owner/permissions rejected. Git/SSH permissions unchanged. Staging succeeds in this session; the previous index-lock block is historical. |
+| Git remote read, `git push --dry-run` and actual checkpoint `git push` | BLOCKED, exit 128: SSH system configuration owner/permissions rejected. Git/SSH permissions unchanged. Initial staging and repair commit succeeded. |
+| Staging the final publication-outcome documentation reconciliation | BLOCKED, exit 128: `index.lock` creation denied by read-only Git metadata. The two final runbook/recovery edits remain unstaged; no second commit exists. |
 
-Publication remains blocked by that transport preflight. Local repair commit/tree identity
-comes from Gitmetadata, not a self-referential SHA in this text. The last verified remote
+Publication remains blocked by that transport failure. Repair commit
+`590e5f950092e9168adbe210c96dd6f3254c5f45`, tree `e64d61f2c38d043a248306818aa0c4e3b4e018ea`,
+is preserved locally; the final runbook/recovery reconciliation remains uncommitted after
+the later index-lock failure. No retry or permission change was attempted.
+The last verified remote
 checkpoint is still `4334653ebb7cd5cd698211fbae300143e27a5197`; its local object has tree
 `2f6dd56bb31c70b135605f56ad38ffd98bcf9b4a`. Preserve the bounded delta for publication
 from an already authorized environment; no alternate history or permission workaround.
