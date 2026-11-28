@@ -23,6 +23,23 @@ Syntetiska tester ersätter inte verkligt backupunderlag. Återställningsprovet
 eller skriva till produktionsdatabaser. Ingen ny backuplösning, scheduler eller körning beställs här.
 Databasändringen behöver fortfarande sin egen riskmotiverade recovery och granskning.
 
+## H5 repo-kandidat — 2026-11-28, inte installerad
+
+Den auktoriserade [H2/H5-kandidaten](../runbooks/finance-research-isolation-qualification.md#bounded-h2h5-implementation-candidate--2026-11-28)
+separerar läsande inventory/verify från initiering och staging-cleanup. Kandidatens
+`ReadOnlyArchive` förbjuder skapande/cleanup i arkivet; restore-scratch är separat.
+Hostpubliceraren bevarar providerformat och exakta manifest, kräver betrodd exporthash,
+publicerar endast tidigare verifierad WIKI PublicDomain och ersätter/raderar inga kopior.
+Nya explicita maintenance-kommandon är `finance-backup-initialize` och
+`finance-backup-cleanup-staging`; de gamla körinstruktionerna nedan är inte körorder.
+Kandidatens arkivmount är read-only, utanför container-skrivbara källor/föräldrar/alias.
+Kodflaggan är inte OS-skydd. Host-/UID-/ACL-/mountverifiering, granskad cutover,
+befintliga kopiors custody och verkligt restoreprov återstår. Ingen backup flyttad,
+kopierad eller borttagen i uppdraget; inga source rights eller BB-132K-beslut ändras.
+Den historiska varningen om skrivande verifierings-CLI nedan avser tidigare kod/runtime.
+Kandidaten är endast syntetiskt verifierad; strikt skrivfri verklig DB-inventering kräver
+även separat verifierad read-only källgräns, inklusive WAL/SHM och metadata.
+
 ## Finance Release 1 — skrivskyddad verifiering 2026-11-11
 
 Båda inventerade WIKI-backuperna från 2026-08-15/16 finns kvar: faktiska filstorlekar och SHA-256
@@ -63,7 +80,8 @@ docker compose run --rm --no-deps --entrypoint dotnet api BigBrain.Api.dll finan
 ```
 
 Backup writes to `.staging-*`, hashes the deterministic data artifact, then publishes data
-and a COMPLETE manifest. Incomplete staging is never inventoried and is removed on restart.
+and a COMPLETE manifest. Incomplete staging is never inventoried. Accepted runtime historically removed it on restart;
+the H5 candidate removes it only through explicit maintenance cleanup, never from a protected archive.
 Restore drills copy into isolated staging, verify SHA-256 and compare revision/count/lineage,
 then remove staging; they never overwrite canonical state. Low disk fails before publication.
 Cleanup affects only retention-aged rejected raw payloads and retains manifests/audit evidence.

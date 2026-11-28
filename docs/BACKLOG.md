@@ -16,6 +16,17 @@ acceptans är olika saker. Källhänvisningarnas B-nummer pekar på DOC-2B:s urs
 
 **Finance KISS – prioriteringsprincip 2026-11-27:** enpersonsverktyg för egen aktieanalys, inte enterprise. Prioritera källrättigheter, datakvalitet, historisk hederlighet, kapitalgränser och enkla testbara flöden före ogrundad attest- eller organisationsinfrastruktur. [Risk-/evidensnivåer](policy/risk-policy.md#finance--privat-kiss-inriktning-2026-11-27) skiljer intern RESEARCH från oberoende verifierad prospektiv evidens. Den befintliga nivå-2-vägen kräver först verifierad isolering och STATUS-notering; aktuell nivå 3 och blockerade Finance-grindar ändras inte. Detta prioriteringsbeslut avslutar inga befintliga BB-poster och ändrar inga grants eller accepterade ADR:er.
 
+### BB-163 — Finance P1-01: korruptionsprov med skyddat 0400-arkiv
+
+**P1 / reparationskandidat, oberoende slutgranskning PENDING — 2026-11-28.**
+`File.Copy` bevarar 0400 och efterföljande append i `DrillCorruption` nekas.
+Kravkälla: H5-kandidatens skyddade läsarkontrakt och ADR 0028:s isolerade verifiering.
+Ägaren auktoriserade ett avgränsat risk-3-försök på samma checkpoint: endast ny scratch
+får bli skrivbar, originalens bytes/rättigheter och arkivgränsen ska bevaras.
+Linux-regression och exakt verifiering/publiceringsstatus finns i
+[P1-01-underlaget](operations/runbooks/finance-research-isolation-qualification.md#bounded-p1-01-repair--2026-11-28).
+Ingen merge, deployment eller H2/H5-kvalificering; H3/H4 och verklig cutover kvarstår.
+
 ### BB-158 — Media URL Import & Audio Extraction
 
 **UPPTINAD FÖR UTVECKLING sedan 2026-11-10** enligt
