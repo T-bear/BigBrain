@@ -4,6 +4,42 @@ Appliance boot/shutdown uses the [lifecycle runbook](../runbooks/bigbrain-applia
 Docker and `bigbrain.service` must be enabled. The unit performs Compose preflight/readiness
 and bounded stop without embedding secrets. External media and `/mnt/media` are noncritical.
 
+## PR129 / BB-045 — bounded API-only candidate, 2026-11-29
+
+**Implemented candidate; not merged or deployed.** The owner authorized this release path,
+with publication/merge and production execution excluded from the implementation sandbox.
+`deploy-standard.py --finance-pr129-release` reconstructs API source from
+`873013d2c2f2c0c326acdec7eebd35c87c642ce5` and replaces only
+`src/BigBrain.Modules/Finance/HistoricalDataAcquisition.cs` from accepted PR129 merge
+`2c4548ff443dfa835b6ed8b0aa38d37dcb0faae5`. The deployed-base and PR129-parent blobs both
+equal `706b23162ba36c0850d8c957e65ee5b4fd706eb4`; the replacement is
+`ce82e3bcdf09a47e7c8eeda52442f85c13dd9088`. Other intervening Finance changes are excluded.
+
+The mode pins the owner-retrieved API/Web images, revisions, Compose hashes and amd64
+platform in `PR129_RUNTIME`. API's inherited container composite label is insufficient:
+the existing accepted-prior-composite validator must pass, followed by private build receipt,
+Git tree/archive, pinned Dockerfile and SDK/runtime base-digest verification. Web's private
+completed receipt must match its running image. Existing Compose reconstruction and effective
+configuration checks still apply. Missing or mismatched evidence stops before build; no
+label-only fallback or receipt reconstruction is permitted. These private host records have
+not been read in the sandbox and remain an operator preflight requirement.
+
+Only API is built, probed, replaced or rolled back. Web remains in the unchanged-service
+snapshot. The old SDK/runtime digests are reused, and runtime-version drift is rejected.
+The composition receipt and image/container composite labels identify the single-blob source
+overlay; the new revision label alone does not claim a full-main build. The existing lock,
+journal, backup, isolated two-start probes, configuration/data identity checks and image-only
+rollback remain in force. Six-database backup coverage is unchanged; this pure journal-finding
+change adds no schema/data migration or Finance-data access to the release tooling.
+
+After review, authorized merge and exact merged-main CI, operator preflight is:
+`python3 scripts/deploy-standard.py --revision ACCEPTED_MAIN_SHA --finance-pr129-release`.
+Its existing exit 2 means data/backup checks are deferred, not deployment PASS. The authorized
+operator execution adds `--execute`; it must pass the deferred checks before switching API.
+Default STANDARD and the older ingress mode retain their original restrictions. This mode
+does not authorize H2/H5, issue57, provider work, orders or configuration/permission changes.
+Focused offline regression coverage is in `tests/deployment/test_finance_pr129_release.py`.
+
 ## H2/H5 release contract — review preparation 2026-11-28
 
 **REVIEW CHECKPOINT / RISK 3 / CUTOVER STOP / NOT RUNTIME QUALIFIED.**
