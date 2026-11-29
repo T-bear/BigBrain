@@ -373,5 +373,213 @@ class ApiOnlyTests(unittest.TestCase):
                 self.dep.bind_images()
 
 
+class FailureTraceTests(unittest.TestCase):
+    """Real execute/switch/identity/stop control flow; no daemon or production data.
+
+    Helper/probe work is simulated, including its durable phase boundaries.
+    These are possible histories, not a reconstruction of the production error.
+    """
+    observed = ['PREPARING', 'BUILDING', 'HELPER_STARTED', 'HELPER_VERIFIED',
+                'PROBE_API_ROLLBACK_1', 'PROBE_API_ROLLBACK_2',
+                'PROBE_API_CANDIDATE_1', 'PROBE_API_CANDIDATE_2',
+                'HELPER_STARTED', 'HELPER_VERIFIED', 'SWITCHING_API',
+                'HELPER_STARTED', 'HELPER_VERIFIED', 'ROLLING_BACK',
+                'MANUAL_REVIEW_REQUIRED']
+
+    def setUp(self):
+        ApiOnlyTests.setUp(self)
+        def helper(make_backup=False):
+            d.record(self.dep.folder, 'HELPER_STARTED')
+            result = (self.fixture.offline_backup() if make_backup
+                      else self.fixture.offline_snapshot())
+            d.record(self.dep.folder, 'HELPER_VERIFIED')
+            return result
+        self.helper = helper
+        self.dep.backup_data.side_effect = lambda: helper(True)
+        self.dep.helper_data.side_effect = helper
+        self.dep.prove_restartability.side_effect = lambda folder: [
+            d.record(self.dep.folder, phase) for phase in self.observed[4:8]]
+        self.dep.wait_healthy.side_effect = lambda role, image: d.Deployment.wait_healthy(self.dep, role, image)
+        self.web = copy.deepcopy(self.fixture.runtime['web'])
+
+    def rows(self):
+        return [json.loads(row) for row in (self.dep.folder / 'journal.jsonl').read_text().splitlines()]
+
+    def assert_manual(self, operation, reason, rollback_operation='rollback.api.stop',
+                      rollback_reason='UncleanStop', candidate_running=True):
+        with self.assertRaisesRegex(d.Blocked, 'RollbackFailedManualReview'):
+            self.dep.execute()
+        self.assertEqual(self.fixture.phases(), self.observed)
+        row = self.rows()[-1]
+        self.assertEqual((row['failure']['operation'], row['failure']['reason']), (operation, reason))
+        self.assertEqual((row['rollbackFailure']['operation'], row['rollbackFailure']['reason']),
+                         (rollback_operation, rollback_reason))
+        self.assertEqual(self.rows()[-2]['failure'], row['failure'])
+        self.assertEqual(self.fixture.runtime['web'], self.web)
+        if candidate_running:
+            self.assertEqual(self.fixture.runtime['api']['Image'], NEW)
+            self.assertTrue(self.fixture.runtime['api']['State']['Running'])
+            self.assertEqual(self.fixture.runtime['api']['State']['Health']['Status'], 'healthy')
+        journal = (self.dep.folder / 'journal.jsonl').read_bytes()
+        folders = set(self.dep.state.iterdir())
+        with self.assertRaisesRegex(d.Blocked, 'PreviousRunNeedsReview'):
+            self.dep.execute()
+        self.assertEqual((self.dep.folder / 'journal.jsonl').read_bytes(), journal)
+        self.assertEqual(set(self.dep.state.iterdir()), folders)
+
+    def test_unverified_replacement_stays_healthy_but_cannot_be_stopped(self):
+        compose = self.dep.compose.side_effect
+        def drift(path, *args, **kwargs):
+            result = compose(path, *args, **kwargs)
+            if args[0] == 'up':
+                self.fixture.runtime['api']['HostConfig']['ReadonlyRootfs'] = True
+            return result
+        self.dep.compose.side_effect = drift
+        self.assert_manual('switch.api.identify', 'ReplacementConfigChanged')
+        self.assertNotIn('api', self.dep.replacement_ids)
+        self.assertEqual(len([c for c in self.fixture.calls if c[0] == 'docker' and c[1][0] == 'stop']), 1)
+
+    def test_compose_failure_then_unverified_replacement_has_same_phases(self):
+        compose = self.dep.compose.side_effect
+        def failed_compose(path, *args, **kwargs):
+            result = compose(path, *args, **kwargs)
+            if args[0] == 'up':
+                self.fixture.runtime['api']['HostConfig']['ReadonlyRootfs'] = True
+                raise d.Blocked('CommandFailed')
+            return result
+        self.dep.compose.side_effect = failed_compose
+        self.assert_manual('switch.api.identify-after-compose-failure', 'ReplacementConfigChanged')
+        self.assertEqual(self.rows()[-1]['failure']['context'],
+                         {'kind': 'Blocked', 'reason': 'CommandFailed'})
+
+    def test_runtime_drift_after_identification_also_leaves_candidate_running(self):
+        def wait(role, image):
+            self.fixture.runtime[role]['Config']['Env'].append('SYNTHETIC_DRIFT=1')
+            d.Deployment.wait_healthy(self.dep, role, image)
+        self.dep.wait_healthy.side_effect = wait
+        self.assert_manual('switch.api.health', 'ReplacementConfigChanged')
+        self.assertEqual(self.dep.replacement_ids['api'], self.fixture.runtime['api']['Id'])
+
+    def test_identity_drift_after_identification_also_leaves_candidate_running(self):
+        def wait(role, image):
+            self.fixture.runtime[role]['Id'] = 'synthetic-foreign-id'
+            d.Deployment.wait_healthy(self.dep, role, image)
+        self.dep.wait_healthy.side_effect = wait
+        self.assert_manual('switch.api.health', 'ReplacementIdentityChanged')
+
+    def reject_recovery_stop(self):
+        def docker(*args, **kwargs):
+            if args[0] == 'stop' and self.fixture.runtime['api']['Image'] == NEW:
+                raise d.Blocked('CommandFailed')
+            return self.fixture.docker(*args, **kwargs)
+        mock = patch.object(d, 'docker', side_effect=docker)
+        mock.start()
+        self.addCleanup(mock.stop)
+
+    def test_health_failure_and_stop_command_failure_can_leave_healthy_candidate(self):
+        self.dep.wait_healthy.side_effect = d.Blocked('HealthDeadline')
+        self.reject_recovery_stop()
+        self.assert_manual('switch.api.health', 'HealthDeadline', rollback_reason='CommandFailed')
+
+    def test_post_switch_helper_failure_before_started_can_match_phase_order(self):
+        calls = 0
+        def helper():
+            nonlocal calls
+            calls += 1
+            if calls == 2:  # pre-switch succeeds, post-switch fails before HELPER_STARTED
+                raise d.Blocked('BackupImageIdentity')
+            return self.helper()
+        self.dep.helper_data.side_effect = helper
+        self.reject_recovery_stop()
+        self.assert_manual('post-switch.data', 'BackupImageIdentity', rollback_reason='CommandFailed')
+        self.assertEqual(calls, 3)
+
+    def test_same_phases_can_also_mean_old_image_was_restored_but_unhealthy(self):
+        self.dep.wait_healthy.side_effect = d.Blocked('HealthDeadline')
+        self.assert_manual('switch.api.health', 'HealthDeadline',
+                           rollback_operation='rollback.api.health', rollback_reason='HealthDeadline',
+                           candidate_running=False)
+        self.assertEqual(self.fixture.runtime['api']['Image'], OLD)
+
+    def test_post_switch_other_service_failure_requires_a_fourth_helper(self):
+        def others():
+            if self.dep.operation == 'post-switch.others':
+                return {'synthetic': 'drift'}
+            return self.dep.other_snapshot
+        self.dep.others.side_effect = others
+        self.reject_recovery_stop()
+        with self.assertRaisesRegex(d.Blocked, 'RollbackFailedManualReview'):
+            self.dep.execute()
+        self.assertEqual(self.fixture.phases().count('HELPER_VERIFIED'), 4)
+        self.assertNotEqual(self.fixture.phases(), self.observed)
+        self.assertEqual(self.rows()[-1]['failure']['reason'], 'OtherServiceChanged')
+
+    def test_uncertain_mutation_does_not_attempt_rollback(self):
+        self.fixture.fail = ('timeout', 'api')
+        with self.assertRaises(d.Uncertain):
+            self.dep.execute()
+        self.assertNotIn('ROLLING_BACK', self.fixture.phases())
+        self.assertEqual(self.rows()[-1]['failure'], {
+            'operation': 'switch.api.compose-up', 'kind': 'Uncertain', 'reason': 'CommandInterrupted'})
+        self.assertNotIn('rollbackFailure', self.rows()[-1])
+
+    def test_rollback_precheck_failure_preserves_both_errors_without_rolling_back(self):
+        self.dep.wait_healthy.side_effect = d.Blocked('HealthDeadline')
+        calls = 0
+        def helper():
+            nonlocal calls
+            calls += 1
+            if calls == 2:
+                raise d.Blocked('DatabaseIdentityChanged')
+            return self.helper()
+        self.dep.helper_data.side_effect = helper
+        with self.assertRaisesRegex(d.Blocked, 'RollbackFailedManualReview'):
+            self.dep.execute()
+        self.assertNotIn('ROLLING_BACK', self.fixture.phases())
+        row = self.rows()[-1]
+        self.assertEqual(row['phase'], 'MANUAL_REVIEW_REQUIRED')
+        self.assertEqual(row['failure']['reason'], 'HealthDeadline')
+        self.assertEqual(row['rollbackFailure']['operation'], 'rollback.precheck.data')
+        self.assertEqual(row['rollbackFailure']['reason'], 'DatabaseIdentityChanged')
+
+    def test_pre_switch_failure_is_diagnostic_and_does_not_switch_services(self):
+        self.dep.build_images.side_effect = d.Blocked('CommandFailed')
+        with self.assertRaisesRegex(d.Blocked, 'CommandFailed'):
+            self.dep.execute()
+        self.assertEqual(self.rows()[-1]['phase'], 'PRE_SWITCH_FAILED')
+        self.assertEqual(self.rows()[-1]['failure'], {
+            'operation': 'build', 'kind': 'Blocked', 'reason': 'CommandFailed'})
+        self.assertEqual(self.dep.changed, [])
+        self.assertTrue(all(c['Image'] == OLD for c in self.fixture.runtime.values()))
+
+    def test_original_and_rollback_diagnostics_never_include_exception_payloads(self):
+        secret = 'SYNTHETIC_SECRET_not_for_journal'
+        self.dep.wait_healthy.side_effect = RuntimeError(secret)
+        self.reject_recovery_stop()
+        with self.assertRaises(d.Blocked):
+            self.dep.execute()
+        self.assertNotIn(secret, (self.dep.folder / 'journal.jsonl').read_text())
+        self.assertEqual(self.rows()[-1]['failure']['reason'], 'UnexpectedError')
+        for error in (d.Blocked(secret), d.backup.Blocked(secret), OSError(secret),
+                      KeyError(secret), SystemExit(secret), d.Blocked({'secret': secret})):
+            with self.subTest(kind=type(error).__name__):
+                self.assertNotIn(secret, json.dumps(d.failure_detail(error, 'prepare')))
+
+    def test_baseline_retains_only_private_fingerprints_and_service_identities(self):
+        secret = 'SYNTHETIC_ENV_SECRET'
+        for runtime in (self.fixture.runtime['api'], self.dep.originals['api']):
+            runtime['Config']['Env'] = ['SECRET=' + secret]
+        self.dep.execute()
+        path = self.dep.folder / 'runtime-baseline.json'
+        baseline = json.loads(path.read_text())
+        self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+        self.assertNotIn(secret, path.read_text())
+        self.assertEqual(baseline['originals']['api']['fingerprint'], d.fingerprint(self.dep.originals['api']))
+        self.assertEqual(baseline['others'], self.dep.other_snapshot)
+        self.assertEqual(self.rows()[-1]['phase'], 'PASS')
+        with self.assertRaises(FileExistsError):
+            d.save(path, {})
+
+
 if __name__ == '__main__':
     unittest.main()

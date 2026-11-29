@@ -6,8 +6,11 @@ and bounded stop without embedding secrets. External media and `/mnt/media` are 
 
 ## PR129 / BB-045 — bounded API-only candidate, 2026-11-29
 
-**Implemented candidate; not merged or deployed.** The owner authorized this release path,
-with publication/merge and production execution excluded from the implementation sandbox.
+**PR130 failure investigation, 2026-11-29:** the supplied main baseline is
+`f5950dbc1989f4fad3111e2d02bb910b0a767887`; the operator reports an attempted deployment
+ending in `MANUAL_REVIEW_REQUIRED`. Successful deployment is **not established**.
+The local diagnostics correction below is not published or deployed. Publication/merge and
+production execution are excluded from this investigation sandbox.
 `deploy-standard.py --finance-pr129-release` reconstructs API source from
 `873013d2c2f2c0c326acdec7eebd35c87c642ce5` and replaces only
 `src/BigBrain.Modules/Finance/HistoricalDataAcquisition.cs` from accepted PR129 merge
@@ -39,6 +42,125 @@ operator execution adds `--execute`; it must pass the deferred checks before swi
 Default STANDARD and the older ingress mode retain their original restrictions. This mode
 does not authorize H2/H5, issue57, provider work, orders or configuration/permission changes.
 Focused offline regression coverage is in `tests/deployment/test_finance_pr129_release.py`.
+
+### PR130 failure trace and read-only reconciliation — 2026-11-29
+
+Scope: source investigation, synthetic reproduction, minimal diagnostics and regression tests.
+No Docker, production receipts/secrets/data, restart, production mutation, push or merge in
+the sandbox. No H2/H5 or issue57 work. Existing runtime/rollback and manual-review guards remain.
+The runner is privileged deployment tooling; this local result is not independent candidate
+review or authority to install/execute it.
+
+**Reported evidence, not independently re-read here:** candidate API image
+`sha256:fd62d9cd6b5a3b9beb66dd42ec717c525dd29270c8cb450aa6221503b798d435` remains healthy;
+expected composition is
+`sha256:adf89c9151d77ebac3a5dddbf1a6366b906980614fd34880715137d8e62558d4`.
+Old image exists; Web is unchanged and healthy. Parent reports verification of saved source
+blob, build receipt, composition digest, exact API/Web Compose hashes, HTTP, baseline environment
+equality, image Config differing only in Labels, backup digest, `same_data` for all three
+recorded checks, timesync and writable layer. Original full container inspect and other-service
+snapshot were not found persisted. None of this supplies the missing exception messages.
+
+Reported journal, in order:
+
+```text
+PREPARING BUILDING
+HELPER_STARTED HELPER_VERIFIED
+PROBE_API_ROLLBACK_1 PROBE_API_ROLLBACK_2
+PROBE_API_CANDIDATE_1 PROBE_API_CANDIDATE_2
+HELPER_STARTED HELPER_VERIFIED
+SWITCHING_API
+HELPER_STARTED HELPER_VERIFIED
+ROLLING_BACK MANUAL_REVIEW_REQUIRED
+```
+
+Source deductions assume the complete journal came from the supplied runner revision, with
+durable appends succeeding. `SWITCHING_API` records intent, not a successful switch.
+The first helper pair belongs to backup; the second to pre-switch data verification.
+`ROLLING_BACK` is emitted only after the exception handler's data and other-service checks
+succeed. Thus the third pair belongs to that recovery precheck. The primary exception was
+neither `Uncertain`, `KeyboardInterrupt` nor `SystemExit`, and `helper_incomplete` was false
+when the handler selected recovery. Recovery then raised before recording `ROLLED_BACK`.
+
+| Exact branch family | Synthetic proof / implication |
+| --- | --- |
+| `switch → stop/current/compose/identify/wait_healthy` fails; recovery prechecks pass; recovery fails | All are possible call sites from phases alone. Candidate health narrows their interpretation but does not identify the exception. |
+| `identify_replacement` rejects candidate fingerprint; ID is never registered; recovery `stop` rejects it | Exact sequence reproduced with a healthy candidate, only the original stop, no rollback Compose. A failed Compose followed by failed identification also reproduces it. |
+| Identification succeeds; fingerprint or ID changes at health check; recovery `stop` refuses | Both exact sequences reproduced with a healthy candidate. These are injected hypotheses, not observed production drift. |
+| Health check fails; recovery stop command fails before stopping candidate | Exact sequence reproduced. Current health does not disprove an earlier HTTP deadline or transient failure. |
+| Switch succeeds; post-switch `helper_data` fails **before** `HELPER_STARTED`; recovery check succeeds; recovery stop fails | Exact sequence reproduced via `BackupImageIdentity`. Other pre-start sites include current/volume/image lookup, operator/sources checks, directory creation and intent persistence. |
+| Post-switch helper succeeds; final `others()` check fails | Recovery requires a **fourth** helper pair; synthetic trace differs. This ordinary path does not fit the supplied complete journal. |
+| Recovery reaches rollback Compose/identification/health, final API/Web health, or post-recovery data check before its helper starts | Phases alone do not exclude these. Synthetic rollback-health failure gives the same sequence but leaves the old image; the reported candidate observation excludes that final state absent later external action. |
+
+`HELPER_VERIFIED` means the helper check completed, not that the deployment passed. The
+absence of a fourth helper pair rules out a completed recovery postcheck helper, not all
+recovery work. A currently healthy candidate does **not** prove it was never stopped or
+restarted; time-bounded lifecycle evidence is needed. Old image availability does not prove
+rollback occurred. Image Config/environment/Compose equality cannot prove equality of the
+entire container fingerprint (which also includes full HostConfig, mounts and network names).
+
+**Confirmed defect and local fix:** `execute()` previously retained neither the primary nor
+recovery exception in the journal and replaced recovery failure with
+`RollbackFailedManualReview`. It now attaches operation, fixed exception kind and allowlisted
+reason to existing failure phases; `ROLLING_BACK` retains the primary failure and a failed
+recovery records both. One sanitized exception context preserves failed-Compose information
+when subsequent identification also fails. Unknown messages become a fixed kind; no exception
+text, traceback, command arguments/output or environment values are logged. Existing phase
+ordering, identity checks, rollback decisions and terminal guards are unchanged.
+New runs exclusively save private mode-0600 `runtime-baseline.json`: original IDs/images,
+start times/fingerprints and the already captured other-service snapshot. No raw inspect or
+environment is added. This supports future unchanged-runtime comparisons; it neither provides
+historical missing evidence nor supports reconstructing changed runtime contracts from hashes.
+No additional runtime-matching or rollback bug is established by the supplied evidence.
+
+**Bounded operator follow-up, read-only and outside this sandbox:**
+
+1. Preserve the original journal and all existing artifacts unchanged. Verify the executed
+   runner revision and capture a separate, sanitized reconciliation record bound to that run
+   and the current candidate ID/image. Reuse the parent's checks with their timestamps and
+   exact subjects; do not relabel them as checks performed here.
+2. Inspect only existing metadata/evidence: candidate ID, image/composite, state, start time,
+   restart count, effective runtime fields, Web identity and current other-service identities.
+   Compare locally without emitting raw environment or private paths. If available, read the
+   retained original container metadata, a contemporaneous original inspect/fingerprint or
+   prior service snapshot. Do not recreate a container to fabricate a baseline.
+3. Check retained operator stderr and finite daemon lifecycle history for the known API IDs
+   over the original run interval (fixed start **and end**, no follow/wait). Missing or expired
+   history stays UNKNOWN. This may distinguish identify/health/stop/recreation paths, but
+   today's state alone cannot recover the original exception or transient behavior.
+4. Compare all available original runtime fingerprint inputs and the original other-service
+   identity set. Saved Compose and old image Config can corroborate explicit settings, but
+   cannot recreate historical daemon defaults/HostConfig, actual mount mappings or other
+   containers' IDs/start times. Without authentic original evidence, complete runtime equality
+   and preservation of all other services remain **NOT VERIFIABLE**. Reuse the existing backup
+   and data-check evidence; no new helper, database read or production copy is part of these checks.
+5. Record present health, proven source delivery and unresolved historical checks separately.
+   The healthy candidate can remain in place while these read-only checks are assessed;
+   another restart is not needed to gather them. This is **not deployment PASS** or permission
+   to clear the guard. Do not append PASS, rewrite/delete the journal, invent a baseline, or
+   bypass `PreviousRunNeedsReview`. No reconciliation executor/override is introduced. If
+   original evidence remains missing, complete certification under the existing contract is
+   unavailable; a later bounded operational decision must explicitly address that gap.
+
+Local verification, 2026-11-29: **168 PASS, 1 SKIP** across the following commands (each with
+`BIGBRAIN_STANDARD_SYNTHETIC_DOCKER=0 PYTHONDONTWRITEBYTECODE=1`):
+
+- `python3 -m unittest discover -s tests/deployment -p 'test_finance_pr129_release.py' -q`: 34 PASS.
+- `python3 -m unittest discover -s tests/deployment -p 'test_standard_deployment.py' -q`: 121 PASS,
+  1 explicit Docker opt-in test SKIP.
+- `python3 -m unittest discover -s tests/deployment -p 'test_media_oneoff.py' -q`: 13 PASS.
+
+Coverage includes healthy unverified candidate retention, failed recovery, unknown-message
+sanitization, exclusive baseline persistence, no database restore, unchanged Web and blocked
+retry. Helpers/probes are simulated around real runner control flow and synthetic SQLite/WAL
+data; this is not production or daemon verification. `git diff --check` PASS. Direct
+`node scripts/verify-documentation.mjs` was blocked by `spawnSync git EPERM`; the same validator
+checks PASS (298 Markdown files, 59 unique backlog IDs) using a temporary copy with only its
+Git-listing subprocess replaced by the separately captured output of the exact same
+`git ls-files --cached --others --exclude-standard` command. Repository validator unchanged.
+Live `git ls-remote` could not verify GitHub main because local SSH configuration permissions
+were rejected; local HEAD and cached origin/main equal the supplied baseline. Full CI,
+independent candidate review, production reconciliation and deployment are NOT RUN.
 
 ## H2/H5 release contract — review preparation 2026-11-28
 
