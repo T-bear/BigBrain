@@ -52,6 +52,20 @@ FINANCE_INGRESS_ENV_KEY = 'BIGBRAIN_FINANCE_ACCESS_TOKEN'
 # This one-off release uses the owner's existing persistent env file, not the
 # historical Web-composite build worktree (which has no .env).
 FINANCE_INGRESS_ENV_DIRECTORY = Path.home() / 'BigBrain/apps/bigbrain'
+# One-off BB-045 delivery. Reconstruct the receipt-proven deployed API source,
+# then replace exactly one blob; neither current-main Finance nor Web is built.
+PR129_SOURCE = '2c4548ff443dfa835b6ed8b0aa38d37dcb0faae5'
+PR129_BASE = '873013d2c2f2c0c326acdec7eebd35c87c642ce5'
+PR129_PATH = 'src/BigBrain.Modules/Finance/HistoricalDataAcquisition.cs'
+PR129_BEFORE = '706b23162ba36c0850d8c957e65ee5b4fd706eb4'
+PR129_AFTER = 'ce82e3bcdf09a47e7c8eeda52442f85c13dd9088'
+PR129_RUNTIME = {
+    'api': ('sha256:e68b2077b860bfb22b1875d127c3b05d692c6acaf87405c4d418f40abb7ed20c',
+            PR129_BASE, '85d86a04f6baa5f0e1c75d644bec972f22fe048c9d58d87a0b5692e6b9e6729c'),
+    'web': ('sha256:b1c3be37ce2379c5e7ef56cdd22318138f874abdf5d354eb01a8f8fcce457ee9',
+            '1e3d203477cc81e8b1e58780dd4a758926469b7d',
+            'c93e72e42f6866c74e120c81acbab8109089f7ce3ed13fe109bf596fb0db0148'),
+}
 # One further source-only Media release: current deployed composite -> PR #68.
 # This permission is bounded to the exact accepted commit and exact live images.
 MEDIA_FOLLOWUP_SOURCE = '6efba7c9b265dbab0b7e3b14313994a102d2b87b'
@@ -344,7 +358,94 @@ def finance_ingress_secret(project_directory):
     return values[0]
 
 
-def git_guard(revision, originals, media_release=False, media_followup=False, finance_ingress_release=False):
+def private_release_file(path):
+    backup.no_symlinks(path)
+    info = path.lstat()
+    need(stat.S_ISREG(info.st_mode) and info.st_uid == os.geteuid()
+         and stat.S_IMODE(info.st_mode) == 0o600, 'PR129PrivateEvidenceInvalid')
+    return path
+
+
+def pr129_source_contract(revision):
+    command(['git', 'merge-base', '--is-ancestor', PR129_SOURCE, revision])
+    command(['git', 'merge-base', '--is-ancestor', PR129_BASE, PR129_SOURCE])
+    command(['git', 'merge-base', '--is-ancestor', PR129_RUNTIME['web'][1], revision])
+    # Only this bounded release implementation may follow the accepted fix.
+    paths = set(filter(None, command(['git', 'diff', '--no-renames', '--name-only', '-z',
+                                    PR129_SOURCE, revision]).decode().split('\0')))
+    if '.github/workflows/ci.yml' in paths:
+        # Exact backend-only fetch-depth correction; no general workflow exception.
+        need(command(['git', 'rev-parse', revision + ':.github/workflows/ci.yml']).decode().strip()
+             == '918dd2768492dac489f889e176febf17c667a946', 'PR129WorkflowChanged')
+        paths.remove('.github/workflows/ci.yml')
+    need(paths <= {'scripts/deploy-standard.py', 'tests/deployment/test_finance_pr129_release.py',
+                   'docs/operations/deployment/README.md'}, 'PR129UnreviewedSource')
+    changed = command(['git', 'diff', '--no-renames', '--name-only', '-z',
+                       PR129_SOURCE + '^1', PR129_SOURCE, '--', 'src/'])
+    need(changed == (PR129_PATH + '\0').encode(), 'PR129DeltaChanged')
+    for commit, blob in ((PR129_BASE, PR129_BEFORE), (PR129_SOURCE + '^1', PR129_BEFORE),
+                         (PR129_SOURCE, PR129_AFTER)):
+        need(command(['git', 'rev-parse', commit + ':' + PR129_PATH]).decode().strip() == blob,
+             'PR129BlobPrecondition')
+
+
+def pr129_provenance(originals):
+    for role, (image, revision, config_hash) in PR129_RUNTIME.items():
+        old = originals[role]
+        labels = old['Config']['Labels']
+        prior = image_info(old['Image'])
+        need(old['Image'] == image
+             and labels.get('org.opencontainers.image.revision') == revision
+             and labels.get('com.docker.compose.config-hash') == config_hash
+             and prior['Config'].get('Labels', {}).get('org.opencontainers.image.revision') == revision
+             and not prior['Config'].get('Labels', {}).get(MEDIA_COMPOSITE_LABEL)
+             and (prior.get('Os'), prior.get('Architecture')) == ('linux', 'amd64'),
+             'PR129RuntimeBaselineChanged')
+    api, web = originals['api'], originals['web']
+    need(accepted_prior_standard_composite(api), 'PR129PriorCompositeUnproven')
+    need(not web['Config']['Labels'].get(MEDIA_COMPOSITE_LABEL), 'PR129WebCompositeChanged')
+    folder = Path(api['Config']['Labels']['com.docker.compose.project.config_files']).parent
+    build_path = private_release_file(folder / 'build.json')
+    build = json.loads(build_path.read_text())
+    tree = command(['git', 'rev-parse', PR129_BASE + '^{tree}']).decode().strip()
+    archive_hash = hashlib.sha256(command(['git', 'archive', '--format=tar', PR129_BASE], timeout=120)).hexdigest()
+    need(build.get('revision') == PR129_BASE and build.get('tree') == tree
+         and build.get('images', {}).get('api') == api['Image']
+         and 'mediaSourceComposition' in build and build['mediaSourceComposition'] is None
+         and build.get('archiveSha256') == archive_hash
+         and backup.digest(private_release_file(folder / 'source.tar')) == archive_hash,
+         'PR129PriorSourceUnproven')
+    # Reuse the old SDK/runtime digests as well as its sources. No latest-tag upgrade.
+    bases = build.get('bases', {})
+    selected = {}
+    for ref in (SDK_REPOSITORY + ':' + SDK_VERSION, RUNTIME_REPOSITORY + ':10.0'):
+        digest = bases.get(ref, '')
+        need(re.fullmatch(re.escape(ref.rsplit(':', 1)[0]) + r'@sha256:[0-9a-f]{64}', digest),
+             'PR129PriorBaseUnproven')
+        selected[ref] = digest
+    runtime = build.get('runtime', {})
+    need(build.get('sdk', {}).get('version') == SDK_VERSION
+         and build['sdk'].get('image') == selected[SDK_REPOSITORY + ':' + SDK_VERSION]
+         and runtime.get('image') == api['Image'] and runtime.get('revision') == PR129_BASE
+         and runtime.get('base') == selected[RUNTIME_REPOSITORY + ':10.0']
+         and runtime.get('dockerfileSha256') == backup.digest(private_release_file(folder / 'api.Dockerfile')),
+         'PR129PriorBuildUnproven')
+    web_source = web['Config']['Labels'].get('com.docker.compose.project.config_files', '')
+    need(Deployment.web_composite_release_compose(web_source), 'PR129WebReceiptMissing')
+    web_folder = Path(web_source).parent
+    candidate_path = private_release_file(web_folder / 'candidate.json')
+    candidate = json.loads(candidate_path.read_text())
+    journal = private_release_file(web_folder / 'journal.jsonl').read_text().splitlines()
+    need(candidate.get('source') == PR129_RUNTIME['web'][1]
+         and candidate.get('candidateImage') == web['Image']
+         and journal and json.loads(journal[-1]).get('phase') == 'PASS', 'PR129WebReceiptMismatch')
+    return {'sourceBase': PR129_BASE, 'sourceTree': tree, 'archiveSha256': archive_hash,
+            'buildReceiptSha256': backup.digest(build_path), 'bases': selected,
+            'webReceiptSha256': backup.digest(candidate_path)}
+
+
+def git_guard(revision, originals, media_release=False, media_followup=False, finance_ingress_release=False,
+              finance_pr129_release=False):
     need(re.fullmatch(SHA, revision), 'InvalidRevision')
     remote = command(['git', 'ls-remote', 'origin', 'refs/heads/main']).decode().split()
     need(remote and remote[0] == revision, 'NotCurrentRemoteMain')
@@ -352,6 +453,13 @@ def git_guard(revision, originals, media_release=False, media_followup=False, fi
     need(not command(['git', 'status', '--porcelain', '--untracked-files=no']).strip(), 'TrackedChanges')
     command(['git', 'merge-base', '--is-ancestor', MEMORY_FETCH, revision])
     need(set(originals) == set(ROLES), 'MissingRuntimeBaseline')
+    if finance_pr129_release:
+        need(not (media_release or media_followup or finance_ingress_release), 'ReleaseModesConflict')
+        pr129_source_contract(revision)
+        evidence = pr129_provenance(originals)
+        ci_green(revision)
+        ci_green(PR129_SOURCE)
+        return evidence
     need(not media_followup or media_release, 'MediaFollowupModeInvalid')
     need(not (finance_ingress_release and media_release), 'ReleaseModesConflict')
     if finance_ingress_release:
@@ -725,12 +833,17 @@ def verify_private_copy(folder):
 
 class Deployment:
     def __init__(self, revision, images, compose_file, state, media_release=False,
-                 media_followup=False, finance_ingress_release=False):
+                 media_followup=False, finance_ingress_release=False, finance_pr129_release=False):
         self.revision, self.images, self.source, self.state = revision, images, compose_file, state
         self.media_release = media_release or media_followup
         self.media_followup = media_followup
         self.media_digest = None
         self.finance_ingress_release = finance_ingress_release
+        need(not (finance_pr129_release and (self.media_release or finance_ingress_release)),
+             'ReleaseModesConflict')
+        self.finance_pr129_release = finance_pr129_release
+        self.release_roles = ('api',) if finance_pr129_release else ROLES
+        self.pr129_digest = None
         self.finance_ingress_token = None
         self.originals = {}
         self.changed = []
@@ -913,7 +1026,7 @@ class Deployment:
         return inspect(ids[0])
 
     def others(self):
-        target_ids = {self.current(r)['Id'] for r in ROLES}
+        target_ids = {self.current(r)['Id'] for r in self.release_roles}
         result = {}
         for cid in docker('ps', '-aq', '--no-trunc').decode().split():
             if cid not in target_ids and cid not in self.probes:
@@ -960,7 +1073,8 @@ class Deployment:
             self.originals[role] = old
             http_health(role)
         self.provenance = git_guard(self.revision, self.originals, self.media_release,
-                                    self.media_followup, self.finance_ingress_release)
+                                    self.media_followup, self.finance_ingress_release,
+                                    self.finance_pr129_release)
         if self.finance_ingress_release:
             self.finance_ingress_token = finance_ingress_secret(FINANCE_INGRESS_ENV_DIRECTORY)
         self.other_snapshot = self.others()
@@ -1083,8 +1197,17 @@ class Deployment:
 
     def bind_images(self):
         contract = None
-        for role, old in self.originals.items():
+        if self.finance_pr129_release:
+            need(self.images.get('web') == self.originals['web']['Image'], 'PR129WebImageChanged')
+        for role in self.release_roles:
+            old = self.originals[role]
             prior, candidate = image_info(old['Image']), image_info(self.images[role])
+            if self.finance_pr129_release:
+                need(self.pr129_digest is not None
+                     and candidate['Config'].get('Labels', {}).get(MEDIA_COMPOSITE_LABEL) == self.pr129_digest
+                     and (candidate.get('Os'), candidate.get('Architecture')) == ('linux', 'amd64')
+                     and candidate['Config'].get('Env') == prior['Config'].get('Env'),
+                     'PR129ImageCompositionMismatch')
             if self.media_release and role == 'api':
                 need(self.media_digest is not None and
                      candidate['Config'].get('Labels', {}).get(MEDIA_COMPOSITE_LABEL)
@@ -1118,10 +1241,30 @@ class Deployment:
         self.release = release_config(self.config, self.images)
         if self.finance_ingress_release:
             self.apply_finance_ingress()
-        for service in self.release['services'].values():
+        for role in self.release_roles:
+            service = self.release['services'][role]
             service.setdefault('labels', {})['org.opencontainers.image.revision'] = self.revision
         if self.media_release:
             self.release['services']['api'].setdefault('labels', {})[MEDIA_COMPOSITE_LABEL] = self.media_digest
+        if self.finance_pr129_release:
+            self.release['services']['api'].setdefault('labels', {})[MEDIA_COMPOSITE_LABEL] = self.pr129_digest
+
+    def pr129_source_overlay(self, source):
+        need(self.finance_pr129_release and self.folder is not None, 'PR129ModeRequired')
+        target = source / PR129_PATH
+        need(target.is_file() and not target.is_symlink(), 'PR129SourceMissing')
+        def blob(value):
+            return hashlib.sha1(b'blob ' + str(len(value)).encode() + b'\0' + value).hexdigest()
+        need(blob(target.read_bytes()) == PR129_BEFORE, 'PR129BlobPrecondition')
+        replacement = command(['git', 'show', PR129_SOURCE + ':' + PR129_PATH])
+        need(blob(replacement) == PR129_AFTER, 'PR129ReplacementChanged')
+        target.write_bytes(replacement)
+        manifest = {'mode': 'one-off-finance-pr129-api', 'acceptedMain': self.revision,
+                    'sourceBase': PR129_BASE, 'fixSource': PR129_SOURCE,
+                    'path': PR129_PATH, 'beforeBlob': PR129_BEFORE, 'afterBlob': PR129_AFTER,
+                    'priorBuildReceiptSha256': self.provenance['buildReceiptSha256']}
+        save(self.folder / 'pr129-composition.json', manifest)
+        self.pr129_digest = 'sha256:' + backup.digest(self.folder / 'pr129-composition.json')
 
     def media_source_overlay(self, source):
         need(self.media_release and self.folder is not None
@@ -1159,10 +1302,14 @@ class Deployment:
     def build_images(self):
         # No workspace/untracked file enters the context. Keep archive + base bindings.
         need(git_guard(self.revision, self.originals, self.media_release,
-                       self.media_followup, self.finance_ingress_release)
+                       self.media_followup, self.finance_ingress_release, self.finance_pr129_release)
              == self.provenance, 'BuildProvenanceChanged')
         archive = self.folder / 'source.tar'
-        command(['git', 'archive', '--format=tar', '--output=' + str(archive), self.revision], timeout=120)
+        source_revision = PR129_BASE if self.finance_pr129_release else self.revision
+        command(['git', 'archive', '--format=tar', '--output=' + str(archive), source_revision], timeout=120)
+        if self.finance_pr129_release:
+            need(backup.digest(archive) == self.provenance['archiveSha256'], 'PR129ArchiveChanged')
+            self.images['web'] = self.originals['web']['Image']
         source = self.folder / 'source'
         source.mkdir()
         with tarfile.open(archive) as bundle:
@@ -1170,6 +1317,8 @@ class Deployment:
             bundle.extractall(source, filter='data')
         if self.media_release:
             self.media_source_overlay(source)
+        if self.finance_pr129_release:
+            self.pr129_source_overlay(source)
         # Bounded workaround for the accepted 10.0.300/latestPatch contract.
         # Do not modify the archive, extracted sources or ordinary Dockerfiles.
         contract = json.loads((source / 'global.json').read_text())
@@ -1180,7 +1329,7 @@ class Deployment:
         bases = {}
         runtime = None
         self.runtime_build = None
-        for role in ROLES:
+        for role in self.release_roles:
             original = source / ('src/BigBrain.' + ('Api' if role == 'api' else 'Web') + '/Dockerfile')
             lines = original.read_text().splitlines()
             if role == 'api':
@@ -1199,11 +1348,14 @@ class Deployment:
                 ref = fields[1]
                 need(re.fullmatch(r'[a-z0-9./_-]+:[A-Za-z0-9._-]+', ref), 'UnsupportedBuildBase')
                 if ref not in bases:
-                    docker('pull', ref, timeout=600, mutation=True)
-                    info = json.loads(docker('image', 'inspect', ref))[0]
+                    pull_ref = self.provenance['bases'][ref] if self.finance_pr129_release else ref
+                    docker('pull', pull_ref, timeout=600, mutation=True)
+                    info = json.loads(docker('image', 'inspect', pull_ref))[0]
                     repo = ref.rsplit(':', 1)[0]
                     matches = [x for x in info.get('RepoDigests', []) if x.startswith(repo + '@sha256:')]
                     need(len(matches) == 1 and re.fullmatch(r'.+@sha256:[0-9a-f]{64}', matches[0]), 'UnpinnedBuildBase')
+                    if self.finance_pr129_release:
+                        need(matches[0] == pull_ref, 'PR129BuildBaseChanged')
                     bases[ref] = matches[0]
                     if role == 'api' and repo == RUNTIME_REPOSITORY:
                         runtime = {'base': matches[0], 'versions': runtime_versions(info['Config'].get('Env'))}
@@ -1223,6 +1375,8 @@ class Deployment:
             iid = self.folder / (role + '.iid')
             composition_args = (['--label', MEDIA_COMPOSITE_LABEL + '=' + self.media_digest]
                                 if role == 'api' and self.media_release else [])
+            if self.finance_pr129_release:
+                composition_args = ['--label', MEDIA_COMPOSITE_LABEL + '=' + self.pr129_digest]
             docker('build', '--pull=false', '--file', str(pinned), '--iidfile', str(iid),
                    '--tag', f'bigbrain-standard-{role}:{self.revision}-{self.folder.name}',
                    '--label', 'org.opencontainers.image.revision=' + self.revision,
@@ -1238,7 +1392,9 @@ class Deployment:
         self.bind_images()
         save(self.folder / 'build.json', {'revision': self.revision,
              'mediaSourceComposition': self.media_digest,
-             'tree': command(['git', 'rev-parse', self.revision + '^{tree}']).decode().strip(),
+             'pr129SourceComposition': self.pr129_digest,
+             'sourceRevision': source_revision,
+             'tree': command(['git', 'rev-parse', source_revision + '^{tree}']).decode().strip(),
              'archiveSha256': backup.digest(archive), 'bases': bases, 'images': self.images,
              'runtime': self.runtime_build,
              'sdk': {'version': SDK_VERSION, 'image': bases[sdk_ref],
@@ -1247,7 +1403,7 @@ class Deployment:
 
     def prove_restartability(self, backup_folder):
         results = []
-        for role in ROLES:
+        for role in self.release_roles:
             for purpose, image in (('rollback', self.originals[role]['Image']), ('candidate', self.images[role])):
                 self.probe_image(role, image, backup_folder, purpose)
                 results.append({'role': role, 'purpose': purpose, 'image': image, 'starts': 2, 'status': 'PASS'})
@@ -1388,6 +1544,10 @@ class Deployment:
             if (self.media_digest is None or
                     container['Config']['Labels'].get(MEDIA_COMPOSITE_LABEL) != self.media_digest):
                 return False
+        if self.finance_pr129_release and role == 'api' and image != self.originals[role]['Image']:
+            if (self.pr129_digest is None or
+                    container['Config']['Labels'].get(MEDIA_COMPOSITE_LABEL) != self.pr129_digest):
+                return False
         return container['Image'] == image and fingerprint(container) == fingerprint(expected)
 
     def wait_healthy(self, role, image):
@@ -1428,6 +1588,7 @@ class Deployment:
              and (stopped['State']['ExitCode'] == 0 or failed_candidate and stopped['State']['ExitCode'] == 1), 'UncleanStop')
 
     def switch(self, role, recovery=False):
+        need(role in self.release_roles, 'ReleaseRoleForbidden')
         self.stop(role, recovery=recovery)
         path = self.folder / ('rollback.json' if recovery else 'release.json')
         previous_id = self.current(role)['Id']
@@ -1472,11 +1633,11 @@ class Deployment:
                  'previous': {r: c['Image'] for r, c in self.originals.items()},
                  'backupId': folder.name, 'backupPath': str(folder.relative_to(self.folder)), 'backupManifestSha256': digest})
             need(git_guard(self.revision, self.originals, self.media_release,
-                           self.media_followup, self.finance_ingress_release)
+                           self.media_followup, self.finance_ingress_release, self.finance_pr129_release)
                  == self.provenance, 'BuildProvenanceChanged')
             self.unchanged()
             self.data_identity()
-            for role in ROLES:
+            for role in self.release_roles:
                 # Persist intent before every mutation; abrupt death blocks automatic retries.
                 record(self.folder, 'SWITCHING_' + role.upper())
                 self.changed.append(role)
@@ -1520,6 +1681,8 @@ def main():
                         help='Reviewed PR68 follow-up from exact Media composite baseline only')
     parser.add_argument('--finance-ingress-release', action='store_true',
                         help='One-off #101 accepted source/runtime Finance security release')
+    parser.add_argument('--finance-pr129-release', action='store_true',
+                        help='One-off BB-045 API-only overlay on the receipt-proven deployed source')
     parser.add_argument('--execute', action='store_true', help='Separately authorized deployment; default is read-only preflight')
     args = parser.parse_args()
     os.umask(0o077)
@@ -1533,7 +1696,8 @@ def main():
          'ReleaseModesConflict')
     deployment = Deployment(args.revision, {}, args.compose, state,
                             media_release=args.media_release, media_followup=args.media_followup,
-                            finance_ingress_release=args.finance_ingress_release)
+                            finance_ingress_release=args.finance_ingress_release,
+                            finance_pr129_release=args.finance_pr129_release)
     if not args.execute:
         deployment.preflight()
         print('PREFLIGHT BLOCKED: data inventory/schema/backup DEFERRED to separately authorized --execute; no mutations performed')
@@ -1550,7 +1714,7 @@ def main():
         no_pending_run(state)
         deployment.preflight()
         deployment.execute()
-    print('PASS: API+Web replaced; ' +
+    print('PASS: PR129 API replaced; Web unchanged' if args.finance_pr129_release else 'PASS: API+Web replaced; ' +
           ('Media iPhone/PWA acceptance PENDING' if deployment.media_release
            else 'iPhone/PWA and school source verification PENDING'))
 
