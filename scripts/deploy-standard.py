@@ -373,6 +373,11 @@ def pr129_source_contract(revision):
     # Only this bounded release implementation may follow the accepted fix.
     paths = set(filter(None, command(['git', 'diff', '--no-renames', '--name-only', '-z',
                                     PR129_SOURCE, revision]).decode().split('\0')))
+    if '.github/workflows/ci.yml' in paths:
+        # Exact backend-only fetch-depth correction; no general workflow exception.
+        need(command(['git', 'rev-parse', revision + ':.github/workflows/ci.yml']).decode().strip()
+             == '918dd2768492dac489f889e176febf17c667a946', 'PR129WorkflowChanged')
+        paths.remove('.github/workflows/ci.yml')
     need(paths <= {'scripts/deploy-standard.py', 'tests/deployment/test_finance_pr129_release.py',
                    'docs/operations/deployment/README.md'}, 'PR129UnreviewedSource')
     changed = command(['git', 'diff', '--no-renames', '--name-only', '-z',
