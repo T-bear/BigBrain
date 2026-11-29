@@ -700,9 +700,43 @@ def sync_dir(path):
         os.close(fd)
 
 
-def record(folder, phase):
+def failure_detail(error, operation, include_context=True):
+    # An exception message (including a Blocked message) may contain private
+    # paths, environment values or subprocess output. Only fixed codes escape.
+    codes = {
+        'CommandFailed', 'CommandInterrupted', 'ServiceIdentityAmbiguous',
+        'ReplacementConfigChanged', 'ReplacementIdentityChanged', 'ReplacementExited',
+        'HealthDeadline', 'TimesyncIdentityMismatch', 'UncleanStop',
+        'OtherServiceChanged', 'RuntimeChanged', 'ProbeStillRunning',
+        'BackupDataUnverified', 'BackupDirectoryChanged', 'SchemaChangedNoAutomaticRollback',
+        'DatabaseCoverageChanged', 'DatabaseIdentityChanged', 'BackupVolumesChanged',
+        'BackupImageIdentity', 'BackupOperatorUser', 'BackupHelperIdentity',
+        'BackupHelperIsolation', 'BackupHelperMounts', 'BackupHelperFailed',
+        'BackupHelperJournal', 'BackupCopyMismatch', 'BackupRuntimeMismatch',
+        'RuntimeImageBindingChanged', 'BuildProvenanceChanged', 'SnapshotChanged',
+        'BackupChangedDuringProbe', 'ProbeExited', 'ProbeHealthDeadline',
+        'ProbeUncleanStop', 'ProbeSchemaChanged', 'ProbeCleanupUncertain',
+    }
+    kind = next((name for cls, name in (
+        (Uncertain, 'Uncertain'), (Blocked, 'Blocked'), (backup.Blocked, 'BackupBlocked'),
+        (KeyboardInterrupt, 'KeyboardInterrupt'), (SystemExit, 'SystemExit'),
+        (OSError, 'OSError'), (ValueError, 'ValueError'), (KeyError, 'KeyError'),
+        (TypeError, 'TypeError')) if isinstance(error, cls)), 'UnexpectedError')
+    reason = (error.args[0] if isinstance(error, (Blocked, backup.Blocked))
+              and len(error.args) == 1 and isinstance(error.args[0], str)
+              and error.args[0] in codes else kind)
+    detail = {'operation': operation, 'kind': kind, 'reason': reason}
+    # identify_replacement can fail while handling a failed Compose command.
+    # Retain that fixed-code context too, without serializing a traceback.
+    if include_context and error.__context__ is not None:
+        context = failure_detail(error.__context__, operation, include_context=False)
+        detail['context'] = {k: context[k] for k in ('kind', 'reason')}
+    return detail
+
+
+def record(folder, phase, **details):
     with (folder / 'journal.jsonl').open('a', encoding='utf8') as stream:
-        stream.write(json.dumps({'phase': phase, 'at': backup.utc()}) + '\n')
+        stream.write(json.dumps({'phase': phase, 'at': backup.utc(), **details}) + '\n')
         stream.flush()
         os.fsync(stream.fileno())
     sync_dir(folder)
@@ -861,6 +895,7 @@ class Deployment:
         self.runtime_build = None
         self.runtime_contract = None
         self.replacement_ids = {}
+        self.operation = 'prepare'
 
     def compose_model(self, config, *args):
         environment_file('/dev/null')
@@ -1589,17 +1624,25 @@ class Deployment:
 
     def switch(self, role, recovery=False):
         need(role in self.release_roles, 'ReleaseRoleForbidden')
+        operation = ('rollback.' if recovery else 'switch.') + role
+        self.operation = operation + '.stop'
         self.stop(role, recovery=recovery)
         path = self.folder / ('rollback.json' if recovery else 'release.json')
+        self.operation = operation + '.previous-identity'
         previous_id = self.current(role)['Id']
         try:
+            self.operation = operation + '.compose-up'
             self.compose(path, 'up', '-d', '--no-deps', '--no-build', '--pull', 'never', '--force-recreate', role, mutation=True)
         except Uncertain:
             raise
         except Blocked:
+            self.operation = operation + '.identify-after-compose-failure'
             self.identify_replacement(role, previous_id, recovery)
+            self.operation = operation + '.compose-up'
             raise
+        self.operation = operation + '.identify'
         self.identify_replacement(role, previous_id, recovery)
+        self.operation = operation + '.health'
         self.wait_healthy(role, self.originals[role]['Image'] if recovery else self.images[role])
 
     def identify_replacement(self, role, previous_id, recovery):
@@ -1615,58 +1658,84 @@ class Deployment:
         sync_dir(self.state)
         record(self.folder, 'PREPARING')
         try:
+            # Private hashes/identities suffice to compare an unchanged runtime
+            # later; never persist raw inspect/environment as diagnostic output.
+            save(self.folder / 'runtime-baseline.json', {
+                'originals': {r: {'id': c['Id'], 'image': c['Image'],
+                                 'fingerprint': fingerprint(c),
+                                 'startedAt': c['State']['StartedAt']}
+                              for r, c in self.originals.items()},
+                'others': self.other_snapshot})
             save(self.folder / 'baseline.json', self.config)
             save(self.folder / 'provenance.json', self.provenance)
             record(self.folder, 'BUILDING')
+            self.operation = 'build'
             self.build_images()
+            self.operation = 'freeze-compose'
             save(self.folder / 'release.json', self.release)
             save(self.folder / 'rollback.json', self.rollback)
             # Preserve canonical Compose escaping; verify the frozen execution model.
             for name, expected in (('release', self.release), ('rollback', self.rollback)):
                 rendered = json.loads(self.compose(self.folder / (name + '.json'), 'config', '--format', 'json'))
                 need(snapshot_matches(rendered, copy.deepcopy(expected)), 'SnapshotChanged')
+            self.operation = 'backup'
             folder = self.backup_data()
             digest = backup.verify_set(folder)
+            self.operation = 'restartability'
             self.prove_restartability(folder)
             need(backup.verify_set(folder) == digest, 'BackupChangedDuringProbe')
             save(self.folder / 'receipt.json', {'revision': self.revision, 'images': self.images,
                  'previous': {r: c['Image'] for r, c in self.originals.items()},
                  'backupId': folder.name, 'backupPath': str(folder.relative_to(self.folder)), 'backupManifestSha256': digest})
+            self.operation = 'pre-switch.provenance'
             need(git_guard(self.revision, self.originals, self.media_release,
                            self.media_followup, self.finance_ingress_release, self.finance_pr129_release)
                  == self.provenance, 'BuildProvenanceChanged')
+            self.operation = 'pre-switch.runtime'
             self.unchanged()
+            self.operation = 'pre-switch.data'
             self.data_identity()
             for role in self.release_roles:
                 # Persist intent before every mutation; abrupt death blocks automatic retries.
                 record(self.folder, 'SWITCHING_' + role.upper())
                 self.changed.append(role)
                 self.switch(role)
+            self.operation = 'post-switch.data'
             self.data_identity()
+            self.operation = 'post-switch.others'
             need(self.others() == self.other_snapshot, 'OtherServiceChanged')
+            self.operation = 'record-pass'
             record(self.folder, 'PASS')
         except BaseException as error:
+            failure = failure_detail(error, self.operation)
             if self.helper_incomplete:
-                record(self.folder, 'MANUAL_REVIEW_REQUIRED')
+                record(self.folder, 'MANUAL_REVIEW_REQUIRED', failure=failure)
             elif not self.changed:
-                record(self.folder, 'MANUAL_REVIEW_REQUIRED' if isinstance(error, (Uncertain, KeyboardInterrupt, SystemExit)) else 'PRE_SWITCH_FAILED')
+                record(self.folder, 'MANUAL_REVIEW_REQUIRED' if isinstance(error, (Uncertain, KeyboardInterrupt, SystemExit)) else 'PRE_SWITCH_FAILED', failure=failure)
             elif isinstance(error, (Uncertain, KeyboardInterrupt, SystemExit)):
-                record(self.folder, 'MANUAL_REVIEW_REQUIRED')
+                record(self.folder, 'MANUAL_REVIEW_REQUIRED', failure=failure)
             else:
                 try:
                     # No DB restore: preserve writes made after the backup.
+                    self.operation = 'rollback.precheck.data'
                     self.data_identity()
+                    self.operation = 'rollback.precheck.others'
                     need(self.others() == self.other_snapshot, 'OtherServiceChanged')
-                    record(self.folder, 'ROLLING_BACK')
+                    record(self.folder, 'ROLLING_BACK', failure=failure)
                     for role in self.changed:  # API before Web, also on recovery.
                         self.switch(role, recovery=True)
                     for role in ROLES:
+                        self.operation = 'rollback.' + role + '.health'
                         self.wait_healthy(role, self.originals[role]['Image'])
+                    self.operation = 'rollback.postcheck.data'
                     self.data_identity()
+                    self.operation = 'rollback.postcheck.others'
                     need(self.others() == self.other_snapshot, 'OtherServiceChanged')
-                    record(self.folder, 'ROLLED_BACK')
-                except BaseException:
-                    record(self.folder, 'MANUAL_REVIEW_REQUIRED')
+                    self.operation = 'record-rolled-back'
+                    record(self.folder, 'ROLLED_BACK', failure=failure)
+                except BaseException as rollback_error:
+                    record(self.folder, 'MANUAL_REVIEW_REQUIRED', failure=failure,
+                           rollbackFailure=failure_detail(rollback_error, self.operation))
                     raise Blocked('RollbackFailedManualReview') from None
             raise
 

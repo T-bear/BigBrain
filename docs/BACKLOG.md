@@ -14,6 +14,16 @@ acceptans är olika saker. Källhänvisningarnas B-nummer pekar på DOC-2B:s urs
 
 ## Frysningar och kvarstående operativa grindar
 
+### BB-164 — Release-runner tappar primärfel och rollbackdiagnostik
+
+**Lokalt korrigerad och syntetiskt verifierad 2026-11-29; ej publicerad/deployad.**
+PR130-körningens `ROLLING_BACK → MANUAL_REVIEW_REQUIRED` saknar båda felorsakerna.
+`execute()` ersatte rollbackfelet med en generell kod utan beständig diagnostik.
+Korrigeringen bevarar sanerade felkoder/operationer och framtida privata runtimefingerprints;
+befintliga skydd och journalfaser är oförändrade. Produktionsrotorsak är fortsatt UNKNOWN,
+och saknad ursprunglig inspect/service-snapshot får inte ersättas med antaget PASS.
+[Spåranalys, syntetiska regressioner och avgränsad skrivskyddad avstämning](operations/deployment/README.md#pr130-failure-trace-and-read-only-reconciliation--2026-11-29).
+
 **Finance KISS – prioriteringsprincip 2026-11-27:** enpersonsverktyg för egen aktieanalys, inte enterprise. Prioritera källrättigheter, datakvalitet, historisk hederlighet, kapitalgränser och enkla testbara flöden före ogrundad attest- eller organisationsinfrastruktur. [Risk-/evidensnivåer](policy/risk-policy.md#finance--privat-kiss-inriktning-2026-11-27) skiljer intern RESEARCH från oberoende verifierad prospektiv evidens. Den befintliga nivå-2-vägen kräver först verifierad isolering och STATUS-notering; aktuell nivå 3 och blockerade Finance-grindar ändras inte. Detta prioriteringsbeslut avslutar inga befintliga BB-poster och ändrar inga grants eller accepterade ADR:er.
 
 ### BB-163 — Finance P1-01: korruptionsprov med skyddat 0400-arkiv

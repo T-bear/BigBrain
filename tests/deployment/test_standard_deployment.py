@@ -1853,6 +1853,7 @@ class BackupHelperTests(unittest.TestCase):
             state = Path(name)
             dep = d.Deployment(REV, {}, None, state)
             dep.config = dep.provenance = dep.release = dep.rollback = {}
+            dep.other_snapshot = {}
             def fail():
                 dep.helper_incomplete = True
                 raise d.Blocked('BackupHelperFailed')
