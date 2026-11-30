@@ -208,6 +208,9 @@ public static class AcquisitionEntitlementGate
             policy?.Deletion ?? DeletionRequirement.Unknown, policy?.DeletionDeadlineUtc);
 }
 
+public sealed record AcquisitionQualitySummary(
+    MarketDataFindingCode Code, int FindingCount, int DistinctIdentityCount);
+
 public sealed record AcquisitionJournalEntry(
     AcquisitionRequestId RequestId, AcquisitionOutcome Outcome, MarketDataProvider Provider,
     ProviderDataset ProviderDataset, InstrumentId InstrumentId, DateOnly FromDate, DateOnly ToDate,
@@ -216,7 +219,17 @@ public sealed record AcquisitionJournalEntry(
     int ReceivedBatchCount, int DuplicateBatchCount, int AcceptedObservationCount,
     int RejectedObservationCount, int DuplicateObservationCount,
     ImmutableArray<MarketDataQualityFinding> QualityFindings, DatasetRevisionId? ResultingRevisionId,
-    string ReasonCode);
+    string ReasonCode)
+{
+    // Summarize this acquisition's evidence only; an empty summary is not a completeness verdict.
+    // Identity counts are per code and include explicit gap identities, not just received bars.
+    public ImmutableArray<AcquisitionQualitySummary> SummarizeQuality() => QualityFindings
+        .GroupBy(finding => finding.Code)
+        .OrderBy(group => group.Key)
+        .Select(group => new AcquisitionQualitySummary(group.Key, group.Count(),
+            group.Select(finding => finding.ObservationIdentity).Distinct(StringComparer.Ordinal).Count()))
+        .ToImmutableArray();
+}
 
 public sealed record HistoricalDataIngestionResult(
     AcquisitionJournalEntry Journal, ImmutableDatasetRevision? Revision,

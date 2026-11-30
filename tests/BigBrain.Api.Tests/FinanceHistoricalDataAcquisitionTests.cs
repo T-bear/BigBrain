@@ -31,6 +31,7 @@ public sealed class FinanceHistoricalDataAcquisitionTests
         Assert.Equal(MarketDataEntitlementReasons.PolicyMissing, result.Journal.ReasonCode);
         Assert.Equal(0, adapter.Calls);
         Assert.Null(result.Revision);
+        Assert.Empty(result.Journal.SummarizeQuality());
     }
 
     [Fact]
@@ -191,9 +192,74 @@ public sealed class FinanceHistoricalDataAcquisitionTests
 
         Assert.Single(parent.Journal.QualityFindings);
         Assert.Empty(child.Journal.QualityFindings);
+        Assert.Equal(new AcquisitionQualitySummary(MarketDataFindingCode.ProviderGap, 1, 1),
+            Assert.Single(parent.Journal.SummarizeQuality()));
+        Assert.Empty(child.Journal.SummarizeQuality());
         Assert.Single(child.Revision!.Members.Where(value => value.QualityEvidence is not null));
         Assert.Equal(1, child.Journal.AcceptedObservationCount);
         Assert.Equal(0, child.Journal.RejectedObservationCount);
+    }
+
+    [Fact]
+    public void QualitySummaryCountsFindingsAndDistinctIdentitiesPerCodeWithinOneAcquisition()
+    {
+        var date = new DateOnly(2024, 6, 3);
+        var gap = new AcquiredGapEvidence(new ProviderObservationId("gap-1"), Instrument, date.AddDays(2),
+            MarketDataFindingCode.ProviderGap, ObservationGapClassification.ProviderGap, Acquired,
+            new EvidenceReference("fixture:summary-gap"));
+        var first = Batch("batch-a", [Bar("bar-a", date, 10m), Bar("bar-d", date.AddDays(1), 11m)], gaps: [gap]);
+        var second = Batch("batch-b", [Bar("bar-b-conflict", date, 12m), Bar("bar-c-conflict", date, 13m),
+            Bar("bar-e-conflict", date.AddDays(1), 14m), Bar("bar-f-duplicate", date.AddDays(1), 11m)], gaps: [gap]);
+        var result = Pipeline().Prepare(Request(), Policy(), Adapter(second, first, first));
+        var findings = result.Journal.QualityFindings;
+        var checksum = HistoricalDatasetIntegrity.Compute(result.Revision!);
+
+        AcquisitionQualitySummary[] expected =
+        [
+            new(MarketDataFindingCode.DuplicateObservation, 1, 1),
+            new(MarketDataFindingCode.ConflictingObservation, 3, 2),
+            new(MarketDataFindingCode.ProviderGap, 1, 1)
+        ];
+        Assert.Equal(expected, result.Journal.SummarizeQuality().ToArray());
+        var reordered = result.Journal with { QualityFindings = [.. findings.Reverse()] };
+        Assert.Equal(expected, reordered.SummarizeQuality().ToArray());
+        Assert.Equal(expected, Pipeline().Prepare(Request(), Policy(), Adapter(first, second, first))
+            .Journal.SummarizeQuality().ToArray());
+        Assert.Equal(1, result.Journal.DuplicateBatchCount);
+        Assert.Equal(2, result.Journal.AcceptedObservationCount);
+        Assert.Equal(3, result.Journal.RejectedObservationCount);
+        Assert.Equal(1, result.Journal.DuplicateObservationCount);
+        Assert.Equal(findings, result.Journal.QualityFindings);
+        Assert.Equal(checksum, HistoricalDatasetIntegrity.Compute(result.Revision!));
+    }
+
+    [Fact]
+    public void QualitySummaryKeepsDifferentGapCodesSeparateAndDoesNotInventFindings()
+    {
+        var gap = new AcquiredGapEvidence(new ProviderObservationId("gap-provider"), Instrument, new DateOnly(2024, 6, 4),
+            MarketDataFindingCode.ProviderGap, ObservationGapClassification.ProviderGap, Acquired,
+            new EvidenceReference("fixture:summary-provider-gap"));
+        var missing = gap with
+        {
+            Id = new ProviderObservationId("gap-missing"),
+            TradingDate = new DateOnly(2024, 6, 5),
+            FindingCode = MarketDataFindingCode.MissingObservation,
+            Classification = ObservationGapClassification.MissingObservation
+        };
+        var result = Pipeline().Prepare(Request(), Policy(), Adapter(Batch("gaps", [], gaps: [gap, missing])));
+        Assert.Equal(new[]
+        {
+            new AcquisitionQualitySummary(MarketDataFindingCode.MissingObservation, 1, 1),
+            new AcquisitionQualitySummary(MarketDataFindingCode.ProviderGap, 1, 1)
+        }, result.Journal.SummarizeQuality().ToArray());
+        Assert.Equal(0, result.Journal.RejectedObservationCount);
+
+        var empty = Pipeline().Prepare(Request(), Policy(), Adapter());
+        var clean = Pipeline().Prepare(Request(), Policy(), Adapter(Batch("clean", [Bar("bar", new DateOnly(2024, 6, 3), 10m)])));
+        Assert.Empty(empty.Journal.SummarizeQuality());
+        Assert.Empty(clean.Journal.SummarizeQuality());
+        Assert.Equal(0, empty.Journal.AcceptedObservationCount);
+        Assert.Equal(1, clean.Journal.AcceptedObservationCount);
     }
 
     [Fact]

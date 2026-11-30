@@ -211,6 +211,17 @@ validator and git diff/scope inspection. Application tests, provider qualificati
 the legacy outcome audit and the parallel worktree are **not rerun or certified by this overview**.
 No backlog item is closed, no owner UX approval is recorded, and no application deployment is performed by this planning change.
 
+## BB-082 / BB-045 owner-prioritized follow-up — 2026-11-29
+
+BB-082 P1 remains open. A [bounded source check](market-data-provider-selection.md#bb-082-bounded-follow-up--2026-11-29)
+identifies Alpaca Basic historical bars as a documented zero-cost API path and reuses the
+received support evidence. Outstanding lifecycle/product terms, current SIP applicability
+and unmeasured access/coverage prevent acquisition qualification; no new provider is enabled.
+The authorized fallback advances BB-045 P2 with local per-code acquisition quality summaries
+beyond PR129's delivered gap-journal delta. [Backlog status and verification](../../BACKLOG.md#bb-045--bb-073--öppna-fullständiga-data--och-forward-evidenskrav)
+separate that local work, reported source delivery and unresolved historical deployment checks.
+Full BB-045/082 requirements remain open.
+
 ## Preserved delivery and decision history
 
 All dated sections below retain their original evidence and links. Their “current”, “next”,
