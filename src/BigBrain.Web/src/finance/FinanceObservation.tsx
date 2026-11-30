@@ -145,6 +145,82 @@ export function FinancePriceChart({
 
 const visibleFeatures = ['sma.20', 'ema.20', 'rsi.14', 'atr.14', 'volatility.20', 'momentum.20', 'volume.ratio.20']
 
+function FinanceDataCoverage({ snapshot, stale }: { snapshot: FinanceObservationSnapshot; stale: boolean }) {
+  const memory = snapshot.historicalMemory
+  const observed = snapshot.watchlist.filter(item => item.price !== null).length
+  return (
+    <section className="finance-panel finance-panel--wide" aria-labelledby="daily-data-title">
+      <header>
+        <div>
+          <p className="finance-eyebrow">Dagligt forskningsunderlag</p>
+          <h3 id="daily-data-title">Källa och datatäckning</h3>
+        </div>
+        <span>{stale ? 'Senast hämtade underlag' : 'Lagrade observationer'}</span>
+      </header>
+      <p>
+        {observed} av {snapshot.watchlist.length} konfigurerade instrument har en prisobservation. Det säger inte att
+        historiken är komplett eller aktuell.
+      </p>
+      <dl className="finance-details">
+        <div>
+          <dt>Datakälla / produkt</dt>
+          <dd>
+            {snapshot.provider.displayName} · {memory.provider} / {memory.product}
+          </dd>
+        </div>
+        <div>
+          <dt>Lagrade datum, samtliga instrument</dt>
+          <dd>
+            {memory.coverageFrom ?? 'Startdatum saknas'} – {memory.coverageTo ?? 'Slutdatum saknas'}
+          </dd>
+        </div>
+        <div>
+          <dt>Senast inläst i minnet</dt>
+          <dd>{formatTime(memory.lastAcquiredAtUtc)}</dd>
+        </div>
+        <div>
+          <dt>Rapporterade gap i minnet</dt>
+          <dd>{memory.gapCount} · fullständighet ej verifierad</dd>
+        </div>
+      </dl>
+      <p className="muted">
+        Datumintervallet gäller hela minnet, inte varje instrument. Noll rapporterade gap bevisar inte obruten historik.
+        EOD-status verifierar inte aktualitet mot den senaste börssessionen.
+      </p>
+      {!snapshot.watchlist.length && <p>Inga konfigurerade instrument i underlaget.</p>}
+      <div className="finance-signal-list">
+        {snapshot.watchlist.map(item => (
+          <article className="finance-signal" key={item.instrumentId} aria-label={`Dataunderlag ${item.symbol}`}>
+            <div>
+              <strong>{item.symbol}</strong>
+              <small>{item.displayName}</small>
+              <small>
+                {item.dataKind === 'syntheticFixture'
+                  ? 'Syntetiskt testunderlag'
+                  : item.dataKind === 'real'
+                    ? 'Lagrad marknadsdata'
+                    : 'Data saknas'}
+              </small>
+            </div>
+            <div>
+              <span>{item.price === null ? 'Prisobservation saknas' : 'Prisobservation finns'}</span>
+              <small>Observationstid: {item.observedAtUtc ? formatTime(item.observedAtUtc) : 'Saknas'}</small>
+              <small>Rapporterad aktualitet: {label(item.freshness)}</small>
+              <small>
+                Session: {label(item.session)} · kvalitet: {label(item.quality)}
+              </small>
+            </div>
+          </article>
+        ))}
+      </div>
+      <p className="finance-safety-copy">
+        Dagsdata stöder inte intradagsanalys. Täckning och källrättigheter för ett visst forskningsresultat måste framgå
+        av dess egen evidens.
+      </p>
+    </section>
+  )
+}
+
 export function FinanceObservation({
   initialSnapshot,
   initialFeatures,
@@ -416,10 +492,11 @@ export function FinanceObservation({
       )}
       {snapshot.dataKind === 'real' && (
         <p className="finance-real-banner" role="status">
-          REAL EOD-MARKET DATA – senaste avslutade session, inte live
+          REAL EOD-MARKET DATA – lagrade dagsobservationer, inte live
         </p>
       )}
       <div className="finance-overview">
+        <FinanceDataCoverage snapshot={snapshot} stale={stale} />
         <section
           className="finance-panel finance-panel--wide finance-overview-card"
           aria-labelledby="market-today-title"
@@ -429,7 +506,13 @@ export function FinanceObservation({
               <p className="finance-eyebrow">Marknaden idag</p>
               <h3 id="market-today-title">Bevakade marknaden</h3>
             </div>
-            <span>{overview?.freshness ?? 'CURRENT EOD'}</span>
+            <span>
+              {overview?.freshness === 'STALE'
+                ? 'Inaktuell'
+                : overview
+                  ? 'EOD · se observationstid'
+                  : 'Aktualitet ej tillgänglig'}
+            </span>
           </header>
           {!overview ? (
             <p className="muted">Marknadsöversikten är tillfälligt otillgänglig. Teknisk evidens finns nedan.</p>
