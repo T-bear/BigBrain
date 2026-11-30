@@ -162,6 +162,305 @@ Live `git ls-remote` could not verify GitHub main because local SSH configuratio
 were rejected; local HEAD and cached origin/main equal the supplied baseline. Full CI,
 independent candidate review, production reconciliation and deployment are NOT RUN.
 
+<a id="research-overview-release-dependency-20261130"></a>
+
+## Combined research overview — remaining release dependency, 2026-11-30
+
+**Historical system-test planning/source inspection only; no deployment or production metadata/journal read.**
+The later [authorized tooling implementation](#research-overview-release-tooling-20261130) supersedes the tooling gaps below, not the historical evidence.
+The [system-test attempt](../../architecture/finance/master-roadmap.md#research-overview-system-verification-20261130)
+starts at accepted main `9e58143509b328f0dcf9db501144dfdf8cc1cd5c`, tree
+`64740d997103563bda070c5c04d32041209bc9e0`, integrating PR134–136. Synthetic native API and component
+checks pass; rendered browser testing is environment-blocked. Production release is not established.
+The original PR130 trace above remains **MANUAL_REVIEW_REQUIRED**. Its reported healthy candidate,
+missing original full runtime/other-service baseline and unknown primary/recovery exceptions are
+unchanged historical evidence, not newly verified facts.
+
+**Two concrete dependencies remain beyond browser/manual verification:**
+
+1. **Historical run reconciliation.** Follow the five read-only operator steps above using only
+   retained authentic evidence. Preserve journal/artifacts; record current observations separately,
+   with exact subject and timestamp. Missing original fingerprint inputs/other-service identities
+   cannot be recovered from today's health or reconstructed from image/Compose alone. If still
+   absent, complete historical certification remains NOT VERIFIABLE and needs the already stated
+   bounded operational decision. `no_pending_run()` accepts only terminal `PASS`, `ROLLED_BACK` or
+   `PRE_SWITCH_FAILED`; an unchanged manual-review journal blocks execution with
+   `PreviousRunNeedsReview`. There is no reconciliation override in the current runner. No deletion,
+   false PASS, alternative state directory or restart is a valid way to clear that dependency.
+2. **A release composition that actually contains this overview.** Current
+   `--finance-pr129-release` pins the old API source plus exactly one acquisition-file overlay and
+   leaves Web unchanged. `pr129_source_contract()` rejects subsequent application changes with
+   `PR129UnreviewedSource`. The learning API and new Web panels cannot enter that mode. Normal
+   STANDARD's `APP_FILES` does not admit these Finance files, and composite runtimes retain their
+   existing provenance checks. Web-only is also insufficient: the learning view needs the new
+   `GET /api/v1/modules/finance/research/learning` endpoint. No executable release mode for PR134–136
+   was found in the existing procedure; changing the revision argument cannot supply one.
+
+**Ordered plan, with the current executable portion distinguished from pending implementation:**
+
+- Source-only checks can run now in the repository (performed in this task):
+
+  ```sh
+  git rev-parse 9e58143509b328f0dcf9db501144dfdf8cc1cd5c^{tree}
+  git rev-parse 118076a23a99a9278913094c281033065e945664^{tree}
+  git diff --name-only 2c4548ff443dfa835b6ed8b0aa38d37dcb0faae5 9e58143509b328f0dcf9db501144dfdf8cc1cd5c -- src/BigBrain.Api/Finance src/BigBrain.Modules/Finance src/BigBrain.Web
+  ```
+
+  Trees match; the diff includes `FinanceEndpoints.cs`, `FinanceLearningOverview.cs`, acquisition
+  changes, Web API/types and all three overview panels, outside the PR129 contract. These are
+  source checks, not a production preflight or executed runner rejection.
+- On a separately authorized operational follow-up, perform the existing bounded read-only
+  reconciliation first. Do not invoke deployment/preflight against production in this task.
+  A missing historical baseline is an explicit decision dependency, not a request to retry PR130.
+- Once the actual runtime composition is known and its historical gap is explicitly addressed,
+  prepare the smallest compatible API+Web release through the existing deployment machinery:
+  enumerate exact accepted source/blob changes and dependencies, retain verified runtime/build
+  provenance and unchanged configuration, and include the learning endpoint with its Web consumer.
+  Review any schema/startup consequences against that actual baseline. Do not substitute full main,
+  H2/H5 or issue57 delivery for this bounded overview. This release-tooling work is **not implemented
+  or authorized for execution by this system-test task**; no new administrator gate is proposed.
+- The resulting accepted release contract must name its exact preflight and execution command.
+  Current `python3 scripts/deploy-standard.py --revision ACCEPTED_MAIN_SHA --finance-pr129-release`
+  remains exclusively the older one-file release; it is **not** a command for this overview.
+  There is no honest working `--execute` command to give for the overview until the composition
+  dependency is implemented. Preserve existing source/CI/provenance, backup/data identity,
+  isolated two-start probes, unchanged-service checks and image-only rollback requirements.
+- After separate release authority and successful preflight/deferred checks, execute that reviewed
+  command, bind evidence to exact accepted SHA/tree/images, verify runtime and readable research
+  routes, then record physical iPhone/PWA acceptance separately. Keep the old PR130 journal intact;
+  a later successful release must have its own evidence and cannot rewrite historical failure.
+
+No runner, guard, runtime, image, journal, database, key, grant or permission changed here.
+
+<a id="research-overview-release-tooling-20261130"></a>
+
+## Combined overview — bounded release tooling, 2026-11-30
+
+**Implemented locally; no push, merge, deployment, production metadata/data/secret read or runtime
+reconciliation performed.** This owner-authorized milestone supersedes the earlier *unimplemented
+composition/override* statements above; their historical system-test results and PR130 uncertainty
+remain intact. GitHub read-only commit lookup independently confirms main `9e58143509b328f0dcf9db501144dfdf8cc1cd5c`,
+tree `64740d997103563bda070c5c04d32041209bc9e0`. SSH `ls-remote` remains unavailable in this environment.
+Current branch is `checkpoint/finance-research-systemtest-20261130`; both original uncommitted documents
+are preserved. No new administrative gate or general risk classification is introduced.
+
+### Exact composition and dependencies
+
+[The existing runner](../../../scripts/deploy-standard.py) now has `--finance-overview-release`.
+It reconstructs API base `873013d2c2f2c0c326acdec7eebd35c87c642ce5` plus the existing PR129 acquisition
+blob `ce82e3bcdf09a47e7c8eeda52442f85c13dd9088`, and the separately deployed Web source
+`1e3d203477cc81e8b1e58780dd4a758926469b7d`. These Git inputs are verified locally; their association
+with **current runtime** remains conditional on authentic retained receipts and actual metadata.
+The runtime contract pins the reported PR130 API image/composition above and the PR108 Web image
+already recorded in `PR129_RUNTIME`. A different runtime fails closed; this is one bounded release,
+not a generic selective upgrade mechanism.
+
+Only the ten-line learning GET insertion from PR136 is applied to baseline `FinanceEndpoints.cs`,
+plus `FinanceLearningOverview.cs` and the 13 changed Web blobs. The other main endpoint change,
+H2/H5/security/data-protection/prospective changes, and later acquisition-summary changes do not
+enter the composition. Existing PR129 ingestion fix and PR108 meal-planner behavior remain.
+The read projection reuses existing learning, finite/recurring/historical, evaluation and SQLite
+contracts; no migration, startup registration, scheduler, model or configuration change is added.
+All other build-context files are preserved from their respective baselines, verified by a full
+synthetic tree comparison. Web bytes equal the accepted overview Web tree.
+
+Exact changes relative to that composite baseline (Git blob IDs; `new` means absent):
+
+| File | Before blob | Release blob |
+| --- | --- | --- |
+| `src/BigBrain.Api/Finance/FinanceEndpoints.cs` | `8f6ed2bf2fc2b5ac837512859977a86570e70b5c` | `f9ad35f918df754a9a5938ce74964d8253aa95b1` |
+| `src/BigBrain.Api/Finance/FinanceLearningOverview.cs` | `new` | `3ac53c2badd5993f5dce14612e918bf171d0db1d` |
+| `src/BigBrain.Web/src/api.ts` | `2cc89e1b1478d306e2b02537d6847c9d879f3e92` | `05ec75143f39472166b9f994bc9c409500272e27` |
+| `src/BigBrain.Web/src/finance/FinanceAnalysisResults.test.tsx` | `new` | `fd35c6b9f9c0f729b1d2b311e2de8e0f370d5407` |
+| `src/BigBrain.Web/src/finance/FinanceAnalysisResults.tsx` | `new` | `a9a31f08262b35fb5223ac73c7cfb73a01fa9b0d` |
+| `src/BigBrain.Web/src/finance/FinanceLearning.test.tsx` | `new` | `970f0bdfe2a29ab858a3cc2aeefb20c9809f8216` |
+| `src/BigBrain.Web/src/finance/FinanceLearning.tsx` | `new` | `48d7443cbadff365ebc02d1a81124b721280ba1f` |
+| `src/BigBrain.Web/src/finance/FinanceObservation.test.tsx` | `1ecdab5f5caf82c8bea02d9306d0a90f93d91b90` | `86e4f632f5c3456ca9ba1ac91e2fe799950a302d` |
+| `src/BigBrain.Web/src/finance/FinanceObservation.tsx` | `882ac3625257626ff52c294fb93f7fc92ec4186a` | `5e24e5cb30d0815fbc0b989a5a2ed694b9cb4c64` |
+| `src/BigBrain.Web/src/finance/financeLearningFixture.ts` | `new` | `a377efdeb77a98355ac2f81f4bb34eef280b701e` |
+| `src/BigBrain.Web/src/finance/financeLearningTypes.ts` | `new` | `9fb8be95e89ddc33eb954f52d4fb53395dc9da53` |
+| `src/BigBrain.Web/src/finance/financeResultTypes.ts` | `new` | `16f3ee82790422c5262585e431f9a82110eb47dd` |
+| `src/BigBrain.Web/src/finance/useFinanceResultRead.ts` | `new` | `22b68efcb0906302247ab2ee06d4629deb7e8cb7` |
+| `src/BigBrain.Web/src/styles/modules.css` | `377397dab90bd378816e3dc820f5e919762442fc` | `33d5a0a0dc785575881867376e923d5e39f828d9` |
+| `src/BigBrain.Web/src/types.ts` | `d3fe6bce20daee97518ea5b27cb8c658382bdca0` | `c1e1519a5bab4fd6adf2692fe3102e95851b5cd7` |
+
+
+Source-only reproduction, executable now without Docker or runtime reads:
+
+```sh
+python3 scripts/deploy-standard.py --revision 9e58143509b328f0dcf9db501144dfdf8cc1cd5c \
+  --finance-overview-release --source-plan
+```
+
+This also enumerates exact unchanged `global.json`, `Directory.Build.props`, `.dockerignore`,
+all baseline `.csproj` blobs, API/Web Dockerfiles, Web package/lock and nginx configuration.
+**No package, project reference or build-input dependency change.** API SDK/runtime digests must
+match the retained, verified original build receipt; they are not guessed from today's tags.
+Web reuses the accepted PR108 pins:
+`node@sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293` and
+`nginxinc/nginx-unprivileged@sha256:0c79d56aee561a1d81c63f00eee5fb5fe29279560cdc55e91425133104c7fbe6`.
+The generated Web recipe preserves PR108's readable-dist/nginx-copy mode fix under a private umask.
+Both images carry the new composition digest and accepted tooling-main revision. Runtime configuration,
+environment, mounts, networks and unrelated services must match the captured baseline. Existing CI,
+source receipts, private backups, schema/data identity, candidate **and rollback** two-start probes
+for both roles, serial API→Web switch and image-only rollback remain in force. No database restore.
+
+### Forward reconciliation: separate present evidence, immutable historical failure
+
+`--reconcile-run RUN --accept-historical-gap` performs the normal read-only preflight and current
+runtime/source/configuration checks, then exclusively creates a separate mode-0600
+`$HOME/.local/state/bigbrain-standard/forward-<uuid>.json` under the existing deployment lock.
+This command writes only that operational record and lock/state bookkeeping; it never builds,
+backs up, starts, stops or replaces a service. It requires the already existing explicit operational
+authority; none is exercised by this coding task.
+
+The record states `decision=FORWARD_ONLY`, `historical.status=NOT_VERIFIABLE`, historical full
+runtime baseline/other-service preservation/primary exception/recovery exception all `UNKNOWN`.
+It binds the original run ID and SHA-256 of its existing journal/build/receipt/provenance/composition/
+archive/Dockerfile/baseline/release/rollback artifacts. The original run directory is never written.
+Current timestamped API/Web IDs, images, start times and fingerprints, other-service identities and
+independently checked current source provenance are stored **separately**. No field certifies the
+historical run, and no PASS is appended or inferred from current health.
+
+A later overview preflight/execution must explicitly supply `--reconciliation FILE`. The guard
+rechecks private file ownership/modes, original hashes, exact manual-review run and exact current
+baseline/provenance. Missing, malformed, unresolved, stale or mismatched evidence blocks; another
+unfinished run still blocks. There is no implicit latest-record selection, alternate state directory,
+general bypass or historical success relabeling. Record creation alone grants no deployment authority.
+The new release also retains a hash reference to the forward record and gets its own normal journal.
+
+### Operator inputs and concrete next commands (NOT RUN here)
+
+The exact run ID, original interval, original runner SHA and missing exceptions cannot be supplied
+from this checkout. Do not invent them. Discover the API's existing run through its filtered Compose
+metadata; existing commands below are read-only and disclose no environment values:
+
+```sh
+docker --host unix:///var/run/docker.sock ps -aq --no-trunc \
+  --filter label=com.docker.compose.project=bigbrain-sprint1 \
+  --filter label=com.docker.compose.service=api
+docker --host unix:///var/run/docker.sock inspect --format \
+  '{{.Id}} {{.Image}} {{.State.Running}} {{.State.Health.Status}} {{.State.StartedAt}} {{.RestartCount}} {{index .Config.Labels "org.opencontainers.image.revision"}} {{index .Config.Labels "org.bigbrain.source.composite"}}' API_ID
+# Use the same filter/format for service=web. Inspect the following path locally, not in published output:
+docker --host unix:///var/run/docker.sock inspect --format \
+  '{{index .Config.Labels "com.docker.compose.project.config_files"}}' API_ID
+```
+
+Expected evidence locations are the discovered API `release.json` parent under
+`$HOME/.local/state/bigbrain-standard/run-<uuid>/`, the prior source build directory there identified
+by `provenance.json.buildReceiptSha256`, and Web's discovered `release.json` parent under
+`$HOME/.local/state/bigbrain-web-composite/run-<uuid>/`. Required original artifacts are listed above;
+Web requires `candidate.json` and a completed `journal.jsonl`. Keep Compose/baseline artifacts private:
+they contain configuration, potentially secrets. Read them only through the existing runner comparisons;
+never print raw inspect, environment, Compose, stderr or application logs. No database path or contents
+are needed for reconciliation. Existing backup receipt evidence is retained, not recertified by a new read.
+
+To capture **current** fingerprints/other-service identity hashes without printing their inputs, an
+operator can reuse the existing methods in the accepted checkout (read-only metadata commands):
+
+```sh
+python3 - <<'PY'
+import importlib.util, json
+from pathlib import Path
+spec = importlib.util.spec_from_file_location('d', 'scripts/deploy-standard.py')
+d = importlib.util.module_from_spec(spec); spec.loader.exec_module(d)
+x = d.Deployment(d.OVERVIEW_SOURCE, {}, None, Path.home()/'.local/state/bigbrain-standard')
+originals = {r: x.current(r) for r in d.ROLES}
+for role, c in originals.items():
+    d.healthy(c); d.http_health(role)
+print(json.dumps({'observedAtUtc': d.backup.utc(),
+                 'currentOnly': d.runtime_baseline(originals, x.others())}, sort_keys=True))
+PY
+```
+
+Keep raw IDs privately; publish only needed image/revision/digest/status metadata. For historical
+lifecycle corroboration, use `docker --host unix:///var/run/docker.sock events --since START_UTC
+--until END_UTC --filter container=ORIGINAL_OR_CANDIDATE_ID --format '{{.TimeNano}} {{.Action}}'`,
+with authentic, finite bounds from the original journal and retained operator evidence. No follow,
+restart or unbounded logs. Absence of retained history remains UNKNOWN. An authentic original
+fingerprint/other-service snapshot, if found, is historical evidence; current snapshots cannot replace it.
+
+After normal acceptance/CI of this tooling and separate operational authority, substitute exact
+accepted tooling-main SHA and discovered run/record names:
+
+```sh
+# First preflight may correctly stop at PreviousRunNeedsReview.
+python3 scripts/deploy-standard.py --revision ACCEPTED_TOOL_MAIN_SHA --finance-overview-release
+# Explicit forward decision; current metadata only, original journal remains unchanged.
+python3 scripts/deploy-standard.py --revision ACCEPTED_TOOL_MAIN_SHA --finance-overview-release \
+  --reconcile-run run-EXACT_EXISTING_UUID --accept-historical-gap
+python3 scripts/deploy-standard.py --revision ACCEPTED_TOOL_MAIN_SHA --finance-overview-release \
+  --reconciliation "$HOME/.local/state/bigbrain-standard/forward-EXACT_CREATED_UUID.json"
+# Only with separate release authority; data/backup/restart checks remain deferred until execution.
+python3 scripts/deploy-standard.py --revision ACCEPTED_TOOL_MAIN_SHA --finance-overview-release \
+  --reconciliation "$HOME/.local/state/bigbrain-standard/forward-EXACT_CREATED_UUID.json" --execute
+```
+
+Default preflight still exits 2 with data/backup/restartability **DEFERRED**, not PASS. A changed image,
+configuration or other-service identity invalidates the forward baseline; do not edit the evidence to fit.
+
+### Reproducible browser runner and actual verification
+
+[Standalone launcher](../../../scripts/test-finance-overview-browser.py) stages the exact composition,
+uses disposable offline Web dependencies, builds production Web, and runs the
+[fixture HTTP/browser journey](../../../tests/browser/finance-overview.mjs). It uses unprivileged
+bubblewrap, cleared environment, private filesystem/network namespace, dropped capabilities,
+private loopback and existing offline Puppeteer/Chromium. Only source, tools and synthetic fixtures
+are mounted. No native production API, account, credential, model, order or external network route.
+Unknown HTTP routes, non-GET requests and credential/cookie-bearing requests fail; browser requests
+outside its local fixture origin are blocked. No network download or new repository dependency.
+
+```sh
+# In a suitable isolated parent environment, point to existing offline package/binary directories:
+PYTHONDONTWRITEBYTECODE=1 python3 scripts/test-finance-overview-browser.py \
+  --web-node-modules /OFFLINE/web/node_modules \
+  --puppeteer-node-modules /OFFLINE/puppeteer/node_modules \
+  --browser /OFFLINE/chromium/chrome-headless-shell
+```
+
+The offline inputs inspected here were Web's existing staged lockfile installation, Puppeteer
+25.16.0 and Playwright's cached Chromium/headless-shell build 1208; Chrome 156.0.8078.47 also exists.
+The repository's existing Firefox BiDi loading probe needs a running debugger/app and does not
+exercise this semantic journey. The new launcher prints its disposable source/results directory.
+It writes actual per-viewport screenshots and `result.json` only if execution reaches those steps;
+exit 0 requires the complete journey, exit 2 reports namespace/loopback BLOCKED with browser NOT RUN.
+The prepared cases cover 1440×900, 390×844, 320×568; partial/missing/empty coverage; historical A/B and
+mismatched identity; exact hypothesis/experiment/evaluation/run; five prospective states; learning
+attempts 1/2, negative/insufficient/no-useful evidence, rationale escaping, long IDs, stale/retry/cache
+reopen and horizontal overflow, using pointer/keyboard controls. **Prepared cases are not passed tests.**
+
+Actual results, 2026-11-30:
+
+| Check | Result and limit |
+| --- | --- |
+| Deployment regressions | **180 PASS, 1 SKIP**: overview 12, PR129 34, STANDARD 121 plus one explicit Docker opt-in SKIP, Media 13. Synthetic Docker/helper calls and fixture SQLite; no real daemon. Source-plan, complete source/dependency tree, both image builds with pinned bases, unchanged configuration, API+Web probes, Web-failure rollback preserving post-backup writes, immutable journal/unknown history, missing/invalid/insecure/mismatched/stale/other-pending evidence covered. |
+| Exact composed API | **PASS** offline restore and Release build, zero warnings/errors. **189 PASS**, zero errors/failures/skips/not-run, 58.765 s across learning overview/ledger, finite, recurring, historical, autonomous, backtest persistence, robustness, acquisition and EODHD integration classes. Base test tree plus the four PR136 learning/finite/recurring/historical test files; no excluded H2/H5/issue57 tests or functionality substituted. |
+| Exact composed Web | **PASS** TypeScript + Vite 8.1.5 production build; assets `index-7_QhBUV7.js`, `index-WnZVIS61.css`. **86 PASS** in the four existing overview/analysis/learning/cache jsdom suites. Initial read-only dependency mount prevented TypeScript cache writes; disposable copies fixed the launcher, without dependency/source changes. |
+| New browser harness | **PASS only for fixture parsing and JavaScript syntax**. Actual standalone invocation **BLOCKED**, exit 2 before Web/browser startup: private namespace/loopback unavailable. No browser case, screenshot, real HTTP system request, visibility or overflow assertion executed. No sandbox relaxation. |
+| Documentation / scope | **PASS** 298 Markdown files / 61 unique backlog IDs using the unchanged validator checks in a temporary copy with only Git-list acquisition replaced by separately captured identical `git ls-files` output. Direct invocation was **BLOCKED** by `spawnSync git EPERM`. Diff whitespace and all 15 SB1–SB12/PM1–PM3 rows byte-identical to main **PASS**. No product phase, backlog item or owner UX approval closed. |
+| Operational evidence | **NOT RUN**: production preflight, current reconciliation, Docker image builds/probes, runtime/data verification, CI for this uncommitted tooling, deployment, iPhone/PWA. |
+
+Deployment test commands (ordinary CI already discovers `tests/deployment/test_*.py`):
+
+```sh
+BIGBRAIN_STANDARD_SYNTHETIC_DOCKER=0 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests/deployment -p test_finance_overview_release.py -q
+BIGBRAIN_STANDARD_SYNTHETIC_DOCKER=0 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests/deployment -p test_finance_pr129_release.py -q
+BIGBRAIN_STANDARD_SYNTHETIC_DOCKER=0 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests/deployment -p test_standard_deployment.py -q
+BIGBRAIN_STANDARD_SYNTHETIC_DOCKER=0 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests/deployment -p test_media_oneoff.py -q
+```
+
+Native and Web build/tests ran in the existing unprivileged bubblewrap/seccomp harness with
+staged composite sources, cleared environment, private temporary filesystem, offline caches,
+no host home/data/admin sockets, and denied socket/connect calls. Native HTTP remains in-process
+TestServer; the browser fixture server is a separate, still unexecuted layer. The earlier **241**
+main-source native tests above remain historical evidence for main, not this composite's test count.
+
+Remaining blockers: actual browser execution in the suitable parent environment, candidate CI,
+current operator reconciliation/provenance, real image builds plus deferred backup/schema/two-start
+checks, separately authorized release and physical iPhone/PWA acceptance. No claim of whole-product
+completion, useful causal learning, issue57 audit or verified independent prospective performance.
+
+
 ## H2/H5 release contract — review preparation 2026-11-28
 
 **REVIEW CHECKPOINT / RISK 3 / CUTOVER STOP / NOT RUNTIME QUALIFIED.**
