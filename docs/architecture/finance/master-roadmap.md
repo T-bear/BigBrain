@@ -354,6 +354,98 @@ remains MANUAL_REVIEW_REQUIRED, PR134 integration does not prove deployment, and
 no push/merge/deployment authority. No new approval round is introduced. Portfolio/Snowball,
 source qualification, longer history and independently verified prospective breadth remain open.
 
+<a id="learning-overview-bounded-release-20261130"></a>
+
+### Retained learning and combined overview — 2026-11-30
+
+**Implemented locally / synthetic verification PASS; uncommitted, not pushed or deployed.**
+Resumed the existing dirty `checkpoint/finance-learning-overview-20261130` worktree without
+resetting or replacing its code/tests. Local HEAD and `origin/main` both resolve to
+`2c6a9a6c2730cda7556478e766759fc680ad1e82`, tree `7aa0c0bfb268d4e1b9d31676df18bb39ccfbeb0e`.
+The owner reports parent PR135 merged with identical parent tree and six green PR checks;
+those checks are parent evidence, not CI for this uncommitted delta. Remote was not reread here.
+This supersedes the preceding section's pre-publication status for the parent only.
+All SB1–SB12/PM1–PM3 rows are preserved verbatim. Data coverage and analysis panels remain intact.
+
+**Implementation and reviewed boundary:**
+
+- [Native projection](../../../src/BigBrain.Api/Finance/FinanceLearningOverview.cs) and
+  `GET /api/v1/modules/finance/research/learning` read the existing learning ledger and finite,
+  recurring or historical program in one read-only SQLite transaction. Existing native readers
+  verify frozen inputs, history, evaluation checksums/plans and underlying runs. No schema,
+  migration, writes, grants, model calls or preview of a future attempt is introduced.
+- The owner projection exposes retained events, proposals, failure/unknown/duplicate states.
+  Finite-session status explicitly means its latest attempt, not completion of the whole session.
+  It also exposes exact evaluation ID/checksum, native verdict/limitations, fixed validation-reference excess
+  return and sample counts. Plan ID/version, market revisions, feature revision, strategy/version,
+  universe and date bounds identify the source; input/projection versions and input/history/response
+  checksums identify each attempt. Recurring/historical plan references can be derived evidence/feature
+  checksums, not canonical revision rows. These are plan-native identities, not a newly verified provider
+  manifest or a join to today's coverage/autonomous hypothesis. Full plans, bars, features,
+  authorization/owner decisions, reasoner identity, receipt lists and runtime audit are omitted.
+- Only history stored in an attempt's actual input appears as prior evidence. A reserved input
+  without response does not establish receipt by a model. A retained response does not prove
+  causal use, improved strategy quality or trained weights. Fixture classification comes from
+  native contracts/flags; actual model invocation remains unknown where the read contract cannot
+  prove it. One-shot historical research does not imply subsequent reuse. The original ledger and
+  finite session may reference the same result; the UI explicitly disclaims independent evidence.
+- [Lärande och utvärdering](../../../src/BigBrain.Web/src/finance/FinanceLearning.tsx) follows
+  Analysresultat, loads only on request, selects session then attempt, preserves negative/zero/missing
+  evidence and offers retry with an explicit stale warning. Proposal rationale is untrusted text,
+  not a conclusion or executable markup. Existing Finance bearer guard and `no-store` apply;
+  POST is unsupported. Invalid retained evidence returns a sanitized 503 Problem Details response.
+  Prospective audit status and NOT_VERIFIED/RealProspectiveAdmission=false are unchanged.
+
+**Verification of this local source, 2026-11-30:**
+
+- PASS: **86/86 frontend tests** across `FinanceLearning.test.tsx`, `FinanceObservation.test.tsx`,
+  `FinanceAnalysisResults.test.tsx` and `financeSnapshotCache.test.ts`, via
+  `npm test -- src/finance/FinanceLearning.test.tsx src/finance/FinanceObservation.test.tsx src/finance/FinanceAnalysisResults.test.tsx src/finance/financeSnapshotCache.test.ts --maxWorkers=1`.
+  Twelve learning cases cover history, negative/zero/missing results, fixture/model uncertainty,
+  cancellation, stale/retry, source identity, text escaping and GET transport. The combined
+  component case exercises coverage + selected analysis + later learning attempt, failed refresh
+  and remount, without crossing evidence between panels. Its initial test-only API spy typo was
+  corrected before this passing run; no production behavior was changed to satisfy the test.
+  After final source-reference/status wording, the 61 learning/observation tests and Web build were
+  rerun; the unchanged 25 analysis/cache cases retain their passing evidence.
+- PASS: **211/211 backend tests, 0 failed/skipped/not run**, using the API test assembly's
+  `-noLogo -failSkips` and `-class BigBrain.Api.Tests.…` filters for `FinanceLearningOverviewTests`,
+  `FinanceLearningLedgerTests`, `FiniteResearchSessionTests`, `FinanceRecurringResearchTests`,
+  `FinanceHistoricalResearchTests`, `FinanceAutonomousResearchTests`, `FinanceBacktestPersistenceTests`,
+  `FinanceRobustnessEvaluationTests`, `FinanceShadowOutcomeCausalityTests`.
+  The new integrated API case reuses synthetic scope/database/fake reply harnesses: source plan →
+  deterministic evaluation → persistence/reopen → actual prior history received by a fake delegate →
+  authenticated learning/result/observation/autonomous GETs with exact IDs/checksums. Reads leave
+  database bytes unchanged, create no autonomous results/coverage and invoke no reasoner; corrupt
+  native evaluation fails closed. Native finite/recurring/historical tests also assert projection lineage.
+- PASS: Web `npm run build`; API test-project `dotnet build … -c Release --no-restore -m:1
+  -p:UseSharedCompilation=false -nodeReuse:false`, **0 warnings/errors**. Prettier checks all eight
+  changed/new TS/TSX files. C# `dotnet format whitespace . --folder --verify-no-changes --include …`
+  passes for all six changed/new C# files. Full project `dotnet format --verify-no-changes` was
+  **environment-blocked** because its build host requires a socket; this is not a full-format PASS.
+- Tests/build/format ran in unprivileged bubblewrap with cleared environment, dropped capabilities,
+  staged source/offline dependency caches, private temporary files and no host home/data/keys/admin
+  sockets. Socket/connect seccomp denial was confirmed with a negative probe. No real model,
+  external account, production data, order, capital, broker key, admin interface, H2/H5 or issue57
+  operation occurred. No dependency added.
+- PASS: documentation validation, **298 Markdown files / 61 unique backlog IDs**, using the identical
+  validator in a temporary copy with only Git-list acquisition replaced by separately captured
+  `git ls-files --cached --others --exclude-standard` output; direct execution hit `spawnSync git EPERM`.
+  All 15 SB/PM rows are byte-identical to HEAD. Observation/coverage code is unchanged except the
+  learning import/insertion, and analysis code except shared display-helper exports. `git diff --check`
+  passes. Candidate CI, browser/release E2E, runtime and manual owner acceptance are **NOT RUN**.
+
+**Remaining concrete release gaps:** the API integration test and jsdom component test are separate
+layers; neither is a browser/release end-to-end test against a built API/Web deployment. Criterion 5
+still needs that combined browser journey, relevant candidate CI and manual mobile/PWA verification.
+Criterion 6 (target release/runtime evidence) remains NOT RUN; no deployment is authorized here.
+R10/criterion 2 gains native retained learning visibility, not proof of useful real-model learning,
+causal improvement or an autonomous-hypothesis linkage. [BB-165](../../BACKLOG.md#bb-165--daily-research-overview-evidence-specificity)
+coverage/freshness gaps and [BB-166](../../BACKLOG.md#bb-166--selected-result-evidence-contract-gaps)
+provider/data-class and per-outcome audit/net-cost gaps remain. Longer history/source qualification,
+independent prospective evidence, portfolio mandates and Snowball remain open. No whole-product
+phase, backlog item or owner UX acceptance is closed, and no new administrative gate is introduced.
+
 ## BB-082 / BB-045 owner-prioritized follow-up — 2026-11-29
 
 BB-082 P1 remains open. A [bounded source check](market-data-provider-selection.md#bb-082-bounded-follow-up--2026-11-29)

@@ -155,6 +155,11 @@ Källor: [B045–058](history/backlog-before-doc-2b-20261024.md#finance-source-e
 - **Kvarstående integration:** local-model/finite/historical learning-ledger har ingen befintlig
   typad Web-koppling till vald autonom hypotes. Återanvänd verkliga identiteter när sådan läsning
   senare avgränsas; inga joinar via strategi/familj, nya modellkörningar eller nya verifieringsanspråk.
+- **Lokal fortsättning 2026-11-30:** separat typad läsning av native lärandelogg och ändliga/återkommande/
+  historiska sessioner är implementerad och syntetiskt testad, ännu ocommittad. Exakta plan-/resultat-/
+  indataidentiteter och tidigare evidens visas utan att påstå kausal inlärning. Koppling till autonom
+  hypotes saknas fortfarande och får inte härledas från strateginamn.
+  [Verifiering och kvarstående releasegap](architecture/finance/master-roadmap.md#learning-overview-bounded-release-20261130).
 - **Lokal lindring:** nya Analysresultat följer befintliga hypotes-/experiment-/utvärderings-/run-ID:n,
   visar negativa/otillräckliga resultat och markerar okänd dataklass och ej auditverifierad prospektiv
   evidens. [Implementation, testresultat och releasegap](architecture/finance/master-roadmap.md#analysis-results-bounded-release-20261130).

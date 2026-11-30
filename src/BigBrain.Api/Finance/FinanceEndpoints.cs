@@ -64,6 +64,16 @@ public static class FinanceEndpoints
         endpoints.MapGet("/api/v1/modules/finance/macro/regime", (FinanceMacroMemory memory) => memory.Snapshot().LatestRegime is { } regime ? Results.Json(regime, JsonOptions) : Results.NotFound());
         endpoints.MapGet("/api/v1/modules/finance/research/regime-analysis", (FinanceMacroMemory macro, EodhdMarketMemory market) => Results.Json(macro.Analyze(market), JsonOptions));
         endpoints.MapGet("/api/v1/modules/finance/research/autonomous", (EodhdMarketMemory memory) => Results.Json(memory.AutonomousResearchSnapshot(), JsonOptions));
+        endpoints.MapGet("/api/v1/modules/finance/research/learning", (EodhdMarketMemory memory, TimeProvider clock) =>
+        {
+            try { return Results.Json(memory.LearningOverview(clock.GetUtcNow()), JsonOptions); }
+            catch (Exception error) when (error is InvalidOperationException or InvalidDataException or
+                ArgumentException or JsonException or Microsoft.Data.Sqlite.SqliteException)
+            {
+                return Results.Problem(statusCode: 503, title: "Retained learning evidence unavailable",
+                    extensions: new Dictionary<string, object?> { { "code", "finance.learning.evidenceUnavailable" } });
+            }
+        });
         endpoints.MapGet("/api/v1/modules/finance/research/autonomous/runs", (int? offset, int? limit, EodhdMarketMemory memory) => ResearchQuery(() => memory.ResearchRuns(offset ?? 0, limit ?? 25)));
         endpoints.MapGet("/api/v1/modules/finance/research/autonomous/runs/{runId}", (string runId, EodhdMarketMemory memory) => ResearchQuery(() => memory.ResearchRun(runId), true));
         endpoints.MapGet("/api/v1/modules/finance/research/autonomous/experiments", (int? offset, int? limit, string? family, string? verdict, string? state, string? hypothesis, string? run, EodhdMarketMemory memory) => ResearchQuery(() => memory.ResearchExperiments(offset ?? 0, limit ?? 25, family, verdict, state, hypothesis, run)));

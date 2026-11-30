@@ -66,6 +66,21 @@ public sealed class FiniteResearchSessionTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => Invoke(db.Memory(), session, 3, clock, mustNotRun));
         Assert.Equal(0, mustNotRun.Calls);
         Assert.Equal(LearningIdentity.Hash(reopenedState), LearningIdentity.Hash(memory.CreateFiniteResearchSession(scope, clock)));
+        var overview = db.Memory().LearningOverview(clock.Now);
+        var visible = Assert.Single(overview.Sessions);
+        Assert.Equal(session.SessionId, visible.Id);
+        Assert.Equal("synthetic", visible.DataClass);
+        Assert.Equal("unknown", visible.ReasonerEvidence);
+        Assert.Equal(scientific.Result.Checksum, visible.Attempts[0].Evaluation!.Checksum);
+        Assert.Empty(visible.Attempts[0].PriorEvidence);
+        var prior = Assert.Single(visible.Attempts[1].PriorEvidence);
+        Assert.Equal(1, prior.Iteration);
+        Assert.Equal(evaluation.PrimarySplit.Test.ExcessReturn, prior.ReferenceValidationExcessReturn);
+        Assert.Equal(preview.HistoryChecksum, visible.Attempts[1].HistoryChecksum);
+        Assert.Equal(preview.InputChecksum, visible.Attempts[1].InputChecksum);
+        Assert.Equal(next.ResponseChecksum, visible.Attempts[1].ResponseChecksum);
+        Assert.Null(visible.Attempts[1].Evaluation); // No duplicate or fabricated second result.
+        Assert.Equal(proposesAgain ? "BudgetExceeded" : "NoUsefulProposal", visible.Attempts[1].Outcome);
     }
 
     [Fact]

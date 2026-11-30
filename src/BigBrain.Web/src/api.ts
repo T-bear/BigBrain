@@ -124,6 +124,11 @@ export const getFinanceHypothesisExperiments = (hypothesisId: string, offset: nu
   )
 export const getFinanceResearchRun = (runId: string, signal?: AbortSignal) =>
   getJson<FinanceResearchRun>(`/api/v1/modules/finance/research/autonomous/runs/${encodeURIComponent(runId)}`, signal)
+export const getFinanceLearning = (signal?: AbortSignal) =>
+  getJson<import('./finance/financeLearningTypes').FinanceLearningOverview>(
+    '/api/v1/modules/finance/research/learning',
+    signal,
+  )
 export const getFinanceResearchEvaluation = (evaluationId: string, signal?: AbortSignal) =>
   getJson<FinanceResearchEvaluation>(`/api/v1/modules/finance/robustness/${encodeURIComponent(evaluationId)}`, signal)
 export const getFinanceResearchSchedulerStatus = (signal?: AbortSignal) =>

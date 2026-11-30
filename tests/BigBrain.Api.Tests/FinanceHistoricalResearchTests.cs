@@ -100,6 +100,18 @@ public sealed class FinanceHistoricalResearchTests
         Assert.Equal(saved, JsonSerializer.Serialize(db.Memory().ReadRecurringResearchProgram(), Json));
         await db.Memory().RunRecurringResearchAsync(1, grant.ReasonerIdentity, clock, Reason, CancellationToken.None);
         Assert.Equal(1, calls); Assert.Equal(1L, db.Scalar("SELECT COUNT(*) FROM robustness_evaluations"));
+        var visible = Assert.Single(db.Memory().LearningOverview(clock.Now).Sessions);
+        Assert.Equal("historical", visible.Kind);
+        Assert.Equal("synthetic", visible.DataClass); // Historical source labels never override the fixture flag.
+        Assert.Equal("modelFreeFixture", visible.ReasonerEvidence);
+        Assert.Equal(grant.Facts.Limitations, visible.Limitations);
+        var item = Assert.Single(visible.Attempts);
+        Assert.Equal(attempt.Scope.Plan.MarketRevisionIds, item.Source.MarketRevisionIds);
+        Assert.Equal(attempt.Scope.Plan.FeatureRevisionId, item.Source.FeatureRevisionId);
+        Assert.Empty(item.PriorEvidence); // One-shot imported history does not prove later reuse.
+        Assert.Equal(attempt.Proposal.Question, item.Question);
+        Assert.Equal(attempt.EvaluationId, item.Evaluation!.EvaluationId);
+        Assert.Equal(attempt.EvaluationChecksum, item.Evaluation.Checksum);
     }
 
     [Fact]
