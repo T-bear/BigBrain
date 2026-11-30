@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { StrictMode } from 'react'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import * as api from '../api'
+import { learningFixture } from './financeLearningFixture'
 import { aggregateSignalRisk, FinanceObservation } from './FinanceObservation'
 import { FINANCE_SNAPSHOT_CACHE_KEY, writeFinanceSnapshotCache } from './financeSnapshotCache'
 import type {
@@ -494,6 +495,43 @@ afterEach(() => {
 })
 
 describe('Finance read-only observation UI', () => {
+  test('combined overview keeps coverage, analysis and learning independent through selection, refresh failure and reopen', async () => {
+    const snapshot = { ...empty, dataKind: 'syntheticFixture' as const }
+    vi.spyOn(api, 'getFinanceBacktests').mockResolvedValue(backtestCatalog)
+    vi.spyOn(api, 'getFinanceBacktest').mockResolvedValue(backtestResultFixture)
+    const learning = vi.spyOn(api, 'getFinanceLearning').mockResolvedValue(structuredClone(learningFixture))
+    const view = render(<FinanceObservation initialSnapshot={snapshot} />)
+    const coverage = screen.getByRole('region', { name: 'Källa och datatäckning' })
+    const analysis = screen.getByRole('region', { name: 'Analysresultat' })
+    const memory = screen.getByRole('region', { name: 'Lärande och utvärdering' })
+    expect(learning).not.toHaveBeenCalled()
+    fireEvent.change(within(analysis).getByLabelText('Typ av resultat'), { target: { value: 'historical' } })
+    fireEvent.change(await within(analysis).findByLabelText('Strategikörning'), {
+      target: { value: backtestCatalog.runs[0].runId },
+    })
+    await within(analysis).findByRole('article', { name: 'Valt historiskt resultat' })
+    fireEvent.click(within(memory).getByRole('button', { name: 'Visa forskningsminne' }))
+    fireEvent.change(await within(memory).findByLabelText('Forskningssession'), { target: { value: 'session-one' } })
+    fireEvent.change(within(memory).getByLabelText('Forskningsförsök'), { target: { value: '2' } })
+    expect(within(memory).getByText(/kausal användning eller förbättring är inte belagd/)).toBeInTheDocument()
+    expect(within(within(memory).getByRole('article')).getByText(/Ingen bevarad utvärdering/)).toBeInTheDocument()
+    expect(within(memory).queryByText(backtestCatalog.runs[0].runId)).not.toBeInTheDocument()
+    expect(within(coverage).getByText(/0 av 1 konfigurerade instrument/)).toBeVisible()
+    learning.mockRejectedValueOnce(new Error('synthetic read failure'))
+    fireEvent.click(within(memory).getByRole('button', { name: 'Uppdatera forskningsminne' }))
+    await within(memory).findByRole('alert')
+    expect(within(memory).getByRole('status')).toHaveTextContent('aktualiteten är inte bekräftad')
+    expect(within(analysis).getByRole('article')).toBeInTheDocument()
+    expect(coverage).toBeVisible()
+    view.unmount()
+    render(<FinanceObservation initialSnapshot={snapshot} />)
+    expect(screen.queryByRole('article', { name: 'Forskningsförsök 2' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Visa forskningsminne' }))
+    await screen.findByLabelText('Forskningssession')
+    expect(learning).toHaveBeenCalledTimes(3)
+    expect(screen.getByRole('region', { name: 'Källa och datatäckning' })).toBeVisible()
+  })
+
   test('daily data is visible before opening details and does not turn empty coverage into current data', () => {
     render(<FinanceObservation initialSnapshot={empty} />)
     const coverage = screen.getByRole('region', { name: 'Källa och datatäckning' })

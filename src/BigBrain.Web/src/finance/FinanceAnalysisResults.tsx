@@ -14,6 +14,8 @@ import type { FinanceBacktestRunSummary, FinanceRobustnessCatalog } from '../typ
 import type { FinanceResearchExperiment } from './financeResultTypes'
 import { useFinanceResultRead } from './useFinanceResultRead'
 
+export { Field, ReadStatus, Limitations, percent, time, stateLabel }
+
 const percent = (value: number | null | undefined) =>
   typeof value === 'number' && Number.isFinite(value) ? `${(value * 100).toFixed(2)} %` : 'Saknas'
 const time = (value: string) => new Date(value).toLocaleString('sv-SE')

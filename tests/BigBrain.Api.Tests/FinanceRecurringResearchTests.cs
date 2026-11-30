@@ -112,6 +112,19 @@ public sealed class FinanceRecurringResearchTests
         Assert.DoesNotContain(finished.Attempts[0].EvaluationId!, JsonSerializer.Serialize(inputs[1], Json), StringComparison.Ordinal);
         Assert.Equal(0L, db.Scalar("SELECT COUNT(*) FROM prospective_daily_candidates"));
         Assert.Equal(0L, db.Scalar("SELECT COUNT(*) FROM research_runs"));
+        var visible = Assert.Single(db.Memory().LearningOverview(clock.Now).Sessions);
+        Assert.Equal("recurring", visible.Kind);
+        Assert.Equal("synthetic", visible.DataClass);
+        Assert.Equal("modelFreeFixture", visible.ReasonerEvidence);
+        Assert.Equal(finished.Id, visible.Id);
+        Assert.Equal(finished.Attempts[1].Scope.Plan.MarketRevisionIds, visible.Attempts[1].Source.MarketRevisionIds);
+        Assert.Equal(finished.Attempts[1].Scope.Plan.FeatureRevisionId, visible.Attempts[1].Source.FeatureRevisionId);
+        Assert.Equal(finished.Attempts[1].EvaluationChecksum, visible.Attempts[1].Evaluation!.Checksum);
+        Assert.Equal(inputs[1].InputChecksum, visible.Attempts[1].InputChecksum);
+        var prior = Assert.Single(visible.Attempts[1].PriorEvidence);
+        Assert.Equal(1, prior.Iteration);
+        Assert.Equal(finished.Attempts[0].ReferenceValidationExcessReturn, prior.ReferenceValidationExcessReturn);
+        Assert.Equal(grant.Cohorts[1].DueAtUtc, prior.AvailableAtUtc);
         Assert.Throws<InvalidOperationException>(() => db.Memory().CreateRecurringResearchProgram(grant with { OwnerDecision = "fixture:renew" }, clock, true));
         Assert.Throws<InvalidOperationException>(() => db.Memory().BuildRobustnessEvaluations());
     }
