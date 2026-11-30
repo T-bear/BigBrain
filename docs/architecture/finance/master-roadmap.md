@@ -296,7 +296,9 @@ access follows.
 
 ### Visible analysis and retained strategy evaluation — 2026-11-30
 
-**Implemented locally / synthetic UI verification PASS; not pushed, merged or deployed.**
+**Integrated by PR135 at `2c6a9a6c2730cda7556478e766759fc680ad1e82`.**
+The following local verification record describes the pre-publication checkpoint. Current
+[merge/system-test evidence](#research-overview-system-verification-20261130) does not establish deployment.
 Clean starting HEAD and local origin/main: `edcfc23a2f4b9f3316a85b201a2ae6ea4e85ff73`, tree
 `112b1c56999a92546fd84f6fca068bb70620d745`; branch
 `checkpoint/finance-research-results-20261130`. GitHub read-only inspection confirmed PR134's
@@ -358,7 +360,9 @@ source qualification, longer history and independently verified prospective brea
 
 ### Retained learning and combined overview — 2026-11-30
 
-**Implemented locally / synthetic verification PASS; uncommitted, not pushed or deployed.**
+**Integrated by [PR136](https://github.com/T-bear/BigBrain/pull/136) at `9e58143509b328f0dcf9db501144dfdf8cc1cd5c`.**
+The following local verification record describes the pre-publication checkpoint; its uncommitted
+and CI-pending statements are historical. See the [current system-test attempt](#research-overview-system-verification-20261130).
 Resumed the existing dirty `checkpoint/finance-learning-overview-20261130` worktree without
 resetting or replacing its code/tests. Local HEAD and `origin/main` both resolve to
 `2c6a9a6c2730cda7556478e766759fc680ad1e82`, tree `7aa0c0bfb268d4e1b9d31676df18bb39ccfbeb0e`.
@@ -445,6 +449,146 @@ coverage/freshness gaps and [BB-166](../../BACKLOG.md#bb-166--selected-result-ev
 provider/data-class and per-outcome audit/net-cost gaps remain. Longer history/source qualification,
 independent prospective evidence, portfolio mandates and Snowball remain open. No whole-product
 phase, backlog item or owner UX acceptance is closed, and no new administrative gate is introduced.
+
+<a id="research-overview-system-verification-20261130"></a>
+
+### Combined overview system verification — 2026-11-30
+
+**PARTIAL: native API/component regression PASS; rendered browser/system milestone BLOCKED.**
+No feature or application/test-source change. Clean starting branch
+`checkpoint/finance-research-systemtest-20261130`, HEAD/local `origin/main`
+`9e58143509b328f0dcf9db501144dfdf8cc1cd5c`. GitHub's read-only main and PR136 metadata independently
+confirm that merge. Main and PR136 candidate `118076a23a99a9278913094c281033065e945664` have the
+identical local Git tree `64740d997103563bda070c5c04d32041209bc9e0`.
+[Candidate CI run 46475211641](https://github.com/T-bear/BigBrain/actions/runs/46475211641) has six successful jobs.
+[Exact merge CI run 46478557009](https://github.com/T-bear/BigBrain/actions/runs/46478557009) has five successful
+jobs (backend, frontend, documentation, secrets, Finance RESEARCH synthetic isolation); the optional
+TEST candidate package job is **SKIPPED**, not a sixth main PASS. These checks predate this documentation delta.
+
+**Executed locally against unchanged main application sources:**
+
+| Layer | Actual result / boundary |
+| --- | --- |
+| Production Web | **PASS** `npm ci --offline --ignore-scripts --no-audit --no-fund`, then `npm run build` (TypeScript + Vite 8.1.5). All 143 staged Web files matched the worktree byte-for-byte. Produced `index-7_QhBUV7.js` and `index-WnZVIS61.css`; no dev-server build substituted. Build success does not prove rendering. |
+| Frontend regressions | **86 PASS**, four files, zero failed: command below. Combined overview selection/remount, empty coverage, stale/cache/retry, cancellation, exact result identity/mismatch, hypothesis evaluation, prospective separation and learning prior-input/uncertainty tests run in **jsdom**, not a browser. |
+| Backend Release build | **PASS**, zero warnings/errors, offline NuGet cache. Initial staging omitted required `worker.cpp`, causing MSB3030; adding the unchanged tracked build input resolved it. No application correction. |
+| Native synthetic API/persistence | **241 PASS, 0 errors/failed/skipped/not run**, 67.154 seconds, eleven existing classes below. Includes source plan → native evaluation → SQLite reopen → frozen prior history received by a fake delegate → guarded real API route reads with exact evaluation/run/checksum identities; corrupt native evidence fails closed. HTTP uses `WebApplicationFactory`/in-process TestServer, not listening Kestrel. Coverage/autonomous/learning evidence stays independent. |
+| PWA package inspection | **PASS, static only**: built HTML links the manifest; `display=standalone`, `start_url=/`; PNG dimensions 192×192, 512×512, maskable 512×512 and apple-touch 180×180. No install, offline navigation, Safari or physical iPhone test. |
+| Genuine HTTP API + Web | **BLOCKED before startup**: a loopback socket probe returns `PermissionError: [Errno 1] Operation not permitted`; network-namespace setup also fails creating `NETLINK_ROUTE`. No listening API/Web server or full-stack request was executed. |
+| Production Web in browser with fixtures | **BLOCKED before page creation**, including pipe transport; details below. No desktop/mobile navigation, rendered visibility, overflow, screenshots or browser stale/error/empty scenario reached execution. |
+
+Exact successful test/build commands inside the staged, isolated workspaces:
+
+```sh
+# Web workspace
+npm test -- src/finance/FinanceLearning.test.tsx src/finance/FinanceObservation.test.tsx src/finance/FinanceAnalysisResults.test.tsx src/finance/financeSnapshotCache.test.ts
+npm run build
+# Backend workspace; NuGet.Config contains only cleared package sources, with the offline package cache mounted read-only
+dotnet restore tests/BigBrain.Api.Tests/BigBrain.Api.Tests.csproj --configfile NuGet.Config --disable-parallel -p:NuGetAudit=false -m:1 -nodeReuse:false
+dotnet build tests/BigBrain.Api.Tests/BigBrain.Api.Tests.csproj -c Release --no-restore -m:1 -p:UseSharedCompilation=false -nodeReuse:false
+dotnet tests/BigBrain.Api.Tests/bin/Release/net10.0/BigBrain.Api.Tests.dll -noLogo -failSkips \
+  -class BigBrain.Api.Tests.FinanceLearningOverviewTests \
+  -class BigBrain.Api.Tests.FinanceLearningLedgerTests \
+  -class BigBrain.Api.Tests.FiniteResearchSessionTests \
+  -class BigBrain.Api.Tests.FinanceRecurringResearchTests \
+  -class BigBrain.Api.Tests.FinanceHistoricalResearchTests \
+  -class BigBrain.Api.Tests.FinanceAutonomousResearchTests \
+  -class BigBrain.Api.Tests.FinanceBacktestPersistenceTests \
+  -class BigBrain.Api.Tests.FinanceRobustnessEvaluationTests \
+  -class BigBrain.Api.Tests.FinanceShadowOutcomeCausalityTests \
+  -class BigBrain.Api.Tests.FinanceHistoricalDataAcquisitionTests \
+  -class BigBrain.Api.Tests.FinanceEodhdIntegrationTests
+```
+
+The existing temporary Finance verification launchers were reused with this worktree's staged
+sources. Unprivileged bubblewrap, cleared environment, dropped capabilities, private temporary
+filesystem and read-only offline caches exclude host home, production stores/keys and admin
+sockets. Network namespace setup is unavailable here; the existing `--share-net` plus seccomp
+denial of `socket`/`connect` remains in force. A negative probe confirmed non-root execution,
+absent host home/Docker socket and denied socket creation. No network downloads, real model
+invocation, real credentials/account/capital/orders, runtime change or historical data audit.
+The existing causal regressions are synthetic; they do not perform the issue57 audit. H2/H5 untouched.
+
+**Browser harness inspection and attempted execution:** the repository's
+[Firefox BiDi loading probe](../../../scripts/measure-browser-loading.mjs) expects an existing
+debugging WebSocket and app HTTP endpoint; it measures loading rather than this semantic journey.
+Web package scripts contain Vitest/build, no Playwright suite. The manifest/icons above exist;
+no service-worker registration was found in Web source. Local caches contain Playwright Chromium
+build 1208/full and headless-shell binaries, plus Puppeteer 25.16.0 and Chrome 156.0.8078.47.
+An offline temporary Puppeteer install first failed `ENOTCACHED`, then a direct cached-tarball
+attempt failed `EROFS` on the read-only cache; neither downloaded anything or changed repo dependencies.
+The already installed Puppeteer package was then mounted read-only and reused directly.
+
+Both browser probes used Puppeteer `pipe:true`, `headless:true`, an ephemeral profile and
+`--no-sandbox --disable-dev-shm-usage --disable-crash-reporter --disable-breakpad --no-zygote --single-process`
+inside the outer bubblewrap/seccomp boundary. Full Chrome terminated at crashpad
+`setsockopt: Operation not permitted`; cached headless-shell terminated at
+`sandbox_host_linux.cc:41 ... shutdown: Operation not permitted`.
+Both returned `TargetCloseError` before even the synthetic smoke heading could render.
+No isolation boundary was relaxed to obtain a browser result. Installed binaries alone are not
+browser feasibility evidence. No new unexecuted browser suite is presented as coverage.
+
+**Remaining executable verification sequence:** use a browser-capable isolated synthetic runner
+that permits browser IPC and private loopback while still excluding external network, host data,
+keys and privileges; do not weaken this sandbox. Reuse the existing synthetic database/scope/fake
+reply and component fixtures. Build production Web; prefer actual API + Web against only the
+synthetic store. If using intercepted fixture responses, report that separately from native API
+coverage. At desktop 1440×900 and mobile 390×844/320×568, exercise coverage/missing instruments,
+historical run A/B identity, exact hypothesis/experiment/evaluation selection, all prospective
+states and retained learning attempts 1/2. Verify visible negative/insufficient/no-useful-result,
+prior-input versus causal-learning disclaimers, stale/error/empty/retry/reopen and escaped rationale;
+check controls by real pointer/keyboard interaction, long IDs, visible viewport and horizontal
+overflow at each state. These sizes/cases are the **pending plan**, not executed results. Physical
+iPhone/PWA owner acceptance remains separate. No product phase or release criterion 5/6 is closed.
+
+The [deployment dependency and conditional execution plan](../../operations/deployment/README.md#research-overview-release-dependency-20261130)
+preserves the original PR130 journal and distinguishes missing historical evidence from current
+health. BB-165/166 and all SB1–SB12/PM1–PM3 remain unchanged. No push, merge or deployment.
+Documentation verification: direct `node scripts/verify-documentation.mjs` **PASS**, 298 Markdown
+files / 61 unique backlog IDs; added cross-document anchors and `git diff --check` **PASS**.
+All 15 SB/PM rows are byte-identical to main; the local diff changes only this roadmap and the
+deployment document. No application defect was established or corrected in this blocked browser attempt.
+
+<a id="research-overview-release-tooling-20261130"></a>
+
+### Combined overview release tooling — 2026-11-30
+
+**Implemented locally and synthetically verified; browser environment BLOCKED; not deployed.**
+Owner authorizes the coherent API+Web release milestone on verified main `9e58143`. GitHub read-only
+lookup confirms SHA `9e58143509b328f0dcf9db501144dfdf8cc1cd5c`, tree
+`64740d997103563bda070c5c04d32041209bc9e0`. Existing system-test documentation above is preserved as
+the earlier attempt. No additional feature slice, dependency, schema/startup/configuration change,
+H2/H5 or issue57 work. SB1–SB12/PM1–PM3 remain verbatim and none is closed by this tooling.
+
+- Existing deployment runner now composes the receipt-bound PR129 API baseline with the learning
+  GET insertion/projection and the accepted PR108 Web baseline with exactly 13 overview Web files.
+  The full composite has exactly 15 changes; unrelated main changes stay outside the release.
+  Exact before/after blobs, unchanged dependency inputs, pinned build bases, provenance, image-only
+  rollback and operator commands are in the [deployment contract](../../operations/deployment/README.md#research-overview-release-tooling-20261130).
+- Explicit forward reconciliation keeps the original manual-review journal and all original
+  artifacts immutable. Historical baseline, preservation of other services and exceptions remain
+  UNKNOWN / NOT_VERIFIABLE. Independently checked **current** runtime/source/configuration is a
+  separate timestamped record, explicitly bound and revalidated for a later release. No fake PASS,
+  retrospective certification, implicit bypass or new administrative gate.
+- **PASS:** 180 synthetic deployment tests; one explicit Docker test SKIP. Exact composed API
+  Release build has zero warnings/errors and **189 native tests PASS**. Exact composed production
+  Web builds and **86 existing component/cache tests PASS**. This verifies the bounded composition,
+  not just the newer main application. Native API HTTP is in-process; jsdom is not a browser.
+- [Standalone browser launcher](../../../scripts/test-finance-overview-browser.py) builds the same
+  composition and serves synthetic fixtures only in a private filesystem/network namespace.
+  Offline binaries/harness inspected; fixture parser and syntax checked. Actual launcher exits 2:
+  **BLOCKED before browser startup** because the namespace/loopback boundary is unavailable here.
+  Desktop/mobile cases, screenshots and overflow assertions remain prepared, not passed. The
+  deployment contract gives a reproducible parent invocation; no weaker sandbox fallback.
+
+Remaining sequence is concrete: execute the browser fixture journey in the suitable isolated parent
+environment; run normal candidate CI; under separate operational authority gather existing read-only
+metadata/artifacts and explicitly record forward reconciliation; preflight the accepted tooling
+revision; perform separately authorized API+Web release with deferred backup/schema/two-start checks;
+verify resulting runtime and obtain physical iPhone/PWA acceptance. Current production metadata,
+receipts/data/secrets, real model invocation, keys/capital/accounts/orders were not accessed here.
+No push, merge, runtime mutation or owner UX acceptance. Product criteria 5/6 remain open for the
+unexecuted layers; prior BB-165/166 and scientific/portfolio/Snowball gaps remain unchanged.
 
 ## BB-082 / BB-045 owner-prioritized follow-up — 2026-11-29
 
