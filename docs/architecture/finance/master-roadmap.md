@@ -1,5 +1,222 @@
 # BigBrain Finance – master roadmap
 
+<a id="finance-product-overview"></a>
+
+## Current Finance product overview — 2026-11-29
+
+Finance is the owner's private, local-first tool for stock research, learning, portfolio simulation
+and eventually separately authorized trading. Preserve capital, evaluate net results after costs,
+allow zero trades and retain failed hypotheses. Snowball and long-term saving remain in the product,
+alongside active/high-risk research; neither a guaranteed return nor a daily trading target is required.
+The owner approved the ten product phases below and this consolidation, **not a rewrite**.
+Existing engines, storage, UI, BB priorities and M0–M15 requirements are reused.
+
+**Current product phase: 1 — requirements consolidation, with unresolved product definitions below.**
+This is the earliest incomplete phase of the whole-product waterfall, not a restart of implementation.
+The next engineering dependency is **phase 3 — data foundation** (BB-045/073/082); bounded components
+already exist in phases 2–5 and 7–10. Their presence does not complete those entire product phases.
+The next tangible user-facing release is the bounded **research overview** described below, using
+the existing Finance screen and evidence chain. The full portfolio/Snowball/PAPER product follows;
+it is not delivered by a backend data correction or a successful model invocation.
+
+### Authority, baseline and status vocabulary
+
+- Baseline inspected: main/HEAD **197f00c4cffb34649e85d30ed39bc9b34ee25a8b**, tree
+  **f163750a8c7b2671d91a1d1b9dfbca35cc8a3f5e**, initially clean worktree. GitHub main was
+  independently read through the GitHub connector on 2026-11-29; local SSH verification failed
+  before connecting. This overview changes documentation only; no production/data/key/model access.
+- [AGENTS.md](../../../AGENTS.md) and the [2026-11-28 Finance policy](../../policy/risk-policy.md#finance--privat-kiss-inriktning-2026-11-27)
+  permit development/testing of the whole module without numerical risk classification, isolation
+  acceptance, special DoD approval or mandatory independent review. Tests must lack real orders,
+  capital, broker keys and administrative privileges; use relevant tests and ordinary CI. The
+  [2026-11-08 thaw](../../operations/finance-freeze-20261016.md#aktuellt-ägarbeslut--administrativ-upptining-2026-11-08)
+  already removed the administrative freeze. Older contrary development-process wording in
+  [BACKLOG](../../BACKLOG.md), [module docs](../../modules/finance.md),
+  [testing guidance](testing-and-validation.md) and the dated ledger below is superseded in that scope.
+  It does not create new development gates. Actual capital/key/privilege access, source rights,
+  scientific correctness and separately authorized deployment retain their applicable boundaries.
+- Internal local-clock/journal research is not independent time attestation. Historical backfill
+  stays historical; NOT_VERIFIED/RealProspectiveAdmission=false cannot be upgraded by planning.
+  G3a BLOCKED/G3b NOT RUN and host-isolation gaps are dated operational evidence, not a blanket
+  prerequisite for private development. Old grants are not renewed. The EODHD retention amendment
+  in [ADR 0028](../../adr/0028-finance-provider-tagged-backup-restore-and-cleanup.md#addendum--eodhd-free-personal-retention-2026-11-08-issue-61)
+  supersedes old automatic subscription-end deletion wording only for that product; Restricted
+  classification and the separate BB-132K disposition remain.
+- **Planned** means retained product intent; **implemented** means code exists at this baseline;
+  **tested** requires a dated result, not merely a test file; **deployed** requires dated runtime
+  evidence for the particular slice; **unknown/pending** means evidence is absent or not reverified.
+  Source/test links below identify existing implementation and regression coverage, not fresh test
+  runs. Historical PASS is attributed explicitly. Current production was not inspected here.
+- The separate parallel **BB082/045 worktree is PENDING until its exact diff, tests and accepted
+  integration are verified**; it was neither inspected nor edited. Existing main contains the
+  bounded PR129 gap-journal correction, but does not prove completion of parallel work or full
+  BB-045/082. The [2026-11-29 deployment record](../../operations/deployment/README.md#pr130-failure-trace-and-read-only-reconciliation--2026-11-29)
+  records MANUAL_REVIEW_REQUIRED and missing historical evidence: a reported healthy candidate
+  is not deployment PASS. This overview does not close that operational gap.
+
+### Retained product requirements and existing components
+
+The inventory consolidates [ROADMAP](../../../ROADMAP.md), the
+[owner's 2026-09-29 direction](../../history/roadmap-before-doc-2b-20261024.md#finance-product-direction--owner-instruction-2026-09-29),
+[BB-042–070](../../BACKLOG.md#bb-042--epic-bigbrain-finance--policy-governed-autonomous-trading),
+[data/forward requirements](../../BACKLOG.md#bb-045--bb-073--öppna-fullständiga-data--och-forward-evidenskrav),
+module contracts and ADRs. Planned requirements are retained without pretending their designs or
+implementation are accepted: ADRs 0017–0020 still say **Proposed**; ADRs 0021–0025, 0027–0036 and
+0038–0040 are accepted in their stated scopes. The inventory labels below are local row references,
+not new backlog IDs or priorities.
+
+| Requirement / original scope | Implementation and verification evidence | Remaining product gap / phases |
+| --- | --- | --- |
+| **R1. Private, zero-cost, local-first research; reproducibility, capital preservation, net expectancy and zero trades.** BB-042/043/044; [module responsibilities](../../modules/finance.md#responsibilities). | [FinancePrimitives.cs](../../../src/BigBrain.Modules/Finance/FinancePrimitives.cs), [ReferenceDecisionPipeline.cs](../../../src/BigBrain.Modules/Finance/ReferenceDecisionPipeline.cs), [FinanceFoundationTests.cs](../../../tests/BigBrain.Api.Tests/FinanceFoundationTests.cs) provide decimal/currency/time, proposal/policy and no-trade foundations. M0/M1 were delivered, not the whole epic. | Whole-product completion and later authority modes remain open. Free → local/open-source → existing infrastructure → paid only on verified need; no new expenditure. **1–10**. |
+| **R2. Provider-neutral, durable historical and current market memory.** BB-045/046/071–078/082; [data contract](market-data-memory-and-provenance.md). | [HistoricalDataAcquisition.cs](../../../src/BigBrain.Modules/Finance/HistoricalDataAcquisition.cs), [CanonicalMarketData.cs](../../../src/BigBrain.Modules/Finance/CanonicalMarketData.cs), [DatasetRevisionAssembly.cs](../../../src/BigBrain.Modules/Finance/DatasetRevisionAssembly.cs), [EodhdFinanceMarketData.cs](../../../src/BigBrain.Api/Finance/EodhdFinanceMarketData.cs); [acquisition](../../../tests/BigBrain.Api.Tests/FinanceHistoricalDataAcquisitionTests.cs), [replay](../../../tests/BigBrain.Api.Tests/FinanceHistoricalReplayTests.cs) and [persistence tests](../../../tests/BigBrain.Api.Tests/FinanceHistoricalDataPersistenceTests.cs). Bounded real EOD deployment/restart evidence: [BB-078, 2026-08-11](../../reports/features/finance/finance-bb-078-first-real-market-data-activation-20260811.md). | Full BB-045/073/082 DoD open: sufficient longer/diverse history, purpose-specific rights, measured production storage/backup and richer quality evidence. Preserve exact source/product/revision, timezone/DST/session/gap/duplicate, ticker history/MIC, delisted identity, raw/adjusted basis, splits/dividends, immutable corrections and four clocks. No silent source stitching. **2, 3, 8, 10**. |
+| **R3. Safe external archives and owner-supplied research data.** BB-084/086/120–122/125–127; [intake contract](dataset-intake-quarantine.md). | [FinanceDatasetIntake.cs](../../../src/BigBrain.Api/Finance/FinanceDatasetIntake.cs), [FinanceOwnerDatasetDrop.cs](../../../src/BigBrain.Api/Finance/FinanceOwnerDatasetDrop.cs), [ResearchDatasetEligibility.cs](../../../src/BigBrain.Modules/Finance/ResearchDatasetEligibility.cs); [dataset tests](../../../tests/BigBrain.Api.Tests/FinanceDatasetIntakeTests.cs), [purpose/owner-data tests](../../../tests/BigBrain.Api.Tests/FinanceResearchDatasetTests.cs). [BB-127 report, 2026-09-01](../../reports/features/finance/finance-bb-127-owner-research-dataset-xlsx-20260901.md) records the bounded delivery. | CSV/ZIP/XLSX inspection, hashes, provenance and quarantine are reusable. Canonical eligibility differs from research eligibility; owner approval is not external rights verification. No formula/macro execution, arbitrary URLs or ticker-only promotion; historical identity/corporate-action/ETF gaps remain. **3, 8, 10**. |
+| **R4. Technical indicators and causal features.** BB-079 / [ADR 0023](../../adr/0023-finance-immutable-feature-revisions-and-causal-lineage.md). | [DailyFeatureEngine.cs](../../../src/BigBrain.Modules/Finance/DailyFeatureEngine.cs), [FinanceFeatureStore.cs](../../../src/BigBrain.Api/Finance/FinanceFeatureStore.cs), [feature tests](../../../tests/BigBrain.Api.Tests/FinanceDailyFeatureEngineTests.cs). Implemented returns/log returns, SMA/EMA, momentum, volatility, RSI, ATR and volume averages/ratios; [BB-079, 2026-08-11](../../reports/features/finance/finance-bb-079-first-real-feature-engine-20260811.md) records tests/runtime. | Exact revision, warmup, gaps and knowledge cutoff must remain visible. Indicators are measurements, not strategies or advice. Further feature/price-basis scope requires actual data semantics. **3, 4, 8**. |
+| **R5. Versioned deterministic strategies, regimes and multi-strategy decisions.** BB-050/051/052; [strategy contract](strategy-backtesting-paper.md#strategy-contract). | [StrategyContracts.cs](../../../src/BigBrain.Modules/Finance/StrategyContracts.cs), [DeterministicBacktesting.cs](../../../src/BigBrain.Modules/Finance/DeterministicBacktesting.cs) implement buy-and-hold, SMA crossover and momentum; [backtest tests](../../../tests/BigBrain.Api.Tests/FinanceDeterministicBacktestTests.cs). [MacroResearch.cs](../../../src/BigBrain.Modules/Finance/MacroResearch.cs) supplies explanatory regime context. | Breakout, mean reversion, broader trend/volume confirmation and liquidity/spread filters remain planned; regime-controlled weighting/enablement and full explainable Candidate Trade aggregation are not delivered by UI signal agreement. Every version independently reproducible/disableable; consensus cannot authorize execution. **4, 6, 7, 8**. |
+| **R6. Deterministic backtesting, realistic costs and complete metrics.** BB-047/048/080/123; [ADR 0024](../../adr/0024-finance-deterministic-research-backtest-evidence.md). | Same [backtester](../../../src/BigBrain.Modules/Finance/DeterministicBacktesting.cs), [FinanceBacktestPersistence.cs](../../../src/BigBrain.Api/Finance/FinanceBacktestPersistence.cs); [backtest](../../../tests/BigBrain.Api.Tests/FinanceDeterministicBacktestTests.cs) and [persistence tests](../../../tests/BigBrain.Api.Tests/FinanceBacktestPersistenceTests.cs). [BB-123, 2026-08-31](../../reports/features/finance/finance-bb-123-transaction-cost-slippage-fill-realism-20260831.md) records implemented/tested/deployed daily research. | Next exact session, whole shares, cash, explicit commissions/assumed spread/slippage, rejection reasons, gross/net, drawdown, volatility, turnover and benchmark exist. Partial fills/volume capacity, intraday execution, FX/tax-like fees and complete expectancy/profit-factor/exposure attribution remain beyond the bounded USD daily model. No fabricated liquidity or total-return claim. **4, 6, 8**. |
+| **R7. Honest statistical evaluation and Strategy Lab.** BB-049/056/081/124/129; [methodology](strategy-backtesting-paper.md#bb-124-trainvalidationholdout-amendment). | [RobustnessEvaluation.cs](../../../src/BigBrain.Modules/Finance/RobustnessEvaluation.cs), [FinanceRobustnessStore.cs](../../../src/BigBrain.Api/Finance/FinanceRobustnessStore.cs), [FinanceResearchCampaigns.cs](../../../src/BigBrain.Api/Finance/FinanceResearchCampaigns.cs); [robustness](../../../tests/BigBrain.Api.Tests/FinanceRobustnessEvaluationTests.cs) and [campaign tests](../../../tests/BigBrain.Api.Tests/FinanceResearchCampaignTests.cs). [BB-124, 2026-09-01](../../reports/features/finance/finance-bb-124-anti-overfitting-oos-governance-20260901.md) records tests/deployment; [BB-129A](../../modules/finance.md#bb-129a-bounded-multi-dataset-campaigns--2026-09-03) records 24 inconclusive/not-evaluable attempts. | Reuse train/validation/single-use holdout, embargo, walk-forward, sensitivity, all-trial/negative history and controls. DSR/PBO remain NOT_EVALUABLE; Monte Carlo/sequence-risk where useful is planned. Longer unbiased data and full lifecycle EXPERIMENTAL → BACKTESTED → PAPER → APPROVED → ACTIVE → SUSPENDED/RETIRED remain; recent wins never promote. **4, 5, 7, 8, 10**. |
+| **R8. Prospective observation and outcome learning, distinct from historical replay.** BB-073/087/088/132D–H; [ADR 0029](../../adr/0029-finance-prospective-knowledge-time-evidence.md). | [FinanceShadowResearch.cs](../../../src/BigBrain.Api/Finance/FinanceShadowResearch.cs), [FinanceShadowOutcomes.cs](../../../src/BigBrain.Api/Finance/FinanceShadowOutcomes.cs), [FinanceMarketObservations.cs](../../../src/BigBrain.Api/Finance/FinanceMarketObservations.cs), [FinanceProspectiveDailyShadow.cs](../../../src/BigBrain.Api/Finance/FinanceProspectiveDailyShadow.cs); [causality](../../../tests/BigBrain.Api.Tests/FinanceShadowOutcomeCausalityTests.cs) and [observation tests](../../../tests/BigBrain.Api.Tests/FinanceMarketObservationTests.cs). [Release 1 evidence](../../reports/features/finance/finance-bb-087-prospective-shadow-foundation-20260815.md#release-1-checkpoint--2026-11-11) distinguishes code corrections from runtime/audit gaps. | Immutable prediction at T, later outcome, exact versions and no backfill/relabeling. Multi-real-session/multistrategy calibration, tail risk, hypothetical drawdown and regime/instrument/horizon cohorts remain incomplete. Actual 858-outcome audit is NOT READ in the cited record; synthetic correctness is not that audit. SHADOW is RESEARCH, not PAPER positions. **3, 4, 5, 7, 8**. |
+| **R9. Macro, FX and contextual research.** BB-090/091; [ADR 0031](../../adr/0031-finance-macro-knowledge-time-and-us-session-calendar.md), [ADR 0032](../../adr/0032-finance-provider-neutral-european-macro-fx.md). | [FinanceMacroMemory.cs](../../../src/BigBrain.Api/Finance/FinanceMacroMemory.cs), [MacroResearch.cs](../../../src/BigBrain.Modules/Finance/MacroResearch.cs), [US calendar](../../../src/BigBrain.Modules/Finance/UsMarketCalendar.cs); [macro/session](../../../tests/BigBrain.Api.Tests/FinanceMacroAndSessionTests.cs), [European macro tests](../../../tests/BigBrain.Api.Tests/FinanceEuropeanMacroTests.cs). [BB-090 runtime](../../reports/features/finance/finance-bb-090-implementation-runtime-20260816.md), [BB-091, 2026-08-17](../../reports/features/finance/finance-bb-091-european-macro-fx-20260817.md). | FRED/ALFRED vintages versus revised history, Riksbank/ECB FX and units remain separate; macro failure degrades context only. Broader macro/commodity/fundamental/point-in-time packs are future intent; no implicit strategy mutation or use of indicative FX as executable prices. **3, 4, 8**. |
+| **R10. Local AI researcher with bounded persistent learning/history.** BB-131/132A–C and historical/recurring paths; [ADR 0038](../../adr/0038-finance-research-learning-authority-contract.md), [0039](../../adr/0039-local-first-research-reasoner-boundary.md), [0040](../../adr/0040-local-reasoner-owned-worker-lifecycle.md). | [IResearchReasoner.cs](../../../src/BigBrain.Brain/IResearchReasoner.cs), [LocalReasonerRuntime.cs](../../../src/BigBrain.Brain/LocalReasonerRuntime.cs), [FinanceLearningLedger.cs](../../../src/BigBrain.Api/Finance/FinanceLearningLedger.cs), [FinanceFiniteResearchSession.cs](../../../src/BigBrain.Api/Finance/FinanceFiniteResearchSession.cs), [FinanceRecurringResearch.cs](../../../src/BigBrain.Api/Finance/FinanceRecurringResearch.cs), [FinanceHistoricalResearch.cs](../../../src/BigBrain.Api/Finance/FinanceHistoricalResearch.cs); [finite-session](../../../tests/BigBrain.Api.Tests/FiniteResearchSessionTests.cs), [recurring](../../../tests/BigBrain.Api.Tests/FinanceRecurringResearchTests.cs), [historical tests](../../../tests/BigBrain.Api.Tests/FinanceHistoricalResearchTests.cs). [BB-132C, 2026-10-02](../../reports/features/finance/bb-132c-local-sequence-compatibility-20261001.md) records two real invocations, one evaluation and budget stop. | Finite proof and implemented hosting do not establish useful unattended real-data research. Finance owns admission/science/ledger/risk; Brain orchestrates. Hypotheses only, no generated code/plugins/policy, model-weight training or automatic cloud fallback. General adaptive/multi-protocol history and actual eligible cohorts/resources remain open; see [current learning contract](research-learning-contract.md). **2, 5, 8, 9, 10**. |
+| **R11. Bounded autonomous research and unattended operation.** BB-092–095/119; [ADRs 0033](../../adr/0033-finance-bounded-autonomous-research-integrity.md), [0034](../../adr/0034-finance-bounded-research-scheduler.md), [0035](../../adr/0035-finance-research-resource-governor.md), [0036](../../adr/0036-finance-autonomous-research-operations-recovery.md). | [FinanceAutonomousResearch.cs](../../../src/BigBrain.Api/Finance/FinanceAutonomousResearch.cs), [FinanceResearchScheduler.cs](../../../src/BigBrain.Api/Finance/FinanceResearchScheduler.cs), [governor](../../../src/BigBrain.Api/Finance/FinanceResearchResourceGovernor.cs), [operations](../../../src/BigBrain.Api/Finance/FinanceResearchOperations.cs); [scheduler](../../../tests/BigBrain.Api.Tests/FinanceResearchSchedulerTests.cs), [operations tests](../../../tests/BigBrain.Api.Tests/FinanceResearchOperationsTests.cs). [BB-095, 2026-08-22](../../reports/features/finance/finance-bb-095-autonomous-research-operations-20260822.md) records bounded delivery. | Fixed experiments/scheduling are not a general AI learning loop. Reuse single-flight, opportunity identity, budget, pause, readiness, resource deferral and restart recovery; no catch-up storm/refund. Continuous useful operation, alerts and current production eligibility still require evidence. **5, 7–10**. |
+| **R12. Hard Risk, exits and emergency control.** BB-053/055/089; [risk contract](risk-and-trading-modes.md), [ADR 0030](../../adr/0030-finance-hard-risk-authority-and-immutable-policy-evidence.md). | [FinanceRiskEngine.cs](../../../src/BigBrain.Api/Finance/FinanceRiskEngine.cs), [risk tests](../../../tests/BigBrain.Api.Tests/FinanceRiskEngineTests.cs); [BB-089, 2026-08-16](../../reports/features/finance/finance-bb-089-hard-risk-engine-foundation-20260816.md) records the tested/deployed RESEARCH foundation, including durable halt/recovery. | Full capital/per-trade/aggregate/instrument/sector exposure, position count, daily loss/drawdown/streak, liquidity/spread/reward-risk, hours/freshness/volatility/broker-health limits remain execution-grade work. Validate stops/targets/trailing/invalidation/time/forced exits, STOP ALL TRADING and safe HALTED/resume behavior before real execution. **2, 6, 8–10**. |
+| **R13. Portfolio management, sizing and bidirectional compounding.** BB-054; [compounding contract](risk-and-trading-modes.md#compounding). | [PaperModels.cs](../../../src/BigBrain.Modules/Finance/PaperModels.cs) contains records; the backtester has temporary cash/positions/equity. Neither is a persistent portfolio manager. | Reconcile cash/positions/exposure/current equity; size grows only within fixed percentage risk and shrinks after losses, using net realized P&L. Full portfolio state/valuation/attribution is planned. **2, 6–10**. |
+| **R14. Snowball and individually configurable long-term, conservative and offensive short-term portfolios.** [Owner-approved specification, 2026-11-30](#snowball-owner-requirements); [prior portfolio direction](../../history/roadmap-before-doc-2b-20261024.md#finance-product-direction--owner-instruction-2026-09-29) and [BB-106 safeguard](../../modules/finance.md#future-accountstrategy-isolation-safeguard-bb-106). | No Snowball-named implementation or tests found at the inspected baseline; prior compounding, mandate isolation and backtest primitives are reusable. | Implement all approved SB1–SB12 and PM1–PM3 below; independent portfolio goals, risk, performance and strategies, with shared compatible market data. Targets are objectives, not promised returns. **1–8, 9–10.** |
+| **R15. Restart-safe PAPER simulation and representative soak evidence.** BB-057/058; [paper methodology](strategy-backtesting-paper.md#paper-trading-and-strategy-lab). | Domain records and offline simulated fills exist; no persistent PAPER executor is established. | Live/near-live inputs with simulated cash/positions/orders/fills/P&L, realistic delays/partial/rejected fills, costs, restart and daily strategy summaries. PAPER must be structurally unable to reach live orders. Simulation development is covered by the 2026-11-28 policy; actual external access is separate. **6, 8, 9, 10**. |
+| **R16. Readable, accessible Finance UI and Strategy Lab.** BB-059/074/088/128B/C/130B; [product behavior](../../modules/finance.md#product-behavior). | [FinanceObservation.tsx](../../../src/BigBrain.Web/src/finance/FinanceObservation.tsx), [useFinanceObservation.ts](../../../src/BigBrain.Web/src/finance/useFinanceObservation.ts), [snapshot cache](../../../src/BigBrain.Web/src/finance/financeSnapshotCache.ts), [UI tests](../../../src/BigBrain.Web/src/finance/FinanceObservation.test.tsx). [BB-128B/C](../../modules/finance.md#bb-128c-asyncdegraded-design-system-conformance--2026-09-03) records bounded deployment and owner iPhone/PWA evidence. | Preserve SUMMARY → EXPLANATION → RAW EVIDENCE, real freshness, gaps, empty/error/stale/retry states, lazy detail and source limitations. Portfolio/P&L/orders/previews/emergency UI remains planned; PAPER/LIVE unmistakable. BB-130B latency/payload and its own mobile acceptance remain open; old UI acceptance is not acceptance of new screens. **7, 8, 9**. |
+| **R17. Broker selection, execution and progressive autonomy.** BB-060–068 / M9–M14; [execution contract](broker-execution-reconciliation.md), [mode ladder](risk-and-trading-modes.md#modes-and-transitions). | Target architecture only; no broker/executor or production portfolio follows from research. Data-source Alpaca is not a brokerage integration. Proposed [ADR 0017](../../adr/0017-finance-policy-governed-trading-boundary.md), [0018](../../adr/0018-finance-risk-modes-and-progressive-autonomy.md), [0019](../../adr/0019-finance-broker-truth-and-execution-reconciliation.md), [0020](../../adr/0020-finance-evidence-and-strategy-governance.md) are not silently accepted here. | Sweden/EU legal/tax/reporting and provider/broker terms; comparison of APIs/sandbox/instruments/fees/fractions/limits/security; isolated credentials; immutable previews, once-only submission, uncertainty/reconciliation against broker truth. MANUAL_APPROVAL → LIMITED_AUTO → long-duration validation → AUTO needs actual evidence and owner authority. Brain uses the same controller, never direct broker access. **2, 6–10**. |
+| **R18. Decision journal, data protection, recovery and continuing governance.** BB-069/070/083/085; [journal](decision-journal-observability.md), [ADR 0028](../../adr/0028-finance-provider-tagged-backup-restore-and-cleanup.md). | Existing immutable research stores plus [FinanceDataProtection.cs](../../../src/BigBrain.Api/Finance/FinanceDataProtection.cs), [data-protection tests](../../../tests/BigBrain.Api.Tests/FinanceDataProtectionTests.cs); [BB-085, 2026-08-15](../../reports/features/finance/finance-bb-085-provider-tagged-backup-restore-cleanup-20260815.md) records restore/corruption drills. | Full market→signal→risk→decision→execution→outcome graph including NO TRADE/REJECTED; source-tagged retention/deletion/backup, verified restore, clock/restart integrity, current operational metrics/alerts. Drift, champion/challenger, suspend/retire/version replacement and rights review remain ongoing product work; no automatic live self-modification. **3–10**. |
+| **R19. Educational/context sources, not new scientific authority.** [Investopedia owner intent](../../modules/finance.md#future-investopedia-educationalhypothesis-role--planned-only), [remaining source backlog](../../BACKLOG.md#kvarstående-forsknings--och-exekveringsplan). | Planned only; no scraper or Knowledge Layer delivered. | Terminology, explanations and hypothesis ideas enter the existing deterministic evaluation; primary technical sources for precise definitions. Rights/provenance first; no external-source claim substitutes for native evidence. **3, 4, 5, 7**. |
+
+<a id="snowball-owner-requirements"></a>
+
+### Owner-approved Snowball and portfolio mandates — 2026-11-30
+
+Status: **APPROVED REQUIREMENTS / implementation pending.** The owner approved all twelve
+Snowball requirements and rejected none. The following is the functional specification, not an
+implementation claim. The additional offensive portfolio option is equally part of the product.
+
+| ID | Approved functional requirement | Observable completion evidence |
+| --- | --- | --- |
+| SB1 | Initial capital and regular monthly savings | Each portfolio accepts its own starting capital and monthly contribution; the ledger and scenarios reproduce both. |
+| SB2 | Reinvestment of dividends | Dividend cash and its reinvestment are represented without double counting. |
+| SB3 | Reinvestment of realized profits | Realized net profits can be reinvested; unrealized gains are not treated as available cash. |
+| SB4 | Compound-growth calculations and future scenarios | Reproducible scenarios show assumptions, cash contributions, reinvestment, costs and uncertainty; not guaranteed returns. |
+| SB5 | Individual investment horizon and capital target | Each portfolio has independently configurable horizon and target, with progress against that target. |
+| SB6 | Analysis of dividend stocks and ETFs | Supported instruments can be analyzed with applicable dividend, price and source evidence. |
+| SB7 | Analysis of growth stocks | Growth-oriented equity strategies can be evaluated with appropriate evidence. |
+| SB8 | Rebalancing suggestions | Finance can propose portfolio-specific rebalancing and explain expected costs and rationale. |
+| SB9 | Tracking actual capital and returns | Actual capital, contributions and returns are distinguished from forecasts and simulated balances. |
+| SB10 | Simulation before investing real money | Candidate investments and strategies can be evaluated in simulation before real investment. |
+| SB11 | Separate Snowball portfolios for different saving goals | Multiple portfolios preserve independent settings, holdings, accounting and performance. |
+| SB12 | Finance learns and evaluates investment strategies over time | Strategy outcomes and positive/negative evidence are retained and used for subsequent evaluation through existing learning components. |
+| PM1 | Optional offensive short-term mandate targeting large gains over a short time | The owner can select a short-term, high-return objective separately from long-term Snowball saving; Finance can research and simulate strategies appropriate to that objective. |
+| PM2 | Multiple portfolios with different risks and return objectives | Each portfolio has independent horizon, risk parameters, return objective, capital and performance; different mandates can operate concurrently without mixing accounting or results. |
+| PM3 | Finance adapts its work to the chosen portfolio mandate | Research, strategy selection, evaluation and proposals respect that portfolio's configured objective and risk constraints; compare outcomes after costs and report losses and uncertainty. |
+
+Long-term Snowball and offensive short-term investing are complementary options, not mutually
+exclusive global Finance settings. Conservative, speculative and child-savings mandates remain
+supported product concepts. Exact risk values, target returns, currency and horizon are configurable
+or subsequent product details; no numerical defaults are approved by this decision. The high-return
+objective is not a guarantee and does not itself authorize real orders or access to capital or broker
+keys. Shared market/feature evidence and existing analysis/learning components should be reused;
+portfolio accounting, objectives and risk state remain independent. Do not infer additional product
+requirements from the illustrative verification criteria. Map SB1–SB12 and PM1–PM3 to phases 2–8,
+then include them in applicable release and maintenance evidence (9–10). Preserve this approved
+scope through later design, implementation and verification.
+
+### Data-source scope: dated repository evidence, not new provider qualification
+
+| Source / intended role | Existing state and unresolved dependency |
+| --- | --- |
+| EODHD Free, current daily US equities/ETFs | Bounded adapter/memory historically deployed; eight-symbol history is not broad/multi-regime coverage. Cadence was off on 2026-11-11 per [STATUS](../../STATUS.md#finance-release-1--2026-11-11); current operation unknown here. Retained-data policy changed on 2026-11-08 under ADR 0028, not new API access. |
+| Nasdaq WIKI archive | Exact independent 2014–2016 snapshot, five safely mapped equities/3,722 rows; [BB-121/122](../../modules/finance.md#bb-121-wiki-recovery-boundary--2026-08-31). No SPY/QQQ/IWM, no full 2018/decades claim. Raw research does not establish adjusted/total-return correctness or general historical security identity. |
+| Alpaca Basic/IEX and historical SIP | [Six support answers](../../reports/features/finance/finance-alpaca-owner-support-evidence-20260906.md) already exist; do not request them again. Later [daily IEX implementation](market-data-memory-and-provenance.md#bb-132e-daily-prospective-evidence--review-implementation-2026-10-03) and observation runtime are present; [October freeze record](../../operations/finance-freeze-20261016.md#a-aktuellt-läge) reports AAPL observation active then. Current mappings/rights/lifecycle/collection are not reverified. IEX, SIP, daily bars and minute snapshots are distinct; none is broker authority. |
+| Twelve Data | Personal is a dated entitlement-cleared **paid fallback**, inactive under 0 SEK; Basic does not inherit that grant. [Provider selection](market-data-provider-selection.md) and [minute-receipt contract](../../modules/finance.md#bb-132d-market-observation-contract--review-2026-10-02): transport code/fixtures do not prove free retention or activation. |
+| Owner CSV/ZIP/XLSX, GOOGLEFINANCE/manual exports | Implemented bounded quarantine/research-purpose classification, not a Google provider. [GOOG](../../modules/finance.md#googlefinance-goog-owner-intake--2026-09-01) remains identity/rights/basis/actions constrained; current metadata and close-only context cannot masquerade as historical OHLCV. BB-129A keeps datasets separate. |
+| FRED/ALFRED, Riksbank, ECB | Implemented bounded macro/FX packs and dated runtime evidence in R9. ALFRED vintage knowledge and revised-history exploratory data remain distinct; no causal fallback to revised history. |
+| Stooq, SimFin, Yahoo/yfinance, Tiingo, Alpha Vantage, Nasdaq premium/Nordic products, Massive, FMP, Finnhub, mirrors/Zenodo/Kaggle/HF | Retain exact product-specific outcomes in [provider selection](market-data-provider-selection.md), [BB-125](../../reports/features/finance/finance-bb-125-zero-cost-market-data-qualification-20260901.md) and [ETF search](../../reports/features/finance/finance-bb-086-etf-dataset-research-20260815.md). These are researched candidates, not all required integrations or current blanket grants. Access challenges, underlying rights, paid depth, retention and provenance remain constraints; no bypass or automatic stitching. Parallel BB082 reassessment remains PENDING. |
+| SEC EDGAR, Eurostat; Avanza/MCP; Investopedia; broader fundamentals/commodities | [BB-120](../../modules/finance.md#bb-120-historical-evidence-qualification--2026-08-31) distinguishes filings/reference/macro from OHLCV. [Backlog](../../BACKLOG.md#kvarstående-forsknings--och-exekveringsplan) retains Avanza RIGHTS_UNKNOWN/MANUAL_REVIEW and future packs; educational context is R19. No new integration is selected. |
+
+### Approved ten-phase waterfall and measurable completion criteria
+
+Each phase reuses existing work. Completion means its listed evidence exists for the declared
+product/release scope; an explicitly bounded release does not close deferred whole-product rows.
+These criteria map existing requirements, not additional approval rounds. Dependencies follow
+1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10; earlier implemented slices are credited without rewrite.
+The historical M numbers describe domain capabilities, not an alternative phase numbering.
+
+| Phase | Requirement/component mapping and dependency | Observable completion evidence and current gap |
+| --- | --- | --- |
+| **1. Requirements** | R1–R19; BB-042 and original owner direction. | Every retained requirement has source, status, phase and release disposition; Approved Snowball/portfolio functionality (SB1–SB12, PM1–PM3) is retained and the first release's universe/horizon/output are explicit, with unresolved decisions named. **Current consolidation; definitions below open.** No percentage or profitability target substitutes for this. |
+| **2. Architecture** | R1–R19; existing M0/M1, [ARCHITECTURE.md](../../../ARCHITECTURE.md), [Finance architecture](architecture.md), accepted ADRs; depends on 1. | Trace data → features → analysis → learning → portfolio → UI → execution through existing module-owned stores/interfaces. Document historical/SHADOW/PAPER/live and mandate separation; no path from model/UI to keys, policy override or arbitrary code. Research architecture exists; portfolio/Snowball/execution design and disposition of Proposed ADRs 0017–0020 remain. |
+| **3. Data foundation** | R2–R4/R8/R9/R18/R19; M2, BB-045/071/073/082/084/085/090/091/120–127/132D–H; depends on 2. | For each selected source/universe/horizon: purpose rights and coverage manifest; deterministic ingest/reopen/replay; identity/actions/basis/session/gap/duplicate/correction tests; causal clocks and exact lineage; measured storage plus applicable backup/restore/retention proof. Missing inputs are visible and rejected for unsupported uses. **Partial; longer history, identity/quality and parallel BB082/045 verification remain.** |
+| **4. Analysis engine** | R4–R9/R12; M3/M4, research portion of M5/M6; depends on adequate 3 inputs. | Golden tests reproduce each declared strategy/feature/version, net costs/benchmark/metrics and no-lookahead. Train/validation/holdout, trial history, negative controls and insufficiency override survive replay. Explain every result/no-trade and declared fill limitation. **Bounded daily engine delivered; broader strategies/regimes/metrics and execution realism remain.** |
+| **5. Learning engine** | R7/R8/R10/R11/R19; BB-092–095/131/132; depends on 4 and eligible 3 evidence. | A bounded local proposal → admission → native evaluation → persisted positive/negative history → reopen → subsequent permitted proposal can be reproduced; no holdout leakage, budget reset, auto-promotion or cloud fallback. Real prospective results require actual future observations; usefulness and unsupported outcomes are explicit. **Finite proof exists; general useful real-data learning and prospective breadth remain.** No model-weight training is implied. |
+| **6. Portfolio management — including Snowball and simulation** | R5–R8/R12–R15/R17/R18; M5–M7 and future M9–M14 execution capabilities; depends on 3–5. | Cash/positions/equity/exposure reconcile; separate mandates cannot share mutable risk/results; loss and compounding sizing fixtures pass. All SB1–SB12 and PM1–PM3 functional requirements have observable tests; Snowball scenarios and net-cost comparisons reproduce, and offensive portfolio objectives and risk settings remain independent. Persistent PAPER handles restart/delay/partial/rejected fills and attribution, with no live route. Fake/sandbox contracts later prove preview/idempotency/risk/exits/reconciliation before any corresponding real authority. **Mostly planned; backtest cash/records do not complete it.** |
+| **7. UI** | R5–R18; M8, BB-074/088/128/130B; depends on declared 3–6 read models. | Owner can inspect freshness/source, hypothesis/why, outcome/cost/risk/limitations, portfolio/simulation and journal at appropriate depth. Component/e2e/accessibility/responsive/stale/error tests pass; distinct modes and required iPhone/PWA evidence exist for delivered screens. **Research view delivered in bounded form; full product UI and later manual acceptance pending.** |
+| **8. System test** | R1–R19; [testing strategy](testing-and-validation.md), M6/M7/M10–M13 validation; depends on release-complete 1–7. | End-to-end selected-source → immutable result → UI cases pass, including leakage, bad rights/input, clock, outage, duplicates, restart/corruption/restore, resource/cancellation and access denial. Ordinary CI is tied to the candidate. Portfolio/execution releases also prove mode isolation, reconciliation, emergency behavior and representative soak; live security requirements remain. **Many component tests exist; whole-product evidence is not established.** |
+| **9. Deployment** | Released subset of R1–R19; existing [deployment contract](../../operations/deployment/README.md); depends on 8 and applicable existing deployment authority. | Exact accepted source/tree/images/config, successful release/runtime checks, intact data and verified recovery/rollback evidence, followed by required user acceptance for that release. Actual orders/mode promotions remain separate explicit owner decisions; phase 9 is not synonymous with LIVE. **Historical research deployments exist; latest PR130 attempt is not PASS.** |
+| **10. Maintenance** | R7/R8/R10–R12/R16–R18; M12/M15, BB-069/070/083/085/095; depends on 9. | For each released version: visible freshness/health/incidents, current rights/retention, periodic restore and drift/cost/drawdown review, preserved rejected evidence, reversible suspension/version changes and backlog ownership. Completion is a verified operating baseline for the release; ongoing checks continue. **Components exist; current end-to-end unattended health and full product maintenance are unknown/planned.** |
+
+### Next tangible release and unresolved product decisions
+
+**Next release target: a trustworthy daily research overview for the owner's declared instrument
+set, in the existing Finance view.** It should answer “what data do I have, what did Finance
+hypothesize, what happened, and how reliable is that result?” This is a bounded delivery of
+existing BB-045/073/082 and research/UI intent, not a new epic, source selection or claim of
+profitability. Preserve the owner sequence: local researcher → persistent history → prospective
+validation → long-term/active portfolios (including Snowball) → unattended overview/operation.
+Backend correctness and data work support that sequence; they do not replace its user outcome.
+
+Release completion is observable when:
+
+1. The selected instruments, dates/horizons and exact permitted source revisions are declared;
+   coverage, gaps, freshness and unsupported uses are visible. Parallel BB082/045 work is credited
+   only after verified integration; the release cannot claim a longer history that is still missing.
+2. The user can follow one bounded local hypothesis through existing deterministic evaluation to
+   retained history and a readable result/no-useful-result. Test fixtures are visibly separate from
+   real research; missing real-data eligibility is a displayed limitation, not a successful analysis.
+3. Historical net-cost/benchmark evidence and prospective pending/evaluated/invalidated outcomes
+   remain separate. Cutoff/lineage regression tests pass; existing outcome-audit limitations are
+   visible and unaudited legacy records cannot support a new verified-prospective claim.
+4. Existing summary/detail/cache/retry behavior exposes source, strategy/version, costs, risk,
+   sample sufficiency and failures without requiring the owner to read operational logs.
+5. An end-to-end release test reproduces exact result identities after reopen, rejects future-data
+   leakage and unsafe access, and passes the relevant normal CI and UI/manual checks for its scope.
+6. The authorized release is actually verified in its target environment. Resolve the existing
+   deployment evidence gap for any production release; documentation, a commit or a healthy image
+   alone is not a delivered product. No production action is performed by this planning task.
+
+Unresolved decisions are product details, not requests to reapprove the waterfall:
+
+- **Release scope:** confirm the precise universe, source coverage, horizon, benchmark and useful
+  research outputs within existing 0-SEK priorities. Existing eight-symbol daily memory and the
+  narrow historical AAPL/Qwen path are evidence baselines, not a new owner-selected release scope.
+  No data candidate is selected by this overview. Insufficient history may yield an honest result
+  but cannot satisfy a promised long-horizon or prospective capability.
+- **Portfolio implementation details:** Snowball functionality and the optional offensive short-term
+  mandate are now owner-approved (SB1–SB12, PM1–PM3 above). Remaining design details include
+  accounting currency, configurable risk/return values, sizing/exit assumptions and metrics.
+  Intraday strategies require appropriate data/fill realism; daily bars cannot prove it.
+- **Learning scope and evidence labels:** useful finite local iteration versus a broader recurring
+  loop, eligible cohorts and permitted history must match the existing learning contract. Internal
+  research can ship with honest limitations; independent prospective verification is a different
+  claim. General adaptive science and strategy promotion are not supplied by more model calls.
+- **Later execution:** broker/account/instrument choice, actual capital/loss limits and legal/tax/
+  operating details remain future owner decisions under BB-060–068. They do not block developing
+  research, Snowball or simulation without those capabilities.
+
+Validation of this documentation is local link/fragment checking, the repository documentation
+validator and git diff/scope inspection. Application tests, provider qualification, runtime checks,
+the legacy outcome audit and the parallel worktree are **not rerun or certified by this overview**.
+No backlog item is closed, no owner UX approval is recorded, and no application deployment is performed by this planning change.
+
+## Preserved delivery and decision history
+
+All dated sections below retain their original evidence and links. Their “current”, “next”,
+authorization and completion language applies to their named slice/date. Use the overview above,
+current policy and the linked source-specific evidence for present product planning.
+
 ## BB-132D observation substrate — 2026-10-02
 
 Current bounded checkpoint implements provider-independent immutable receipts and deterministic

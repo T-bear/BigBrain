@@ -9,6 +9,13 @@ Ingen ny prioritering, epic eller sprint startas genom konsolideringen. STABILIZ
 
 ## Aktuell beslutad riktning och produktprinciper
 
+**Finance – produktvattenfall 2026-11-29:** ägaren har godkänt tio produktfaser och en samlad
+[kanonisk produktöversikt i befintlig master-roadmap](docs/architecture/finance/master-roadmap.md#finance-product-overview).
+Den inventerar befintliga krav, komponenter, evidens, fasernas slutkriterier och nästa användarleverans;
+det är ingen omskrivning eller ny prioritering. [Ägarbeslutet 2026-11-28](docs/policy/risk-policy.md#finance--privat-kiss-inriktning-2026-11-27)
+styr utveckling/test före äldre administrativa risk-/isolerings-/reviewstopp nedan.
+Ägarens [godkända Snowball- och portföljkrav 2026-11-30](docs/architecture/finance/master-roadmap.md#snowball-owner-requirements) omfattar samtliga tolv Snowball-funktioner samt valbara offensiva kortsiktiga portföljer med individuella risk- och avkastningsmål.
+
 **Finance – ägarinriktning 2026-11-27:** ett privat verktyg för en användares egen aktieanalys, inte enterprise. Prioritera enkla testbara forskningsflöden med datakvalitet, ärlig resultatuppföljning och strikt kapital-/behörighetsskydd. Intern lokal journal kan räcka för praktisk RESEARCH men är inte oberoende tidsattest; [riskpolicy och nivå-2-villkor](docs/policy/risk-policy.md#finance--privat-kiss-inriktning-2026-11-27) avgör vad som faktiskt är tillåtet. Ingen befintlig grind för handel, källrättigheter eller verifierad prospektiv evidens upphävs.
 
 - KISS och befintliga modulgränser gäller. Family View är ett koordinationslager över källägande
