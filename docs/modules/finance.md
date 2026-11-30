@@ -734,6 +734,12 @@ not as investment logic or evidence of profitability.
   deduplicated explicit gap evidence, preserving finding code and revision-member identity.
   Gap findings do not increase accepted/rejected/duplicate observation counts; inherited
   revision gaps are not reported as newly acquired evidence.
+  `AcquisitionJournalEntry.SummarizeQuality()` derives code-ordered finding counts and
+  distinct observation-identity counts per code from that journal only. Repeated findings
+  remain counted; identities may appear under multiple codes and include explicit gaps.
+  It neither totals rejected bars nor certifies completeness when empty. Raw findings,
+  observation counters and immutable revisions remain unchanged; the summary is computed
+  on demand, with no additional persisted field or migration.
 - `HistoricalDatasetManifest` binds exact revision membership to deterministic SHA-256,
   schema/storage versions, scope and coverage, acquisition and entitlement evidence,
   counts, correction lineage and retention/deletion obligations without credentials or

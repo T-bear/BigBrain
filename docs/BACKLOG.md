@@ -16,7 +16,9 @@ acceptans är olika saker. Källhänvisningarnas B-nummer pekar på DOC-2B:s urs
 
 ### BB-164 — Release-runner tappar primärfel och rollbackdiagnostik
 
-**Lokalt korrigerad och syntetiskt verifierad 2026-11-29; ej publicerad/deployad.**
+**MERGAD via PR131, 2026-11-29:** diagnostikkorrigeringen `1da1bfe` ingår i
+main `197f00c4cffb34649e85d30ed39bc9b34ee25a8b` enligt lokal Git-historik och GitHub-kontroll.
+Tidigare syntetisk verifiering är dokumenterad nedan; deployment av diagnostiken är inte verifierad.
 PR130-körningens `ROLLING_BACK → MANUAL_REVIEW_REQUIRED` saknar båda felorsakerna.
 `execute()` ersatte rollbackfelet med en generell kod utan beständig diagnostik.
 Korrigeringen bevarar sanerade felkoder/operationer och framtida privata runtimefingerprints;
@@ -183,12 +185,44 @@ generellt tillstånd eller bevis för dagens drift. Bevara följande DoD utöver
   uppdrag utan separat auktorisering. Genuine future EOD-sessioner före kvalitetsanspråk, ingen source stitching.
 - BB-082, P1: längre nollkostnadshistorik kräver namngiven verifierbar källa eller normalt stödd
   bulk/API-väg med automation/lagring/proveniens klarlagd; budget och åtkomstkontroller består.
+  [Avgränsad kontroll 2026-11-29](architecture/finance/market-data-provider-selection.md#bb-082-bounded-follow-up--2026-11-29)
+  identifierar Alpaca Basics dokumenterade historiska bars-API och återanvänder mottagen
+  supportevidens. Källan är inte kvalificerad: återstående livscykelvillkor och aktuell
+  SIP-tillämplighet behöver klarläggas; faktisk åtkomst/täckning är inte provad.
 
-2026-11-29, lokal BB-045-delta: journalens kvalitetsfynd kompletteras med explicita,
+2026-11-29, BB-045-delta mergad via PR129: journalens kvalitetsfynd kompletteras med explicita,
 deduplicerade gap från samma acquisition; tidigare fanns de endast i revisionen.
 Observationsräknare och ärvda gap hålls åtskilda. Release-build PASS (0 varningar/fel);
 16/16 fokuserade syntetiska tester PASS i separat oprivilegierad `bwrap`-miljö
-utan nätverk, hostdata eller nycklar. Full DoD är fortsatt öppen; ingen deployment.
+utan nätverk, hostdata eller nycklar enligt tidigare verifiering.
+Operatörsrapporterad leverans av denna källdelta finns i den kvarvarande friska API-kandidaten;
+det är inte historisk deployment PASS. Releasejournalen slutade i `MANUAL_REVIEW_REQUIRED`,
+och saknad ursprunglig runtime-/övrig service-evidens förblir NOT VERIFIABLE.
+[Daterad leveransevidens och begränsningar](operations/deployment/README.md#pr130-failure-trace-and-read-only-reconciliation--2026-11-29).
+Ingen ny runtimekontroll i detta uppdrag; full DoD är fortsatt öppen.
+
+2026-11-29, nästa lokala BB-045-delta: `AcquisitionJournalEntry.SummarizeQuality()`
+summerar befintliga fynd per kvalitetskod med antal fynd och distinkta identiteter per kod.
+Ordningen är deterministisk; samma identitet kan ha flera fynd eller förekomma under flera
+koder. Tom summering är inget fullständighets-/kvalitets-PASS. Befintliga observationsräknare,
+råa fynd och revisioner bevaras; ingen ny lagring eller migration.
+Verifierat lokalt 2026-11-29: **18/18 PASS**, 0 SKIP i
+`FinanceHistoricalDataAcquisitionTests` (två nya tester och två utökade befintliga).
+Testerna täcker upprepade fynd kontra distinkta identiteter, kod-/sidordning, gap,
+dubblettbatcher, ärvda gap samt tom/ren/nekad acquisition. Release-build av API-testprojektet
+med `dotnet build tests/BigBrain.Api.Tests/BigBrain.Api.Tests.csproj --configuration Release --no-restore`
+PASS, 0 varningar/fel; restore använde enbart lokal paketcache.
+Testkommandot `dotnet BigBrain.Api.Tests.dll -noLogo -failSkips -class BigBrain.Api.Tests.FinanceHistoricalDataAcquisitionTests`
+kördes i oprivilegierad `bwrap` med endast byggda assembly-filer/systembibliotek, tom miljö,
+inga hostdata/nycklar och seccomp som nekar sockets. Negativ socketkontroll PASS före teststart.
+Första `--unshare-all`-starten blockerades av miljön före testerna; fungerande start använder
+`--share-net` med nekade sockets, inte nätverksåtkomst. Projektets fulla `dotnet format`
+blockerades av miljöns nekade IPC-socket; separat `dotnet format whitespace --folder --verify-no-changes --include`
+för de två ändrade C#-filerna PASS. `git diff --check` och tre berörda rubrikankare PASS.
+Dokumentvalidatorns kontroller PASS (298 Markdown-filer, 59 BB-ID:n) via temporär kopia
+med endast Git-listningsanropet ersatt av separat fångad utdata från exakt samma Git-kommando;
+direkt slutkörning blockerades av `spawnSync git EPERM`. Repositoryts validator är oförändrad.
+CI är inte körd. Ej pushad, mergad eller deployad.
 
 Källor: [BB-045](history/backlog-before-doc-2b-20261024.md#bb-045--m2-historical-market-data-ingestion-and-provenance),
 [BB-073](history/backlog-before-doc-2b-20261024.md#bb-073--live-market-observation-and-prospective-shadow-learning),

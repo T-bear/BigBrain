@@ -1,5 +1,29 @@
 # Finance market-data provider selection
 
+## BB-082 bounded follow-up — 2026-11-29
+
+**Concrete supported candidate: Alpaca Basic historical daily bars; NOT QUALIFIED for acquisition.**
+Public documentation was read without credentials or market-data requests. This follow-up
+reuses the [received support evidence](../../reports/features/finance/finance-alpaca-owner-support-evidence-20260906.md)
+and does not repeat the earlier Stooq challenge probes or reopen the six answered questions.
+
+| Dimension | Verified evidence and remaining limit |
+| --- | --- |
+| Cost / advertised coverage | The [current plan table](https://docs.alpaca.markets/us/docs/about-market-data-api) lists Basic as free, US stocks/ETFs, history since 2016, 200 historical calls/minute and exclusion of the latest 15 minutes. These are advertised limits, not measured per-symbol coverage. |
+| Supported path | [Historical bars](https://docs.alpaca.markets/us/reference/stockbars): `GET https://data.alpaca.markets/v2/stocks/bars`, explicit symbols/start/end, `timeframe=1Day`, `feed=sip`, `adjustment=raw`, pinned `asof`, and `page_token` from `next_page_token`. Page limit is at most 10,000 total bars, not per symbol; a short page does not prove completion. No request was executed. |
+| Feed / access | The [FAQ](https://docs.alpaca.markets/us/docs/market-data-faq) distinguishes historical SIP from paid recent SIP. The [historical overview](https://docs.alpaca.markets/us/docs/historical-stock-data-1) also says only IEX needs no subscription. Exact Basic-account SIP entitlement must therefore be checked against the applicable agreement/plan; documentation is not proof of this account's access. Authentication is required and remains untested. |
+| Rights | The owner's 2026-09-06 support summary answers private daily-bar storage, normalization, backups, revision/checksum history, accumulation and derived results, including historical SIP. Raw correspondence was not independently inspected. Post-termination retention/deletion, separate audit artifacts and corporate-action/reference products remain unresolved; no new rights are inferred. |
+| Coverage / lineage | Exact watchlist coverage, gaps, delisted/symbol mapping, raw/action consistency and retrieved revision provenance remain unmeasured. Advertised history does not establish a complete dataset or prospective knowledge time. |
+
+Next practical dependency: resolve only the outstanding lifecycle/product terms and current
+Basic historical-SIP applicability using the existing support evidence. An independently
+authorized bounded access check can then measure exact symbols/dates and pagination. It must
+preserve feed identity and retrieval time; no implicit EODHD/IEX/SIP stitching. Reuse the existing
+acquisition request/batch, entitlement, normalizer and immutable revision boundaries if qualified;
+the EODHD transport and live-IEX evidence do not establish a historical-SIP adapter.
+No adapter, policy, account, key or acquisition was added. BB-082 remains open; the current
+local development scope instead advances BB-045 journal quality aggregation.
+
 ## Current Alpaca evidence — 2026-09-06
 
 [Owner-supplied written support evidence](../../reports/features/finance/finance-alpaca-owner-support-evidence-20260906.md)
