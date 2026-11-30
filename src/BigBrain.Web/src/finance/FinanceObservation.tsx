@@ -34,6 +34,7 @@ import type {
 } from '../types'
 import { useFinanceObservation } from './useFinanceObservation'
 import { useFinanceBacktestDetails } from './useFinanceBacktestDetails'
+import { FinanceAnalysisResults } from './FinanceAnalysisResults'
 
 const labels: Record<string, string> = {
   noneAuthorized: 'Ingen provider auktoriserad',
@@ -497,6 +498,7 @@ export function FinanceObservation({
       )}
       <div className="finance-overview">
         <FinanceDataCoverage snapshot={snapshot} stale={stale} />
+        <FinanceAnalysisResults observationStale={stale} />
         <section
           className="finance-panel finance-panel--wide finance-overview-card"
           aria-labelledby="market-today-title"

@@ -526,6 +526,8 @@ export interface FinanceAutonomousResearch {
   }>
   hypotheses: Array<{
     hypothesisId: string
+    version?: string
+    knowledgeCutoffUtc?: string
     explanation: string
     featureIds: string[]
     target: string

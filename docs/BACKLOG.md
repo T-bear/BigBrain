@@ -145,6 +145,20 @@ Källor: [B045–058](history/backlog-before-doc-2b-20261024.md#finance-source-e
   fallback eller uppgift om senaste avslutade session utan evidens. API-semantiken är oförändrad.
   [Fasevidens, kriteriegap och nästa beroende](architecture/finance/master-roadmap.md#daily-overview-bounded-release-20261130).
 
+### BB-166 — Selected-result evidence contract gaps
+
+- **Status:** ÖPPEN, P2; källkodsinventering 2026-11-30, ingen produktionsläsning.
+- **Befintlig begränsning:** resultatkontrakten anger inte fixture/verklig dataklass per resultat.
+  Backtest-sammanfattningen saknar benchmarknamn och stickprovsbedömning; källrevisioner är inte
+  en full provider-/produktmanifest. SHADOW-prediktioner anger tillstånd men saknar per-post
+  auditstatus och nettoresultat/kostnad/benchmark. Aggregerade utfall kan inte fylla dessa luckor.
+- **Kvarstående integration:** local-model/finite/historical learning-ledger har ingen befintlig
+  typad Web-koppling till vald autonom hypotes. Återanvänd verkliga identiteter när sådan läsning
+  senare avgränsas; inga joinar via strategi/familj, nya modellkörningar eller nya verifieringsanspråk.
+- **Lokal lindring:** nya Analysresultat följer befintliga hypotes-/experiment-/utvärderings-/run-ID:n,
+  visar negativa/otillräckliga resultat och markerar okänd dataklass och ej auditverifierad prospektiv
+  evidens. [Implementation, testresultat och releasegap](architecture/finance/master-roadmap.md#analysis-results-bounded-release-20261130).
+
 ### BB-045 / BB-073 — öppna fullständiga data- och forward-evidenskrav
 
 2026-11-20, Linux-operatörsisolering efter accepterad PR #113:

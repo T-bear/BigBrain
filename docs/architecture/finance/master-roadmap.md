@@ -221,7 +221,10 @@ No backlog item is closed, no owner UX approval is recorded, and no application 
 
 ### Daily research overview — bounded continuation, 2026-11-30
 
-**Local implementation for review; no push, merge, deployment or owner UX acceptance.** Baseline
+**Integrated by [PR134](https://github.com/T-bear/BigBrain/pull/134) at `edcfc23a2f4b9f3316a85b201a2ae6ea4e85ff73`.**
+GitHub PR metadata confirms merge on 2026-11-30. The local-only wording in the original
+verification record below describes the pre-publication checkpoint; it is not current integration
+status. Deployment and owner UX acceptance are not established by that merge. Original baseline
 `7c063f727f4f73cfc4585fa7c2b8d2024b3b4b4c`, tree
 `eb42f06ecb05dcdb8927301ec38523545b92e4f6`, clean starting branch
 `checkpoint/finance-research-overview-20261130`. The owner authorized phases 1–2 for this
@@ -283,13 +286,73 @@ text status; visual/iPhone/PWA acceptance has not been performed.
 - Tests/build of Web ran in an unprivileged `bwrap` sandbox; backend tests received only compiled assemblies/runtime metadata. Empty environment, dropped capabilities, isolated temporary files, no host home/production data/keys or admin interfaces; seccomp denied socket/connect and a negative socket probe passed. Network-namespace setup was unavailable, so the runner used `--share-net` with socket denial. An initial verification-runner attempt failed before tests because its seccomp file descriptor was not rewound; corrected runner completed the results above. No unsafe fallback, external request, order, capital access or model invocation.
 - PASS: changed TSX files pass Prettier; repository documentation checks pass (298 Markdown files, 60 unique BB IDs). Initial direct validator PASS; final direct invocation was blocked by `spawnSync git EPERM`, so the same checks were run from a temporary copy replacing only Git-list acquisition with separately captured output of the identical command; all added relative links/fragments and `git diff --check` pass. All 15 SB1–SB12/PM1–PM3 rows are byte-identical to baseline. A broader fragment check found the pre-existing `finance-freeze-20261016.md#a-aktuellt-läge` link unresolved; it is unchanged and not reported as passing. CI/remote freshness, visual/mobile acceptance and deployment are **NOT RUN / unverified**, not PASS. No H2/H5 or issue57 work.
 
-**Next dependency:** for criterion 1, bind the existing stored daily evidence to per-instrument
-source revisions, explicit known/unknown gap coverage and a truthful freshness assessment
-(BB-165 / BB-045), then use those identities in the bounded hypothesis → retained result journey
-(criteria 2–4). Reuse existing Finance readers and data; choose a minimal typed read-only
-projection only where current contracts cannot express that evidence. This is a dependency,
-not a new automatic work loop or permission to read real data. Full BB-045/082 and the
-whole-product waterfall remain open. Review this local diff before any push or merge.
+**Remaining data dependency:** criterion 1 still needs per-instrument source revisions, explicit
+known/unknown gap coverage and truthful freshness (BB-165 / BB-045). The continuation below
+uses native result identities for criteria 2–4 without claiming that daily coverage resolves them.
+Full BB-045/082 and the whole-product waterfall remain open; no automatic work loop or real-data
+access follows.
+
+<a id="analysis-results-bounded-release-20261130"></a>
+
+### Visible analysis and retained strategy evaluation — 2026-11-30
+
+**Implemented locally / synthetic UI verification PASS; not pushed, merged or deployed.**
+Clean starting HEAD and local origin/main: `edcfc23a2f4b9f3316a85b201a2ae6ea4e85ff73`, tree
+`112b1c56999a92546fd84f6fca068bb70620d745`; branch
+`checkpoint/finance-research-results-20261130`. GitHub read-only inspection confirmed PR134's
+merge SHA and main at that commit. No new remote candidate exists. PR134's coverage panel is
+reused unchanged. All SB1–SB12 and PM1–PM3 rows remain verbatim; no whole-product phase closes.
+
+**Inventory and chosen reuse (source inspection, not a production read):**
+
+| Native contract | Bounded UI use and boundary |
+| --- | --- |
+| `GET /backtests` and `/backtests/{runId}` | Existing typed catalog and detail contain run/checksum, strategy/version, dates, cost model, net/benchmark/excess return, drawdown, trades, limitations and source revisions. The new view selects an exact run and checks detail ID + checksum before displaying its catalog metrics. No strategy-name association with hypothesis or robustness results. This catalog does not assess sample sufficiency or name the benchmark. |
+| `GET /research/autonomous` and `/research/autonomous/experiments?hypothesis=…&offset=…&limit=25` | Existing hypothesis ID selects its own retained attempts, including rejected/inconclusive records; bounded paging exposes older history. TypeScript adds the already-present hypothesis version and typed experiment projection. Hypothesis IDs in the returned page must match the selection. Family/strategy similarity never supplies membership. |
+| `GET /robustness` and `/robustness/{evaluationId}` | An experiment's explicit `robustnessEvaluationId` selects the catalog identity, then lazy native detail. ID/checksum, market/feature revisions and strategy/version must agree. Display historical test-part net result, named benchmark, drawdown, actual train/test session counts, native minimum thresholds, verdict/reasons and limitations. Selection-governance/holdout and cost sensitivity remain in disclosure; the primary test split is not relabeled final holdout. |
+| `GET /research/autonomous/runs/{runId}` | Only stored `runId`/`runIds` links are offered. On selection, detail must match the run ID and contain the exact experiment. Show retained failed/interrupted/recovered status and reason. Missing legacy run/attempt metadata stays missing. This is existing deterministic research history, not a new local-model learning loop or evidence that weights/strategy authority changed. |
+| `GET /shadow/scorecard` | Existing typed predictions provide exact source/strategy/version/cutoff and pending/evaluated/invalidated/insufficient/missed-window states. Show the bounded 50-row window separately from historical evidence. The prediction-detail endpoint adds no outcome or audit fields, so another request would not improve this journey. No per-result net-cost return or audit eligibility is inferred from aggregate overview figures. |
+| Retained local-model learning ledger and historical/finite sessions | Inspected existing ownership and route inventory; no unified typed Web read route links these stores to the selected autonomous hypothesis. No storage read, new endpoint, model invocation or artificial join is added. General learned-history integration remains open under R10 and BB-166. |
+
+**What the owner sees:** immediately below “Källa och datatäckning”, **Analysresultat** offers
+“Historiska strategier”, “Hypoteser och bevarad utvärdering” and “Prospektiv uppföljning”.
+Choose a strategy run, or choose a hypothesis and retained experiment, to read that native result.
+Losses, zero/missing benchmarks, insufficient samples, failures and absent results remain visible.
+Technical IDs/checksums/source revisions and run recovery detail are behind disclosures. Existing
+BBSelect/BBButton, Finance grids, semantic text status, mobile wrapping and 44px disclosure targets
+are reused. This is local implementation, not recorded owner iPhone/PWA acceptance.
+
+**Evidence and access boundaries:** results remain historical simulations even when based on
+market data. These result contracts lack an explicit per-record fixture/real classification; the
+view says it is unknown and never borrows the observation panel's classification or parses IDs
+as evidence. The prospective contract lacks per-record audit status and net-cost/benchmark
+outcomes; evaluated is not verified prospective, and legacy records remain unaudited here.
+NOT_VERIFIED/RealProspectiveAdmission=false and the existing legacy audit gap are unchanged.
+The new component makes only existing versioned GETs through the existing access-header/no-store
+transport. Reads begin on selection; superseded requests abort, mismatched identities fail closed,
+and retry retains a previous same-selection response with an explicit stale warning. No new
+persistent cache, service, dependency, storage, migration, API implementation or authority.
+Observation cache/retry is unchanged; a stale observation does not silently classify result freshness.
+No production data, keys, accounts, orders, capital, admin interface, model, H2/H5 or issue57 access.
+
+**Verification (2026-11-30, local final source):**
+
+- PASS: `vitest run src/finance/FinanceAnalysisResults.test.tsx src/finance/FinanceObservation.test.tsx src/finance/financeSnapshotCache.test.ts --maxWorkers=1`, **73/73** across three files. **22 new cases** cover lazy selection, negative/zero net/benchmark values, empty/failed/retry/stale reads, cancellation/late completions, wrong run/checksum/hypothesis/evaluation/source/strategy identities, retained failed runs and missing legacy metadata, bounded paging, all five prospective states, unknown data class and read-only encoded API paths. Existing coverage/cache tests remain green; the main-screen integration asserts the new entry is visible before technical details.
+- PASS: Web `npm run build` (TypeScript + Vite); Prettier check of all eight changed/new TS/TSX files. Four CSS layout rules reuse existing tokens and responsive Finance grids. No browser/iPhone/PWA visual check was run.
+- PASS: API test-project Release build, **0 warnings / 0 errors**, existing offline NuGet cache only. Existing `FinanceAutonomousResearchTests`, `FinanceBacktestPersistenceTests`, `FinanceRobustnessEvaluationTests` and `FinanceShadowOutcomeCausalityTests`: **77/77, zero skipped**, via `dotnet tests/BigBrain.Api.Tests/bin/Release/net10.0/BigBrain.Api.Tests.dll -noLogo -failSkips` with those four `-class BigBrain.Api.Tests.…` filters. These exercise synthetic retained attempts/reopen/recovery, immutable backtest persistence, deterministic insufficiency/cost controls and causal outcome rejection; no backend source changed.
+- Tests/build ran in unprivileged bubblewrap with empty environment, dropped capabilities, isolated temporary files, staged repository source and offline dependency caches only. No host home, production data/keys or admin sockets; socket/connect denied by seccomp, with a successful negative socket probe. Network namespace isolation was unavailable; `--share-net` did not permit sockets. Initial backend restore attempts were interrupted/timed out before tests; final sandbox with synthetic user/group/NSS metadata and serial build settings completed the build and tests above. Isolation was not relaxed. npm restoration was offline with install scripts disabled; no dependency/lockfile change.
+- PASS: documentation validation (**298 Markdown files, 61 unique BB IDs**), unchanged 15 approved SB/PM rows and unchanged coverage-component text, and `git diff --check`. The direct documentation validator hit `spawnSync git EPERM`; the identical checks passed in a temporary validator copy substituting only separately captured output of the same `git ls-files --cached --others --exclude-standard` command. No repository validator modification. CI, browser/release end-to-end, manual mobile/PWA acceptance and deployment are **NOT RUN**.
+
+**Release gaps:** criterion 2 now has a bounded native hypothesis → experiment → evaluation →
+retained-run journey; it does not establish useful real-data/local-model learning. Criterion 4's
+selected-result readability and failure handling are implemented locally. Criteria 1/3 retain
+BB-165 coverage gaps and [BB-166](../../BACKLOG.md#bb-166--selected-result-evidence-contract-gaps)
+per-result data-class/provider-product/audit/net-outcome gaps. Criterion 5 still lacks a complete
+source → result → reopen → browser release test, current CI and manual mobile/PWA evidence;
+synthetic component tests are not those claims. Criterion 6 is NOT RUN: PR130 deployment evidence
+remains MANUAL_REVIEW_REQUIRED, PR134 integration does not prove deployment, and this slice has
+no push/merge/deployment authority. No new approval round is introduced. Portfolio/Snowball,
+source qualification, longer history and independently verified prospective breadth remain open.
 
 ## BB-082 / BB-045 owner-prioritized follow-up — 2026-11-29
 

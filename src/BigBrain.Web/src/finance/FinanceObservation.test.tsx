@@ -498,6 +498,8 @@ describe('Finance read-only observation UI', () => {
     render(<FinanceObservation initialSnapshot={empty} />)
     const coverage = screen.getByRole('region', { name: 'Källa och datatäckning' })
     expect(coverage).toBeVisible()
+    expect(screen.getByRole('region', { name: 'Analysresultat' })).toBeVisible()
+    expect(screen.getByLabelText('Typ av resultat')).toBeVisible()
     expect(within(coverage).getByText(/0 av 1 konfigurerade instrument/)).toBeVisible()
     expect(within(coverage).getByText('Startdatum saknas – Slutdatum saknas')).toBeVisible()
     expect(within(coverage).getByText('0 · fullständighet ej verifierad')).toBeVisible()
