@@ -21,10 +21,10 @@ it is not delivered by a backend data correction or a successful model invocatio
 
 ### Authority, baseline and status vocabulary
 
-- Baseline inspected: main/HEAD **197f00c4cffb34649e85d30ed39bc9b34ee25a8b**, tree
+- Original 2026-11-29 documentation baseline: main/HEAD **197f00c4cffb34649e85d30ed39bc9b34ee25a8b**, tree
   **f163750a8c7b2671d91a1d1b9dfbca35cc8a3f5e**, initially clean worktree. GitHub main was
   independently read through the GitHub connector on 2026-11-29; local SSH verification failed
-  before connecting. This overview changes documentation only; no production/data/key/model access.
+  before connecting. That consolidation changed documentation only; no production/data/key/model access.
 - [AGENTS.md](../../../AGENTS.md) and the [2026-11-28 Finance policy](../../policy/risk-policy.md#finance--privat-kiss-inriktning-2026-11-27)
   permit development/testing of the whole module without numerical risk classification, isolation
   acceptance, special DoD approval or mandatory independent review. Tests must lack real orders,
@@ -47,10 +47,15 @@ it is not delivered by a backend data correction or a successful model invocatio
   evidence for the particular slice; **unknown/pending** means evidence is absent or not reverified.
   Source/test links below identify existing implementation and regression coverage, not fresh test
   runs. Historical PASS is attributed explicitly. Current production was not inspected here.
-- The separate parallel **BB082/045 worktree is PENDING until its exact diff, tests and accepted
-  integration are verified**; it was neither inspected nor edited. Existing main contains the
-  bounded PR129 gap-journal correction, but does not prove completion of parallel work or full
-  BB-045/082. The [2026-11-29 deployment record](../../operations/deployment/README.md#pr130-failure-trace-and-read-only-reconciliation--2026-11-29)
+- **Reconciled 2026-11-30:** the former parallel BB082/045 delta is merged by PR133 at
+  **7c063f727f4f73cfc4585fa7c2b8d2024b3b4b4c** (candidate **2b04f23**), after PR132's product
+  consolidation. Local Git confirms the six-file integration diff: per-code acquisition-quality
+  summaries, synthetic tests and the bounded Alpaca source assessment. The earlier PENDING wording
+  described the pre-merge inspection, not today's integration state. The [dated test record](../../BACKLOG.md#bb-045--bb-073--öppna-fullständiga-data--och-forward-evidenskrav)
+  reports 18/18 synthetic tests PASS; its “not pushed/merged” statement is retained as pre-publication
+  history. This does **not** close full BB-045/082, qualify a provider or prove deployment/CI.
+  This continuation starts from clean HEAD/local origin/main at that merge; fresh remote verification
+  failed before connecting (SSH configuration permissions). No remote freshness is asserted. The [2026-11-29 deployment record](../../operations/deployment/README.md#pr130-failure-trace-and-read-only-reconciliation--2026-11-29)
   records MANUAL_REVIEW_REQUIRED and missing historical evidence: a reported healthy candidate
   is not deployment PASS. This overview does not close that operational gap.
 
@@ -134,7 +139,7 @@ scope through later design, implementation and verification.
 | Twelve Data | Personal is a dated entitlement-cleared **paid fallback**, inactive under 0 SEK; Basic does not inherit that grant. [Provider selection](market-data-provider-selection.md) and [minute-receipt contract](../../modules/finance.md#bb-132d-market-observation-contract--review-2026-10-02): transport code/fixtures do not prove free retention or activation. |
 | Owner CSV/ZIP/XLSX, GOOGLEFINANCE/manual exports | Implemented bounded quarantine/research-purpose classification, not a Google provider. [GOOG](../../modules/finance.md#googlefinance-goog-owner-intake--2026-09-01) remains identity/rights/basis/actions constrained; current metadata and close-only context cannot masquerade as historical OHLCV. BB-129A keeps datasets separate. |
 | FRED/ALFRED, Riksbank, ECB | Implemented bounded macro/FX packs and dated runtime evidence in R9. ALFRED vintage knowledge and revised-history exploratory data remain distinct; no causal fallback to revised history. |
-| Stooq, SimFin, Yahoo/yfinance, Tiingo, Alpha Vantage, Nasdaq premium/Nordic products, Massive, FMP, Finnhub, mirrors/Zenodo/Kaggle/HF | Retain exact product-specific outcomes in [provider selection](market-data-provider-selection.md), [BB-125](../../reports/features/finance/finance-bb-125-zero-cost-market-data-qualification-20260901.md) and [ETF search](../../reports/features/finance/finance-bb-086-etf-dataset-research-20260815.md). These are researched candidates, not all required integrations or current blanket grants. Access challenges, underlying rights, paid depth, retention and provenance remain constraints; no bypass or automatic stitching. Parallel BB082 reassessment remains PENDING. |
+| Stooq, SimFin, Yahoo/yfinance, Tiingo, Alpha Vantage, Nasdaq premium/Nordic products, Massive, FMP, Finnhub, mirrors/Zenodo/Kaggle/HF | Retain exact product-specific outcomes in [provider selection](market-data-provider-selection.md), [BB-125](../../reports/features/finance/finance-bb-125-zero-cost-market-data-qualification-20260901.md) and [ETF search](../../reports/features/finance/finance-bb-086-etf-dataset-research-20260815.md). These are researched candidates, not all required integrations or current blanket grants. Access challenges, underlying rights, paid depth, retention and provenance remain constraints; no bypass or automatic stitching. PR133 merged the bounded BB082 assessment; acquisition qualification remains open. |
 | SEC EDGAR, Eurostat; Avanza/MCP; Investopedia; broader fundamentals/commodities | [BB-120](../../modules/finance.md#bb-120-historical-evidence-qualification--2026-08-31) distinguishes filings/reference/macro from OHLCV. [Backlog](../../BACKLOG.md#kvarstående-forsknings--och-exekveringsplan) retains Avanza RIGHTS_UNKNOWN/MANUAL_REVIEW and future packs; educational context is R19. No new integration is selected. |
 
 ### Approved ten-phase waterfall and measurable completion criteria
@@ -149,7 +154,7 @@ The historical M numbers describe domain capabilities, not an alternative phase 
 | --- | --- | --- |
 | **1. Requirements** | R1–R19; BB-042 and original owner direction. | Every retained requirement has source, status, phase and release disposition; Approved Snowball/portfolio functionality (SB1–SB12, PM1–PM3) is retained and the first release's universe/horizon/output are explicit, with unresolved decisions named. **Current consolidation; definitions below open.** No percentage or profitability target substitutes for this. |
 | **2. Architecture** | R1–R19; existing M0/M1, [ARCHITECTURE.md](../../../ARCHITECTURE.md), [Finance architecture](architecture.md), accepted ADRs; depends on 1. | Trace data → features → analysis → learning → portfolio → UI → execution through existing module-owned stores/interfaces. Document historical/SHADOW/PAPER/live and mandate separation; no path from model/UI to keys, policy override or arbitrary code. Research architecture exists; portfolio/Snowball/execution design and disposition of Proposed ADRs 0017–0020 remain. |
-| **3. Data foundation** | R2–R4/R8/R9/R18/R19; M2, BB-045/071/073/082/084/085/090/091/120–127/132D–H; depends on 2. | For each selected source/universe/horizon: purpose rights and coverage manifest; deterministic ingest/reopen/replay; identity/actions/basis/session/gap/duplicate/correction tests; causal clocks and exact lineage; measured storage plus applicable backup/restore/retention proof. Missing inputs are visible and rejected for unsupported uses. **Partial; longer history, identity/quality and parallel BB082/045 verification remain.** |
+| **3. Data foundation** | R2–R4/R8/R9/R18/R19; M2, BB-045/071/073/082/084/085/090/091/120–127/132D–H; depends on 2. | For each selected source/universe/horizon: purpose rights and coverage manifest; deterministic ingest/reopen/replay; identity/actions/basis/session/gap/duplicate/correction tests; causal clocks and exact lineage; measured storage plus applicable backup/restore/retention proof. Missing inputs are visible and rejected for unsupported uses. **Partial; PR133 is integrated, while longer history, identity/quality and acquisition qualification remain.** |
 | **4. Analysis engine** | R4–R9/R12; M3/M4, research portion of M5/M6; depends on adequate 3 inputs. | Golden tests reproduce each declared strategy/feature/version, net costs/benchmark/metrics and no-lookahead. Train/validation/holdout, trial history, negative controls and insufficiency override survive replay. Explain every result/no-trade and declared fill limitation. **Bounded daily engine delivered; broader strategies/regimes/metrics and execution realism remain.** |
 | **5. Learning engine** | R7/R8/R10/R11/R19; BB-092–095/131/132; depends on 4 and eligible 3 evidence. | A bounded local proposal → admission → native evaluation → persisted positive/negative history → reopen → subsequent permitted proposal can be reproduced; no holdout leakage, budget reset, auto-promotion or cloud fallback. Real prospective results require actual future observations; usefulness and unsupported outcomes are explicit. **Finite proof exists; general useful real-data learning and prospective breadth remain.** No model-weight training is implied. |
 | **6. Portfolio management — including Snowball and simulation** | R5–R8/R12–R15/R17/R18; M5–M7 and future M9–M14 execution capabilities; depends on 3–5. | Cash/positions/equity/exposure reconcile; separate mandates cannot share mutable risk/results; loss and compounding sizing fixtures pass. All SB1–SB12 and PM1–PM3 functional requirements have observable tests; Snowball scenarios and net-cost comparisons reproduce, and offensive portfolio objectives and risk settings remain independent. Persistent PAPER handles restart/delay/partial/rejected fills and attribution, with no live route. Fake/sandbox contracts later prove preview/idempotency/risk/exits/reconciliation before any corresponding real authority. **Mostly planned; backtest cash/records do not complete it.** |
@@ -171,8 +176,8 @@ Backend correctness and data work support that sequence; they do not replace its
 Release completion is observable when:
 
 1. The selected instruments, dates/horizons and exact permitted source revisions are declared;
-   coverage, gaps, freshness and unsupported uses are visible. Parallel BB082/045 work is credited
-   only after verified integration; the release cannot claim a longer history that is still missing.
+   coverage, gaps, freshness and unsupported uses are visible. PR133 receives only its verified
+   bounded integration credit; the release cannot claim a longer history that is still missing.
 2. The user can follow one bounded local hypothesis through existing deterministic evaluation to
    retained history and a readable result/no-useful-result. Test fixtures are visibly separate from
    real research; missing real-data eligibility is a displayed limitation, not a successful analysis.
@@ -208,8 +213,83 @@ Unresolved decisions are product details, not requests to reapprove the waterfal
 
 Validation of this documentation is local link/fragment checking, the repository documentation
 validator and git diff/scope inspection. Application tests, provider qualification, runtime checks,
-the legacy outcome audit and the parallel worktree are **not rerun or certified by this overview**.
+the legacy outcome audit and the then-parallel worktree were **not rerun or certified by the original
+2026-11-29 consolidation**. The continuation below separately records its local verification.
 No backlog item is closed, no owner UX approval is recorded, and no application deployment is performed by this planning change.
+
+<a id="daily-overview-bounded-release-20261130"></a>
+
+### Daily research overview — bounded continuation, 2026-11-30
+
+**Local implementation for review; no push, merge, deployment or owner UX acceptance.** Baseline
+`7c063f727f4f73cfc4585fa7c2b8d2024b3b4b4c`, tree
+`eb42f06ecb05dcdb8927301ec38523545b92e4f6`, clean starting branch
+`checkpoint/finance-research-overview-20261130`. The owner authorized phases 1–2 for this
+bounded release and the first concrete UI gap. Whole-product phases and SB1–SB12/PM1–PM3 remain
+unchanged. Phase 1's bounded scope and phase 2's reuse design are recorded below; this does not
+complete phases 3–10 or the full research-overview release criteria.
+
+**Phase 1 — reversible engineering defaults, not newly approved product choices.** Use the
+existing `EodhdCatalog.Watchlist` and safe-default watchlist: **SPY, QQQ, IWM, AAPL, MSFT, JPM,
+XOM, JNJ**, with their existing canonical IDs/MICs. The UI renders the returned watchlist rather
+than adding or hardcoding symbols. Display daily stored observations from the existing EODHD
+read path; no universe expansion, provider qualification or actual data read occurred. Coverage
+is whatever dates the response reports, including absent dates; no minimum history is invented.
+The existing chart is capped at 260 returned points, not a promised one-year complete dataset.
+This slice's output is source/product, aggregate stored-date range, last acquisition time,
+reported gaps and each configured instrument's presence, observation time, data class and
+reported freshness/session/quality. It creates no new hypothesis, forecast horizon, benchmark,
+return target or metric. Existing result-specific strategy/horizon/cost/benchmark values retain
+their own identities. Missing coverage or evaluation may legitimately yield no useful result.
+R1–R4/R16/R18 inform this slice; other R rows remain in the matrix above. Snowball, PM mandates,
+PAPER and execution are deferred from this slice without changing any approved requirement.
+
+**Phase 2 — existing path inventory and design.** All paths below are source inspection,
+not runtime evidence. API paths are relative to `/api/v1/modules/finance`.
+
+| Existing surface | Contract and reuse / exact limitation |
+| --- | --- |
+| Daily universe and stored observations | [EodhdCatalog and EodhdMarketMemory.Snapshot](../../../src/BigBrain.Api/Finance/EodhdFinanceMarketData.cs), [typed observation contract](../../../src/BigBrain.Modules/Finance/MarketObservationReadModel.cs), `GET /observation`. Returns all eight configured instruments, including null prices. Stored-date min/max covers the whole memory, not every instrument; histories are capped at 260 and may combine latest observations from multiple revisions. `activeRevisionId` is not a complete manifest. The EOD reader currently emits Delayed for every nonempty instrument, zero gap/correction counts and no chart gap markers; these cannot certify market freshness or completeness. |
+| Provider-neutral quality foundation | [AcquisitionJournalEntry.SummarizeQuality](../../../src/BigBrain.Modules/Finance/HistoricalDataAcquisition.cs), merged PR133: per-code finding/distinct-identity counts for that acquisition only. No existing typed link from that journal summary to the daily EOD snapshot was found. Empty summaries and unchanged zero counters do not prove absence of gaps. |
+| Features and historical results | [FinanceEndpoints](../../../src/BigBrain.Api/Finance/FinanceEndpoints.cs): `GET /features`, `/backtests`, `/backtests/{runId}`, `/robustness` and detail. Feature and backtest stores retain revision/version/cost/benchmark evidence; the UI reads these lazily under “Detaljer & forskning”. No combined hypothesis-to-result journey is added here. |
+| Other dataset evidence | `GET /datasets`, `/research/datasets`, `/research/campaigns` and campaign detail expose separate intake/eligibility/campaign evidence. [FinanceResearchDatasets](../../../src/BigBrain.Api/Finance/FinanceResearchDatasets.cs) owns its read model. WIKI's five-equity 2014–2016 snapshot, owner datasets and macro/FX context remain distinct; they do not fill the eight-symbol daily universe by stitching. |
+| Research and outcomes | `GET /overview`, `/shadow/predictions`, `/shadow/scorecard`, `/research/autonomous` and run/experiment detail expose existing signals, pending/evaluated/invalidated outcomes and retained experiment results. [FinanceOverview](../../../src/BigBrain.Api/Finance/FinanceOverview.cs) aggregates outcomes, not independent audit eligibility. Existing finite/historical local-model histories are not a new unified overview contract; no model is invoked. Legacy outcome-audit limitations above remain. |
+| UI / cache / failure recovery | [FinanceObservation](../../../src/BigBrain.Web/src/finance/FinanceObservation.tsx), [observation hook](../../../src/BigBrain.Web/src/finance/useFinanceObservation.ts), [bounded cache](../../../src/BigBrain.Web/src/finance/financeSnapshotCache.ts) and [TypeScript contracts](../../../src/BigBrain.Web/src/types.ts). Initial observation, cached stale status and retry already exist. Secondary summaries are separate reads; detailed datasets/features/backtests remain lazy. The new panel consumes the same snapshot and stale flag, adding no request, cache format, authority or storage. |
+
+Boundary: Finance-owned stored evidence → existing typed reader → versioned GET → Web/cache.
+Historical replay and prospective SHADOW remain separate RESEARCH evidence; neither represents
+PAPER cash/positions or LIVE capital. Portfolio-specific risk, accounting and performance remain
+future independent mandate state; compatible data may be shared. No model/UI route to keys,
+orders or policy mutation is introduced. No service, dependency, migration or new API is needed
+for this first visible gap. The shared semantic panel/list styles retain mobile wrapping and
+text status; visual/iPhone/PWA acceptance has not been performed.
+
+**Gap map against the six release criteria above:**
+
+| Criterion | Before / delivered locally / still required |
+| --- | --- |
+| 1 — universe, source, coverage, gaps, freshness | The engineering universe and daily horizon are now explicit. Source/range/missing instruments were hidden in technical details; now visible on the main screen with honest gap/freshness limitations. Exact per-instrument revision manifests, expected-session coverage and time-aware freshness remain open ([BB-165](../../BACKLOG.md#bb-165--daily-research-overview-evidence-specificity)). PR133 receives bounded integration credit only; no longer-history claim. |
+| 2 — one hypothesis through evaluation and history | Existing run/experiment detail and retained learning evidence are reusable. This patch does not connect a selected hypothesis to immutable evaluation/history in one readable journey; no new useful-real-research claim. Synthetic data is explicitly labeled, and missing observations stay visible. |
+| 3 — separate historical/prospective outcomes | Existing separate surfaces remain. Full eligible-cohort/audit-status linkage and readable pending/evaluated/invalidated result lineage still require work. Existing aggregate maturity/accuracy is not newly certified; legacy audit is not read and NOT_VERIFIED/RealProspectiveAdmission=false are unchanged. |
+| 4 — readable summaries/details/failures | New source/coverage panel reuses observation cache/retry; available instruments cannot hide missing ones. Result-specific source/strategy/version/cost/risk/sample-sufficiency and failure explanations still need the selected hypothesis journey. No secondary-summary refresh redesign is included. |
+| 5 — release tests and acceptance | Focused synthetic UI/cache and acquisition/EOD persistence tests pass below. These are component/regression evidence, not the full selected-source → result → reopen → UI test. Normal CI, integrated release test and manual mobile/PWA acceptance remain pending. |
+| 6 — target-environment release | NOT RUN. Existing PR130 MANUAL_REVIEW_REQUIRED / missing deployment evidence remains. No deployment PASS, runtime inspection or acceptance is claimed. |
+
+**Verification, 2026-11-30 (local working-tree delta):**
+
+- PASS: frontend `vitest run src/finance/FinanceObservation.test.tsx src/finance/financeSnapshotCache.test.ts --maxWorkers=1`, **51/51**, two files. Five new cases cover empty/partial/empty-universe states and preserve explicit stale warnings without certifying CURRENT EOD; existing cached-failure/retry cases assert the panel remains visible and returns to loaded state.
+- PASS: `npm run build` (TypeScript + Vite). Dependencies restored offline from the existing npm cache with install scripts disabled; no new package or lockfile change.
+- PASS: API test-project Release build, **0 warnings / 0 errors**, offline NuGet cache only. Existing `FinanceHistoricalDataAcquisitionTests` + `FinanceEodhdIntegrationTests`, **30/30, 0 skipped**, run with `dotnet BigBrain.Api.Tests.dll -noLogo -failSkips -class BigBrain.Api.Tests.FinanceHistoricalDataAcquisitionTests -class BigBrain.Api.Tests.FinanceEodhdIntegrationTests`. This covers PR133's per-code summary and synthetic EOD reopen/replay/source semantics; backend source is unchanged.
+- Tests/build of Web ran in an unprivileged `bwrap` sandbox; backend tests received only compiled assemblies/runtime metadata. Empty environment, dropped capabilities, isolated temporary files, no host home/production data/keys or admin interfaces; seccomp denied socket/connect and a negative socket probe passed. Network-namespace setup was unavailable, so the runner used `--share-net` with socket denial. An initial verification-runner attempt failed before tests because its seccomp file descriptor was not rewound; corrected runner completed the results above. No unsafe fallback, external request, order, capital access or model invocation.
+- PASS: changed TSX files pass Prettier; repository documentation checks pass (298 Markdown files, 60 unique BB IDs). Initial direct validator PASS; final direct invocation was blocked by `spawnSync git EPERM`, so the same checks were run from a temporary copy replacing only Git-list acquisition with separately captured output of the identical command; all added relative links/fragments and `git diff --check` pass. All 15 SB1–SB12/PM1–PM3 rows are byte-identical to baseline. A broader fragment check found the pre-existing `finance-freeze-20261016.md#a-aktuellt-läge` link unresolved; it is unchanged and not reported as passing. CI/remote freshness, visual/mobile acceptance and deployment are **NOT RUN / unverified**, not PASS. No H2/H5 or issue57 work.
+
+**Next dependency:** for criterion 1, bind the existing stored daily evidence to per-instrument
+source revisions, explicit known/unknown gap coverage and a truthful freshness assessment
+(BB-165 / BB-045), then use those identities in the bounded hypothesis → retained result journey
+(criteria 2–4). Reuse existing Finance readers and data; choose a minimal typed read-only
+projection only where current contracts cannot express that evidence. This is a dependency,
+not a new automatic work loop or permission to read real data. Full BB-045/082 and the
+whole-product waterfall remain open. Review this local diff before any push or merge.
 
 ## BB-082 / BB-045 owner-prioritized follow-up — 2026-11-29
 
@@ -219,7 +299,9 @@ received support evidence. Outstanding lifecycle/product terms, current SIP appl
 and unmeasured access/coverage prevent acquisition qualification; no new provider is enabled.
 The authorized fallback advances BB-045 P2 with local per-code acquisition quality summaries
 beyond PR129's delivered gap-journal delta. [Backlog status and verification](../../BACKLOG.md#bb-045--bb-073--öppna-fullständiga-data--och-forward-evidenskrav)
-separate that local work, reported source delivery and unresolved historical deployment checks.
+separate the dated local verification, reported source delivery and unresolved historical deployment checks.
+The bounded delta subsequently merged through PR133 at `7c063f7`; its pre-publication test record
+is historical evidence, not a claim that the integrated delta remains pending.
 Full BB-045/082 requirements remain open.
 
 ## Preserved delivery and decision history

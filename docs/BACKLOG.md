@@ -130,6 +130,21 @@ Källor: [B045–058](history/backlog-before-doc-2b-20261024.md#finance-source-e
 [BB-131](history/backlog-before-doc-2b-20261024.md#bb-131--finance-research-learning-foundation),
 [BB-090–095](history/backlog-before-doc-2b-20261024.md#bb-090--fred-macro-and-finance-correctness-stabilization).
 
+### BB-165 — Daily research overview evidence specificity
+
+- **Status:** ÖPPEN, P2; identifierad i källkod 2026-11-30, ingen runtime-/dataåtkomst.
+- **Beroenden:** BB-045/073 och befintlig observation/overview-läsmodell; ingen ny provider eller tjänst.
+- **Verifierad begränsning:** `EodhdMarketMemory.Snapshot` ger Delayed för varje icke-tomt instrument,
+  noll gap/correction och en global datumrange/revisionsreferens; `Overview` kan samtidigt ange
+  CURRENT EOD utan marknadsålderskontroll. Detta kan inte styrka komplett, aktuell historik per
+  instrument. PR133:s acquisition-summering är inte kopplad till denna EOD-läsmodell.
+- **Leveransriktning:** exakt käll-/revisionskoppling per instrument, explicit okänd eller verifierad
+  sessionstäckning/gap och tidsmedveten aktualitet. Syntetiska tester ska skilja tomt, gammalt,
+  partiellt och korrigerat underlag utan att skapa data eller nya rättigheter.
+- **Lokal lindring för review:** huvudvyn visar befintligt underlag och begränsningar; ingen CURRENT EOD-
+  fallback eller uppgift om senaste avslutade session utan evidens. API-semantiken är oförändrad.
+  [Fasevidens, kriteriegap och nästa beroende](architecture/finance/master-roadmap.md#daily-overview-bounded-release-20261130).
+
 ### BB-045 / BB-073 — öppna fullständiga data- och forward-evidenskrav
 
 2026-11-20, Linux-operatörsisolering efter accepterad PR #113:

@@ -494,6 +494,81 @@ afterEach(() => {
 })
 
 describe('Finance read-only observation UI', () => {
+  test('daily data is visible before opening details and does not turn empty coverage into current data', () => {
+    render(<FinanceObservation initialSnapshot={empty} />)
+    const coverage = screen.getByRole('region', { name: 'Källa och datatäckning' })
+    expect(coverage).toBeVisible()
+    expect(within(coverage).getByText(/0 av 1 konfigurerade instrument/)).toBeVisible()
+    expect(within(coverage).getByText('Startdatum saknas – Slutdatum saknas')).toBeVisible()
+    expect(within(coverage).getByText('0 · fullständighet ej verifierad')).toBeVisible()
+    expect(within(coverage).getByRole('article', { name: 'Dataunderlag MSFT' })).toHaveTextContent(
+      'Prisobservation saknas',
+    )
+    expect(screen.getByText('Aktualitet ej tillgänglig')).toBeVisible()
+    expect(screen.queryByText('CURRENT EOD')).not.toBeInTheDocument()
+  })
+
+  test('daily coverage keeps missing instruments, source dates, stale and synthetic evidence distinct', () => {
+    const fixture: FinanceObservationSnapshot = {
+      ...empty,
+      dataKind: 'syntheticFixture',
+      provider: { ...empty.provider, displayName: 'Syntetisk källa' },
+      watchlist: [
+        {
+          ...empty.watchlist[0],
+          price: 100,
+          observedAtUtc: '2026-08-10T00:00:00Z',
+          freshness: 'stale',
+          session: 'gap',
+          quality: 'warning',
+          dataKind: 'syntheticFixture',
+        },
+        { ...empty.watchlist[0], instrumentId: 'US:XNAS:AAPL', symbol: 'AAPL', displayName: 'Apple' },
+      ],
+      historicalMemory: {
+        ...empty.historicalMemory,
+        provider: 'fixture-provider',
+        product: 'daily-fixture',
+        coverageFrom: '2026-08-01',
+        coverageTo: '2026-08-10',
+        gapCount: 2,
+      },
+    }
+    render(<FinanceObservation initialSnapshot={fixture} />)
+    const coverage = screen.getByRole('region', { name: 'Källa och datatäckning' })
+    expect(within(coverage).getByText(/1 av 2 konfigurerade instrument/)).toBeVisible()
+    expect(within(coverage).getByText('Syntetisk källa · fixture-provider / daily-fixture')).toBeVisible()
+    expect(within(coverage).getByText('2026-08-01 – 2026-08-10')).toBeVisible()
+    expect(within(coverage).getByText('2 · fullständighet ej verifierad')).toBeVisible()
+    const observed = within(coverage).getByRole('article', { name: 'Dataunderlag MSFT' })
+    expect(observed).toHaveTextContent('Syntetiskt testunderlag')
+    expect(observed).toHaveTextContent('Rapporterad aktualitet: Inaktuell')
+    expect(observed).toHaveTextContent('Session: Datagap · kvalitet: Varning')
+    expect(observed).not.toHaveTextContent('Observationstid: Saknas')
+    const missing = within(coverage).getByRole('article', { name: 'Dataunderlag AAPL' })
+    expect(missing).toHaveTextContent('Prisobservation saknas')
+    expect(missing).toHaveTextContent('Observationstid: Saknas')
+    expect(within(coverage).getByText(/Datumintervallet gäller hela minnet, inte varje instrument/)).toBeVisible()
+    expect(within(coverage).getByText(/Dagsdata stöder inte intradagsanalys/)).toBeVisible()
+  })
+
+  test('daily coverage does not invent a universe when the read model has no instruments', () => {
+    render(<FinanceObservation initialSnapshot={{ ...empty, watchlist: [] }} />)
+    const coverage = screen.getByRole('region', { name: 'Källa och datatäckning' })
+    expect(within(coverage).getByText('Inga konfigurerade instrument i underlaget.')).toBeVisible()
+    expect(within(coverage).queryByRole('article')).not.toBeInTheDocument()
+  })
+
+  test.each([
+    ['STALE', 'Inaktuell'],
+    ['CURRENT EOD', 'EOD · se observationstid'],
+  ])('overview preserves a stale warning without certifying freshness from %s', (freshness, expected) => {
+    render(<FinanceObservation initialSnapshot={empty} initialOverview={{ ...overviewFixture, freshness }} />)
+    const market = screen.getByRole('region', { name: 'Bevakade marknaden' })
+    expect(within(market).getByText(expected)).toBeVisible()
+    expect(within(market).queryByText('CURRENT EOD')).not.toBeInTheDocument()
+  })
+
   test('nine detail reads abort on close, restart on reopen, and ignore ordinary observation refresh', async () => {
     const snapshot = { ...empty, watchlist: [{ ...empty.watchlist[0], price: 100 }] }
     vi.spyOn(api, 'getFinanceObservation').mockResolvedValue(snapshot)
@@ -810,7 +885,11 @@ describe('Finance read-only observation UI', () => {
     render(<FinanceObservation />)
     expect(screen.getAllByText('Ingen handel med riktiga pengar')[0]).toBeVisible()
     expect(screen.getByText('Visar senast hämtade data')).toBeVisible()
+    const coverage = screen.getByRole('region', { name: 'Källa och datatäckning' })
+    expect(within(coverage).getByText('Senast hämtade underlag')).toBeVisible()
     await screen.findByText('Uppdatering misslyckades')
+    expect(coverage).toBeVisible()
+    expect(within(coverage).getByText('Prisobservation saknas')).toBeVisible()
     expect(screen.queryByText('Finance är otillgängligt')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Försök igen' }))
     await waitFor(() => expect(observation).toHaveBeenCalledTimes(2))
@@ -829,6 +908,9 @@ describe('Finance read-only observation UI', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Försök igen' }))
     expect(screen.getAllByText('Ingen handel med riktiga pengar')[0]).toBeVisible()
     await waitFor(() => expect(screen.queryByText('Visar senast hämtade data')).not.toBeInTheDocument())
+    expect(
+      within(screen.getByRole('region', { name: 'Källa och datatäckning' })).getByText('Lagrade observationer'),
+    ).toBeVisible()
     expect(observation).toHaveBeenCalledTimes(2)
   })
 
