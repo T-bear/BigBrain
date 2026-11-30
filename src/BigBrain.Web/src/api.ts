@@ -47,6 +47,11 @@ import type {
   AudiobookSearchResponse,
 } from './types'
 import { financeAccessHeaders } from './finance/financeAccess'
+import type {
+  FinanceExperimentCatalog,
+  FinanceResearchEvaluation,
+  FinanceResearchRun,
+} from './finance/financeResultTypes'
 
 export class ApiError extends Error {
   public constructor(
@@ -112,6 +117,15 @@ export const getFinanceOverview = (signal?: AbortSignal) =>
   getJson<FinanceOverview>('/api/v1/modules/finance/overview', signal)
 export const getFinanceAutonomousResearch = (signal?: AbortSignal) =>
   getJson<FinanceAutonomousResearch>('/api/v1/modules/finance/research/autonomous', signal)
+export const getFinanceHypothesisExperiments = (hypothesisId: string, offset: number, signal?: AbortSignal) =>
+  getJson<FinanceExperimentCatalog>(
+    `/api/v1/modules/finance/research/autonomous/experiments?hypothesis=${encodeURIComponent(hypothesisId)}&offset=${offset}&limit=25`,
+    signal,
+  )
+export const getFinanceResearchRun = (runId: string, signal?: AbortSignal) =>
+  getJson<FinanceResearchRun>(`/api/v1/modules/finance/research/autonomous/runs/${encodeURIComponent(runId)}`, signal)
+export const getFinanceResearchEvaluation = (evaluationId: string, signal?: AbortSignal) =>
+  getJson<FinanceResearchEvaluation>(`/api/v1/modules/finance/robustness/${encodeURIComponent(evaluationId)}`, signal)
 export const getFinanceResearchSchedulerStatus = (signal?: AbortSignal) =>
   getJson<FinanceResearchSchedulerStatus>('/api/v1/modules/finance/research/scheduler/status', signal)
 export const getFinanceResearchGovernorStatus = (signal?: AbortSignal) =>
