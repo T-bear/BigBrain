@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
@@ -74,17 +75,29 @@ internal sealed partial class EodhdMarketMemory
     internal FinanceBacktestCatalog BacktestCatalog()
     {
         using var connection = new SqliteConnection(ConnectionString); connection.Open();
+        return ReadBacktestCatalog(connection);
+    }
+
+    internal string BacktestReadConnectionString => new SqliteConnectionStringBuilder
+        { DataSource = _options.DatabasePath, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString();
+
+    internal static FinanceBacktestCatalog ReadBacktestCatalog(SqliteConnection connection)
+    {
         var runs = new List<FinanceBacktestRunSummary>(); using var command = connection.CreateCommand();
-        command.CommandText = "SELECT result_json FROM backtest_runs ORDER BY strategy_id,cost_model,run_id";
+        command.CommandText = "SELECT result_json,run_id,checksum FROM backtest_runs ORDER BY strategy_id,cost_model,run_id";
         using var reader = command.ExecuteReader(); while (reader.Read())
         {
             var result = JsonSerializer.Deserialize<BacktestResult>(reader.GetString(0), BacktestJson)!;
-            runs.Add(Summary(result));
+            if (result is null || result.RunId != reader.GetString(1) || result.Checksum != reader.GetString(2))
+                throw new InvalidDataException("Stored backtest identity does not match its catalog row.");
+            // Keep the full native deserialization, including detail arrays. Cache only immutable summaries.
+            runs.Add(Summary(result) with { Parameters = result.Configuration.StrategyParameters.ToImmutableDictionary(),
+                MarketRevisionIds = result.Configuration.MarketRevisionIds.ToImmutableArray(), Limitations = result.Limitations.ToImmutableArray() });
         }
         return new(DateTimeOffset.UtcNow, "RESEARCH",
             [new("buy-and-hold","v1","Buy and hold benchmark",new Dictionary<string,decimal>()),
              new("sma-crossover","v1","SMA crossover research",new Dictionary<string,decimal>{{"fastPeriod",10},{"slowPeriod",20}}),
-             new("momentum","v1","Momentum research",new Dictionary<string,decimal>{{"period",20}})], runs);
+             new("momentum","v1","Momentum research",new Dictionary<string,decimal>{{"period",20}})], runs.ToImmutableArray());
     }
 
     internal BacktestResult? BacktestResult(string runId)
@@ -114,8 +127,43 @@ internal sealed partial class EodhdMarketMemory
 }
 
 public interface IFinanceBacktestReader { FinanceBacktestCatalog GetCatalog(); BacktestResult? GetResult(string runId); }
-internal sealed class EodhdFinanceBacktestReader(EodhdMarketMemory memory) : IFinanceBacktestReader
-{ public FinanceBacktestCatalog GetCatalog() => memory.BacktestCatalog(); public BacktestResult? GetResult(string runId) => memory.BacktestResult(runId); }
+internal sealed class EodhdFinanceBacktestReader(EodhdMarketMemory memory) : IFinanceBacktestReader, IDisposable
+{
+    private readonly object gate = new();
+    private SqliteConnection? observer;
+    private long version = -1;
+    private FinanceBacktestCatalog? catalog;
+
+    public FinanceBacktestCatalog GetCatalog()
+    {
+        lock (gate)
+        {
+            observer ??= Open();
+            // data_version is meaningful only on the SAME connection. Every writer uses another
+            // connection, so inserts, edits and deletes invalidate this process-local cache.
+            // No TTL, row-count or timestamp heuristic can hide an edited result with the same ID.
+            using var command = observer.CreateCommand(); command.CommandText = "PRAGMA data_version";
+            var current = (long)command.ExecuteScalar()!;
+            if (catalog is null || version != current)
+            {
+                catalog = null; // A failed read must never leave a usable stale catalog.
+                var read = EodhdMarketMemory.ReadBacktestCatalog(observer);
+                catalog = read; version = current;
+            }
+            return catalog with { GeneratedAtUtc = DateTimeOffset.UtcNow };
+        }
+    }
+
+    private SqliteConnection Open()
+    {
+        var connection = new SqliteConnection(memory.BacktestReadConnectionString);
+        try { connection.Open(); return connection; }
+        catch { connection.Dispose(); throw; }
+    }
+
+    public BacktestResult? GetResult(string runId) => memory.BacktestResult(runId);
+    public void Dispose() { lock (gate) { observer?.Dispose(); observer = null; catalog = null; version = -1; } }
+}
 
 internal sealed class FinanceBacktestBuildWorker(EodhdFinanceOptions options, EodhdMarketMemory memory, BigBrain.Api.SystemRecovery.SystemRecoveryCoordinator recovery) : BackgroundService
 {

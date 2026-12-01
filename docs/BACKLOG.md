@@ -130,6 +130,18 @@ Källor: [B045–058](history/backlog-before-doc-2b-20261024.md#finance-source-e
 [BB-131](history/backlog-before-doc-2b-20261024.md#bb-131--finance-research-learning-foundation),
 [BB-090–095](history/backlog-before-doc-2b-20261024.md#bb-090--fred-macro-and-finance-correctness-stabilization).
 
+### BB-167 — Finance overview read cost and missed EOD-window recovery
+
+**IMPLEMENTERAT LOKALT / EJ DEPLOYAT, 2026-12-01.** Ägaren rapporterar 15 s timeout för
+katalog och observation via både API och proxy samt gamla EOD-data. Syntetiska mätningar visar
+upprepad full resultatdeserialisering och rangordning av samtliga observationsrevisioner.
+Lokal korrigering cachar oförändrade katalogsammanfattningar med SQLite-invalidering, behåller
+integritetsbeteendet och gör kanoniskt observationsurval via index. Befintlig EOD-cadence får
+beständig budget/reservation och återhämtning av missat fönster; befintlig deterministisk forskning
+återanvänds. Scheduler `disabled` är konfiguration, inte ett nytt fel. Produktionsrotorsaken är inte
+bevisad och inga runtimeinställningar ändrades. [Mätningar, begränsningar och teststatus](architecture/finance/master-roadmap.md#operational-research-correction--2026-12-01);
+[fyra filers releasedelta och operativa nästa steg](operations/deployment/README.md#finance-operational-correction-20261201).
+
 ### BB-165 — Daily research overview evidence specificity
 
 - **Status:** ÖPPEN, P2; identifierad i källkod 2026-11-30, ingen runtime-/dataåtkomst.

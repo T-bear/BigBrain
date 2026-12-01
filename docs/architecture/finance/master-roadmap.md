@@ -551,6 +551,92 @@ deployment document. No application defect was established or corrected in this 
 
 <a id="research-overview-release-tooling-20261130"></a>
 
+### Operational research correction — 2026-12-01
+
+**BB-167 — implemented locally, synthetic verification below; NOT deployed or activated.**
+Owner-authorized bounded development starts from clean local HEAD/origin/main
+`6c2bce8f61f7b2ce4e3593a18422a5dc8961c947`, tree `3d131a7923c63ca6e1780ea6351d357c15122d4a`.
+No external request was made, so remote freshness is not asserted. The owner reports authenticated
+production backtests and observation GETs timing out after 15 seconds on both API and Web proxy;
+learning and autonomous reads return empty evidence, scheduler is disabled and operations reports
+`disabled`. The iPhone displays eight instruments with last EOD 2026-10-02 and ingestion Oct 3.
+These are supplied diagnostics, not Codex production reads or proof of the latency root cause.
+
+The deployed source is the bounded `873013d` composite plus acquisition fix and learning GET,
+not all main. [Exact four-file correction and activation steps](../../operations/deployment/README.md#finance-operational-correction-20261201)
+retain the current Web, access protection, learning endpoint and unrelated services. All SB1–SB12
+and PM1–PM3 above remain verbatim; this correction closes no whole-product phase.
+
+Source inspection confirms the native catalog reads every `result_json`, fully deserializes events,
+fills and curves, then returns summaries. It does **not** rerun the deterministic engine on GET.
+The [accepted reader assessment](../../reports/features/finance/bb-130c-backtest-reader-exit-assessment-20260908.md)
+explicitly distinguishes deserialization from full corruption/child-lineage verification. This change
+retains that full parsing and writer checks, adds SQL-row/JSON run-ID and checksum agreement, and
+caches immutable summaries on one read-only SQLite connection. `PRAGMA data_version` invalidates
+on other-connection commits, including same-count edits/deletes; failed reads never return an old
+cache. Cold reads still parse all results. This is not a new scientific attestation or full hash replay.
+The observation read retains complete coverage/counts, acquisition times, revision precedence and
+260-point charts; an additive index and indexed latest-row lookup replace ranking every version.
+
+Measured native reads on synthetic data (8 instruments, 260 session keys × 120 revisions = 249,600
+rows; 96 engine-generated results, 84,226,070 bytes of result JSON), same Debug build/environment:
+
+| Read | Before | Corrected |
+| --- | ---: | ---: |
+| Catalog, cold | 999.3 ms | 961.3 ms |
+| Catalog, repeated | 786.1 ms / 342.9 MB allocated | 0.1 ms / 2,312 bytes allocated |
+| Observation, cold | 626.5 ms | 60.9 ms |
+| Observation, repeated | 598.6 ms | 49.7 ms |
+
+These isolate measured costs, **not** production timings. The 15-second production timeout is not
+reproduced at this scale. Larger cold catalogs, disk/lock pressure and concurrent workers remain
+possible contributors; actual production volume/locks were not inspected. No timeout was increased.
+
+The already registered `FinanceProspectiveCadenceWorker` remains the sole EOD polling owner.
+The old startup acquisition class is unregistered. The correction recovers a missed window using
+the latest completed US session after the existing 22:00 UTC publication window, including morning,
+weekend and holiday recovery. It uses only the existing eight-symbol EODHD Free daily endpoint and
+past-year range. An atomic durable reservation enforces one attempt per symbol/UTC day, a maximum
+20 recorded calls/day including retries already recorded, and minimum 3.1-second spacing. There
+are no transport retries: failures/429 back off to the next UTC day; interrupted reservations remain
+spent for that day. A covered target is skipped. Empty, future, non-session or missing-target payloads
+do not become successful acquisitions. Recovery, current account/entitlement, cancellation and
+source validation precede publication; historical knowledge times remain actual acquisition times.
+Provider limits here are the repository's dated Free scope, not a new external terms verification.
+
+Acquisition → existing feature build → existing deterministic scheduler/BB-092 → retained backtests,
+robustness evaluations and two experiments passes with one year of synthetic daily data and fake
+transport/resource evidence. Duplicate checks/restart do not repeat the research effect. No reasoner
+is composed. A shorter initial fixture hit the unchanged 50-session embargo partition requirement;
+using the licensed full-year fixture completes, without relaxing that requirement. A year can still
+be insufficient for the existing 126/40/40 partition minima plus two 50-session embargoes: retained
+inconclusive/rejected evidence is useful output, not proof of edge. The finite/LLM learning-session
+counter may remain zero after deterministic autonomous research; it is a separate evidence store.
+
+Final local verification, 2026-12-01:
+
+| Check | Result |
+| --- | --- |
+| Working-tree API/test build | **PASS**, zero warnings/errors; cached offline restore, single-node Debug build. |
+| Working-tree focused regression suite | **84 PASS**, zero failures/errors/skips, 54.460 s: acquisition, persistence/cache corruption, overview scale/canonical history, EOD integration, scheduler, operations, shadow and deterministic engine. |
+| Exact bounded overview composite build | **PASS**, zero warnings/errors; the deployed-base scalar shadow projection retained. |
+| Composite focused regression suite | **43 PASS**, zero failures/errors/skips, 54.000 s: acquisition through deterministic results, persistence, overview scale and scheduler. |
+| Composition/scope | **PASS**, 315 baseline build-context files compared, exactly four API source changes; Web unchanged. All 15 SB1–SB12/PM1–PM3 rows byte-identical to baseline; access/configuration/endpoints/Program/deployment runner and unrelated services unchanged. |
+| Documentation/whitespace | **PASS**, 298 Markdown files, 62 unique backlog IDs; `git diff --check`. |
+
+Final suites used direct xUnit execution in an unprivileged, network-isolated namespace with only
+staged source, cached dependencies and synthetic temporary databases on a private memory filesystem.
+The main/composite XML evidence is retained locally under
+`TestResults/finance-operational-{main,composite}/scratch/tests.xml` (ignored test artifacts).
+The composite scale rerun measured catalog cold 739.8 ms, repeated below 0.1 ms / 808 allocated
+bytes, observation cold 48.4 ms and repeated 46.5 ms; these are a separate final run, not the paired
+before/after measurements above. Initial socket restrictions, a full shared temporary filesystem and
+300-second workspace-disk test timeouts produced no passing suite result; the isolated memory-backed
+reruns above completed. No product timeout or correctness rule was relaxed to obtain these results.
+No production data, secrets, provider traffic, models, orders, admin, runtime config, push, merge,
+deployment, H2/H5 or issue57 work. Production cold/warm HTTP verification and iPhone acceptance
+remain operational follow-up, not completed tests.
+
 ### Combined overview release tooling — 2026-11-30
 
 **Implemented locally and synthetically verified; browser environment BLOCKED; not deployed.**

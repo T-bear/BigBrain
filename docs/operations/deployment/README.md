@@ -461,6 +461,80 @@ checks, separately authorized release and physical iPhone/PWA acceptance. No cla
 completion, useful causal learning, issue57 audit or verified independent prospective performance.
 
 
+<a id="finance-operational-correction-20261201"></a>
+
+## Finance operational correction — local candidate, 2026-12-01
+
+The owner reports the overview composite is deployed. This task did not inspect containers,
+production data, credentials or runtime configuration. It reconstructs the documented composition
+locally and tests a **four-file API delta**. The baseline remains API `873013d2c2f2c0c326acdec7eebd35c87c642ce5`,
+PR129 acquisition blob `ce82e3bcdf09a47e7c8eeda52442f85c13dd9088`, the existing learning GET insertion
+and `FinanceLearningOverview.cs`; retain all already deployed overview Web bytes.
+
+| API file under `src/BigBrain.Api/Finance/` | Bounded candidate change |
+| --- | --- |
+| `FinanceBacktestStore.cs` | Full native parsing plus SQL/JSON identity agreement; process-local immutable catalog summaries invalidated by same-connection SQLite `data_version`. Detail reads/writer/checksums are retained. |
+| `EodhdFinanceMarketData.cs` | Keep PR129 acquisition fix; add `ix_observations_canonical_read` and indexed canonical observation selection. No table/column or evidence rewrite. |
+| `FinanceEodhdAcquisitionCycle.cs` (new) | Existing EODHD Free daily transport, completed-session catch-up, atomic daily reservations/budget, spacing, cancellation and response scope checks. |
+| `FinanceProspectiveCadence.cs` | Use that cycle in the existing worker; retain feature/shadow lifecycle. Include the current session-calendar and entitlement predicates. **Keep the deployed scalar invalidated-count projection**, because `shadow.Invalidated` belongs to a later main shadow contract. |
+
+Exact locally built candidate Git blob hashes (not published commits):
+
+- `FinanceBacktestStore.cs`: `e85428fc89ac3991d66bd53199e6aa28f07f328e`.
+- `EodhdFinanceMarketData.cs`: `34bf0792ddea2d306cf1f20009dfd58770983e6b`.
+- `FinanceEodhdAcquisitionCycle.cs`: `dd195c3bfae833e16a4aa3c28c11552937154364`.
+- `FinanceProspectiveCadence.cs`: `6ed8705bd5b39bab95d1c5fe4c0c36ca6661bc69`
+  (the deployed scalar projection retained as specified above).
+
+A local synthetic tree comparison confirms exactly those four source paths change relative to the
+overview composition; all Web and other build-context files remain byte-identical. Do not copy all
+main or silently pull in newer shadow/security/runtime dependencies to compile this correction.
+No `Program.cs`, endpoint, Web, Compose, access-control or deployment-runner change is needed for
+the API behavior. The new index is constructed at normal Finance initialization: it consumes disk
+and startup time on the actual database; those costs are **not production-verified**. No replacement
+of a live database beneath the cache is supported; normal process shutdown/reopen resets it.
+[Measurements, correctness limits and focused verification](../../architecture/finance/master-roadmap.md#operational-research-correction--2026-12-01)
+are separate from production latency or release acceptance.
+
+Exact next operational steps, after source acceptance and separately authorized operational work:
+
+1. Bind the actual current overview API image, source receipt/composition and Web image to this
+   four-file plan. The existing `--finance-overview-release` runner still pins the **previous** source
+   and previous runtime transition. It must receive a bounded follow-up composition/expected-runtime
+   contract before it can release this delta. Re-running that old command would not ship this work.
+   No new deployment command or current-runtime SHA is claimed here; production metadata is absent.
+2. Use that bounded API-only update with the existing backup/recovery and release checks, preserving
+   current Web/access settings and unrelated services. Include index-build space/startup verification.
+   No full-main deployment, H2/H5 or issue57 change is required by these four files.
+3. Verify sanitized booleans/dates through the existing operator path: EODHD enabled, account active,
+   credential **present** (never value), entitlement not expired, recovery clock ready. Existing Compose
+   inputs are `FINANCE__EODHD__ENABLED`, `FINANCE__EODHD__ACCOUNTACTIVE`,
+   `FINANCE__EODHD__APITOKEN`, `FINANCE__EODHD__ENTITLEMENTENDSATUTC`.
+   No new provider/key/cost is needed. The repository records Free 20 calls/day, 20/minute and one-year
+   history; confirm the existing licensed account remains in that scope through the owner, not a new
+   Codex provider request. Keep the existing account's other use within that shared provider budget.
+4. Check `/api/v1/system/recovery` and authenticated Finance `/cadence/status`, `/observation`,
+   `/features`, `/research/scheduler/status`, `/research/operations/status`. Cadence uses
+   `Finance:Cadence:InternalCheckMinutes=30` and `ProviderWindowStartUtcHour=22` defaults; it resumes
+   at startup after recovery and retries at most next UTC day per failed symbol. Successful ingestion
+   of the target session for all eight instruments must be followed by the exact matching feature
+   lineage; a partial/late response must keep readiness deferred.
+5. For unattended **deterministic** research, the existing setting to activate is
+   `FINANCE__RESEARCHSCHEDULER__ENABLED=true`, with
+   `FINANCE__RESEARCHOPERATIONS__MAINTENANCEPAUSED=false` and
+   `Finance:ResearchScheduler:RecurringProgramMode=false` (default). Defaults remain 02:00 UTC,
+   60-minute checks, two experiments/run. Do not enable finite/LLM recurring mode or provision a model
+   for this path. Existing recovery, exact eight-instrument/session/feature readiness, resource metrics
+   governor and single-flight gates must pass; inspect their reason codes instead of bypassing them.
+   These runtime changes were **not made** here. Disabled scheduler/operations is expected until enabled.
+6. After a due eligible session, verify one completed opportunity and retained autonomous experiments,
+   backtest/robustness IDs and checksums; duplicate ticks must reuse that research effect. Learning
+   sessions can still be zero because this path does not invoke the separate finite learning engine.
+   Measure **cold and repeated** authenticated native and proxy GET latency, confirm the eight EOD
+   dates and check the existing iPhone catalog/details panels. If cold reads still time out, obtain
+   sanitized row/JSON-size and lock/worker timing evidence before another optimization. Synthetic
+   timing does not close the reported production timeout.
+
 ## H2/H5 release contract — review preparation 2026-11-28
 
 **REVIEW CHECKPOINT / RISK 3 / CUTOVER STOP / NOT RUNTIME QUALIFIED.**
