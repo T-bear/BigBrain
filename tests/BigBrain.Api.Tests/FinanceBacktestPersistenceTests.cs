@@ -133,6 +133,31 @@ public sealed class FinanceBacktestPersistenceTests
         Assert.Equal(before, Snapshot(connection));
     }
 
+    [Fact]
+    public void CachedReaderInvalidatesOnExternalEditInsertDeleteAndNeverHidesCorruption()
+    {
+        using var fixture = new Fixture(); using var connection = fixture.Open();
+        var first = Result(); FinanceBacktestPersistence.PersistBacktest(connection, first);
+        using var reader = new EodhdFinanceBacktestReader(fixture.Memory());
+        Assert.Single(reader.GetCatalog().Runs); Assert.Single(reader.GetCatalog().Runs);
+        FinanceBacktestPersistence.PersistBacktest(connection, Result(2));
+        Assert.Equal(2, reader.GetCatalog().Runs.Count);
+        using var change = connection.CreateCommand();
+        change.CommandText = "UPDATE backtest_runs SET result_json='{' WHERE run_id=$id";
+        change.Parameters.AddWithValue("$id", first.RunId); change.ExecuteNonQuery();
+        Assert.Throws<JsonException>(() => reader.GetCatalog());
+        Assert.Throws<JsonException>(() => reader.GetCatalog());
+        change.CommandText = "UPDATE backtest_runs SET result_json=$json,checksum='wrong' WHERE run_id=$id";
+        change.Parameters.AddWithValue("$json", JsonSerializer.Serialize(first, Json)); change.ExecuteNonQuery();
+        Assert.Throws<InvalidDataException>(() => reader.GetCatalog());
+        change.CommandText = "DELETE FROM backtest_runs"; change.ExecuteNonQuery();
+        Assert.Empty(reader.GetCatalog().Runs);
+        FinanceBacktestPersistence.PersistBacktest(connection, Result(3));
+        Assert.Single(reader.GetCatalog().Runs);
+        using var reopened = new EodhdFinanceBacktestReader(fixture.Memory());
+        Assert.Equal(JsonSerializer.Serialize(reader.GetCatalog().Runs, Json), JsonSerializer.Serialize(reopened.GetCatalog().Runs, Json));
+    }
+
     private static string[] Snapshot(SqliteConnection connection) =>
         Read(connection, "SELECT run_id || checksum || result_json || created_utc FROM backtest_runs ORDER BY run_id")
         .Concat(Read(connection, "SELECT event_json FROM backtest_events ORDER BY run_id,sequence"))

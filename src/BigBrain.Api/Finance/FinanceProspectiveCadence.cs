@@ -53,13 +53,13 @@ internal sealed partial class EodhdMarketMemory
         DateTimeOffset? lastCheck = reader.IsDBNull(0) ? null : DateTimeOffset.Parse(reader.GetString(0), CultureInfo.InvariantCulture);
         DateTimeOffset? lastSuccess = reader.IsDBNull(1) ? null : DateTimeOffset.Parse(reader.GetString(1), CultureInfo.InvariantCulture);
         var outcome = reader.GetString(2); DateOnly? session = reader.IsDBNull(3) ? null : DateOnly.Parse(reader.GetString(3), CultureInfo.InvariantCulture); reader.Close();
-        var shadow = ShadowCatalog(null, null, null, null, null, 200); var now = DateTimeOffset.UtcNow;
+        var shadow = ShadowCatalog(null, null, null, null, null, 200);
         var invalidated = shadow.Invalidated;
-        var next = !enabled ? "Cadence disabled" : !clockIntegrity ? "Waiting for clock integrity" : FinanceCadenceSchedule.IsProviderWindow(now, startHour) ? "Eligible for bounded provider check" : "Waiting for next US exchange-session EOD provider window";
+        var next = !enabled ? "Cadence disabled" : !clockIntegrity ? "Waiting for clock integrity" : "Eligible for bounded completed-session EOD check, including missed-window recovery";
         return new(enabled, Provider, "CURRENT EOD / PROSPECTIVE EOD", outcome.Contains("failure", StringComparison.Ordinal) ? "Degraded" : "Healthy", lastCheck, lastSuccess, session,
             shadow.Predictions.Select(x => (DateTimeOffset?)x.CreatedAtUtc).Max(), TimeOrNull(connection, "SELECT MAX(evaluated_utc) FROM shadow_outcomes"),
             shadow.Pending, shadow.Evaluated, invalidated, clockIntegrity, next,
-            $"internal check every {checkMinutes} minutes; at most one successful provider cycle per UTC day, US exchange sessions after close and {startHour}:00 UTC", "RESEARCH");
+            $"internal check every {checkMinutes} minutes; one durable attempt per symbol/UTC day, completed US sessions after {startHour}:00 UTC with missed-window recovery; no transport retries", "RESEARCH");
     }
 
     private static DateTimeOffset? TimeOrNull(SqliteConnection connection, string sql) { using var command = connection.CreateCommand(); command.CommandText = sql; var value = command.ExecuteScalar() as string; return value is null ? null : DateTimeOffset.Parse(value, CultureInfo.InvariantCulture); }
@@ -83,10 +83,11 @@ internal sealed class FinanceProspectiveCadenceWorker(EodhdFinanceOptions provid
                 {
                     var outcome = "no-provider-check"; var providerChecked = false; var acquisitionSucceeded = false;
                     if (!string.IsNullOrWhiteSpace(provider.ApiToken) && EodhdEntitlement.AllowsAcquisition(provider, now) &&
-                       FinanceCadenceSchedule.IsProviderWindow(now, cadence.ProviderWindowStartUtcHour))
+                       recovery.MayStartTimeSensitiveWork)
                     {
-                        outcome = await AcquireAsync(now, stoppingToken);
-                        providerChecked = outcome != "already-checked-today";
+                        outcome = await new FinanceEodhdAcquisitionCycle(provider, cadence, memory,
+                            () => recovery.MayStartTimeSensitiveWork, TimeProvider.System).RunAsync(stoppingToken);
+                        providerChecked = outcome is not ("already-checked-today" or "no-provider-check");
                         acquisitionSucceeded = outcome is "new-canonical-session" or "provider-check-no-new-session";
                     }
                     try { memory.BuildFeatures(); } catch (InvalidOperationException) {/* no committed source state */}
@@ -100,25 +101,4 @@ internal sealed class FinanceProspectiveCadenceWorker(EodhdFinanceOptions provid
         }
     }
 
-    private async Task<string> AcquireAsync(DateTimeOffset now, CancellationToken token)
-    {
-        var to = DateOnly.FromDateTime(now.UtcDateTime); var from = to.AddYears(-1); var requested = 0; var succeeded = 0;
-        var before = memory.LatestEodhdSession();
-        // One durable attempt per symbol/day, including failures. No hidden transport retries.
-        using var adapter = new EodhdAdapter(provider with { MaximumRetries = 0 });
-        foreach (var instrument in EodhdCatalog.Watchlist)
-        {
-            if (!memory.ShouldAcquire(instrument.ProviderSymbol, to)) continue;
-            requested++; var started = DateTimeOffset.UtcNow;
-            var acquisitionId = memory.RecordStarted(instrument, from, to, started);
-            try { var result = await adapter.FetchAsync(instrument.ProviderSymbol, from, to, token); memory.Store(instrument, result.Bars, result.Payload, from, to, started, DateTimeOffset.UtcNow, result.Retries, acquisitionId); succeeded++; }
-            catch (Exception exception) when (exception is HttpRequestException or JsonException or InvalidDataException or TaskCanceledException) { memory.RecordFailure(instrument, from, to, started, exception.GetType().Name, acquisitionId); }
-            await Task.Delay(TimeSpan.FromSeconds(1), token);
-        }
-        if (requested == 0) return "already-checked-today";
-        if (succeeded == 0) return "failure";
-        if (succeeded < requested) return "partial-provider-failure";
-        var after = memory.LatestEodhdSession();
-        return after.HasValue && (!before.HasValue || after.Value > before.Value) ? "new-canonical-session" : "provider-check-no-new-session";
-    }
 }

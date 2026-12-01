@@ -176,6 +176,8 @@ internal sealed partial class EodhdMarketMemory
               open TEXT NOT NULL, high TEXT NOT NULL, low TEXT NOT NULL, close TEXT NOT NULL,
               adjusted_close TEXT NOT NULL, volume INTEGER NOT NULL, acquired_utc TEXT NOT NULL,
               revision_id TEXT NOT NULL, PRIMARY KEY(provider, product, instrument_id, session_date, revision_id));
+            CREATE INDEX IF NOT EXISTS ix_observations_canonical_read
+              ON observations(instrument_id,session_date,acquired_utc DESC,revision_id DESC);
             CREATE TABLE IF NOT EXISTS revisions(
               revision_id TEXT PRIMARY KEY, checksum TEXT NOT NULL, created_utc TEXT NOT NULL,
               observation_count INTEGER NOT NULL, payload_count INTEGER NOT NULL);
@@ -277,10 +279,13 @@ internal sealed partial class EodhdMarketMemory
         using (var command = connection.CreateCommand())
         {
             command.CommandText = """
-                SELECT instrument_id,symbol,session_date,close,acquired_utc,revision_id FROM (
-                  SELECT instrument_id,symbol,session_date,close,acquired_utc,revision_id,
-                    ROW_NUMBER() OVER(PARTITION BY instrument_id,session_date ORDER BY acquired_utc DESC,revision_id DESC) AS rank
-                  FROM observations) WHERE rank=1 ORDER BY instrument_id,session_date
+                SELECT o.instrument_id,o.symbol,o.session_date,o.close,o.acquired_utc,o.revision_id
+                FROM (SELECT DISTINCT instrument_id,session_date FROM observations) AS keys
+                JOIN observations AS o ON o.rowid=(
+                  SELECT latest.rowid FROM observations AS latest
+                  WHERE latest.instrument_id=keys.instrument_id AND latest.session_date=keys.session_date
+                  ORDER BY latest.acquired_utc DESC,latest.revision_id DESC LIMIT 1)
+                ORDER BY o.instrument_id,o.session_date
                 """;
             using var reader = command.ExecuteReader();
             while (reader.Read()) rows.Add((reader.GetString(0), reader.GetString(1), DateOnly.Parse(reader.GetString(2), CultureInfo.InvariantCulture),
