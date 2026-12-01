@@ -463,7 +463,7 @@ completion, useful causal learning, issue57 audit or verified independent prospe
 
 <a id="finance-operational-correction-20261201"></a>
 
-## Finance operational correction — local candidate, 2026-12-01
+## Finance operational correction — accepted PR139, 2026-12-01
 
 The owner reports the overview composite is deployed. This task did not inspect containers,
 production data, credentials or runtime configuration. It reconstructs the documented composition
@@ -478,13 +478,16 @@ and `FinanceLearningOverview.cs`; retain all already deployed overview Web bytes
 | `FinanceEodhdAcquisitionCycle.cs` (new) | Existing EODHD Free daily transport, completed-session catch-up, atomic daily reservations/budget, spacing, cancellation and response scope checks. |
 | `FinanceProspectiveCadence.cs` | Use that cycle in the existing worker; retain feature/shadow lifecycle. Include the current session-calendar and entitlement predicates. **Keep the deployed scalar invalidated-count projection**, because `shadow.Invalidated` belongs to a later main shadow contract. |
 
-Exact locally built candidate Git blob hashes (not published commits):
+Final formatted blobs verified from accepted main `7da989ddcad0c8a5b95be344439512d6000a642e`
+(tree `c1c81603d81a51325b958af3946da968325365f7`). The earlier pre-format
+`FinanceBacktestStore.cs` hash `e85428fc89ac3991d66bd53199e6aa28f07f328e` is superseded:
 
-- `FinanceBacktestStore.cs`: `e85428fc89ac3991d66bd53199e6aa28f07f328e`.
+- `FinanceBacktestStore.cs`: `f53d491ed09884c9674a15c8601c79bc2d9a9a18`.
 - `EodhdFinanceMarketData.cs`: `34bf0792ddea2d306cf1f20009dfd58770983e6b`.
 - `FinanceEodhdAcquisitionCycle.cs`: `dd195c3bfae833e16a4aa3c28c11552937154364`.
-- `FinanceProspectiveCadence.cs`: `6ed8705bd5b39bab95d1c5fe4c0c36ca6661bc69`
-  (the deployed scalar projection retained as specified above).
+- `FinanceProspectiveCadence.cs`: accepted blob `67315d22c3c55e32fd5dde3ca6447165deb0da56`;
+  release blob `6ed8705bd5b39bab95d1c5fe4c0c36ca6661bc69` after only the deployed scalar
+  projection is retained as specified above.
 
 A local synthetic tree comparison confirms exactly those four source paths change relative to the
 overview composition; all Web and other build-context files remain byte-identical. Do not copy all
@@ -496,44 +499,182 @@ of a live database beneath the cache is supported; normal process shutdown/reope
 [Measurements, correctness limits and focused verification](../../architecture/finance/master-roadmap.md#operational-research-correction--2026-12-01)
 are separate from production latency or release acceptance.
 
-Exact next operational steps, after source acceptance and separately authorized operational work:
+The next operational steps are consolidated in the bounded follow-up below. The historical
+product measurements above do not establish deployment, account state or production latency.
 
-1. Bind the actual current overview API image, source receipt/composition and Web image to this
-   four-file plan. The existing `--finance-overview-release` runner still pins the **previous** source
-   and previous runtime transition. It must receive a bounded follow-up composition/expected-runtime
-   contract before it can release this delta. Re-running that old command would not ship this work.
-   No new deployment command or current-runtime SHA is claimed here; production metadata is absent.
-2. Use that bounded API-only update with the existing backup/recovery and release checks, preserving
-   current Web/access settings and unrelated services. Include index-build space/startup verification.
-   No full-main deployment, H2/H5 or issue57 change is required by these four files.
-3. Verify sanitized booleans/dates through the existing operator path: EODHD enabled, account active,
-   credential **present** (never value), entitlement not expired, recovery clock ready. Existing Compose
-   inputs are `FINANCE__EODHD__ENABLED`, `FINANCE__EODHD__ACCOUNTACTIVE`,
-   `FINANCE__EODHD__APITOKEN`, `FINANCE__EODHD__ENTITLEMENTENDSATUTC`.
-   No new provider/key/cost is needed. The repository records Free 20 calls/day, 20/minute and one-year
-   history; confirm the existing licensed account remains in that scope through the owner, not a new
-   Codex provider request. Keep the existing account's other use within that shared provider budget.
-4. Check `/api/v1/system/recovery` and authenticated Finance `/cadence/status`, `/observation`,
-   `/features`, `/research/scheduler/status`, `/research/operations/status`. Cadence uses
-   `Finance:Cadence:InternalCheckMinutes=30` and `ProviderWindowStartUtcHour=22` defaults; it resumes
-   at startup after recovery and retries at most next UTC day per failed symbol. Successful ingestion
-   of the target session for all eight instruments must be followed by the exact matching feature
-   lineage; a partial/late response must keep readiness deferred.
-5. For unattended **deterministic** research, the existing setting to activate is
-   `FINANCE__RESEARCHSCHEDULER__ENABLED=true`, with
-   `FINANCE__RESEARCHOPERATIONS__MAINTENANCEPAUSED=false` and
-   `Finance:ResearchScheduler:RecurringProgramMode=false` (default). Defaults remain 02:00 UTC,
-   60-minute checks, two experiments/run. Do not enable finite/LLM recurring mode or provision a model
-   for this path. Existing recovery, exact eight-instrument/session/feature readiness, resource metrics
-   governor and single-flight gates must pass; inspect their reason codes instead of bypassing them.
-   These runtime changes were **not made** here. Disabled scheduler/operations is expected until enabled.
-6. After a due eligible session, verify one completed opportunity and retained autonomous experiments,
-   backtest/robustness IDs and checksums; duplicate ticks must reuse that research effect. Learning
-   sessions can still be zero because this path does not invoke the separate finite learning engine.
-   Measure **cold and repeated** authenticated native and proxy GET latency, confirm the eight EOD
-   dates and check the existing iPhone catalog/details panels. If cold reads still time out, obtain
-   sanitized row/JSON-size and lock/worker timing evidence before another optimization. Synthetic
-   timing does not close the reported production timeout.
+<a id="finance-operational-release-20261201"></a>
+
+## PR139 API-only release preparation — 2026-12-01
+
+**Implemented locally; NOT deployed or activated.** Owner scope is preparation only: no production
+metadata/data/configuration or secrets accessed, no push/merge. GitHub commit lookup confirmed
+`main=7da989ddcad0c8a5b95be344439512d6000a642e`; local HEAD/origin/main agree. SSH `ls-remote`
+failed on system SSH configuration permissions; no permission/configuration change was attempted.
+The branch is `checkpoint/finance-operational-release-20261201`. Accepted product tests and
+architecture were not reopened. All 15 SB1–SB12/PM1–PM3 rows remain unchanged.
+
+The existing runner's `--finance-operational-release` reconstructs the exact overview composition,
+then applies only the four blobs above. Expected deployed revision is
+`6c2bce8f61f7b2ce4e3593a18422a5dc8961c947`. Both actual image IDs must match the **same completed
+private overview receipt**, its composition digest, immutable image labels, source archive/tree and
+pinned build bases. Runtime IDs/digests are read from that verified receipt during future preflight,
+not invented here. Missing, changed or non-PASS evidence stops. The historical PR130 UNKNOWN remains
+immutable: only the content-bound forward decision already consumed by that completed overview
+release is reused; any other pending run still stops.
+
+Only API is built, probed and replaced. Web stays in the unchanged-other-service snapshot, with its
+exact image, container identity, start time and configuration. API entrypoint, privileges, mounts,
+networks, ports, password and provider settings remain unchanged. The shared lock, accepted-main/CI
+checks, six-database backup, two-start candidate/rollback probes and image-only rollback are reused.
+No database restore, new provider/model, order or capital path is introduced. Default mode preserves
+all scheduler settings. The optional `--enable-deterministic-scheduler` changes **only** these existing
+API settings in the candidate's private manifest:
+
+| Setting | Candidate value |
+| --- | --- |
+| `Finance__ResearchScheduler__Enabled` | `true` |
+| `Finance__ResearchScheduler__RecurringProgramMode` | `false` |
+| `Finance__ResearchOperations__MaintenancePaused` | `false` |
+
+Rollback restores the original settings. The receipt records whether activation was requested.
+This avoids the ineffective procedure of editing `.env` while recreating a service from an already
+resolved private `release.json`. The option is available only in this bounded transition, not as a
+standalone configuration editor or a second deployment after PR139 has replaced `6c2bce8`.
+
+### Commands and activation sequence (not executed here)
+
+Source-only reproduction is executable now, without Docker, runtime reads or provider requests:
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 python3 scripts/deploy-standard.py \
+  --revision 7da989ddcad0c8a5b95be344439512d6000a642e \
+  --finance-operational-release --enable-deterministic-scheduler --source-plan
+```
+
+For the later authorized operator, after this tooling has passed ordinary acceptance/CI and is in
+accepted main, run from that clean checkout. `release_revision` is the accepted **tooling** revision;
+application inputs remain fixed to the composition above. Choose whether activation belongs in the
+same deployment before executing. Omit `--enable-deterministic-scheduler` from both commands to ship
+only the API fix. No `--compose` override or reconciliation rewrite is needed.
+
+```sh
+release_revision=$(git rev-parse HEAD)
+PYTHONDONTWRITEBYTECODE=1 python3 scripts/deploy-standard.py \
+  --revision "$release_revision" --finance-operational-release --enable-deterministic-scheduler
+PYTHONDONTWRITEBYTECODE=1 python3 scripts/deploy-standard.py \
+  --revision "$release_revision" --finance-operational-release --enable-deterministic-scheduler --execute
+```
+
+Preflight retains the runner's existing exit **2** with `data inventory/schema/backup DEFERRED`; it is
+not a claim of executable readiness. Existing exact-main/CI and runtime/backup checks still apply.
+Do not execute the unaccepted working tree or deploy full main to bypass a stopped preflight.
+
+Before opting into activation, use the existing owner/operator account evidence and sanitized
+booleans/dates: current **EODHD Free** entitlement, enabled/account-active, token present, expiry and
+recovery clock status. No signup, replacement key or provider request is needed for preparation.
+The accepted implementation limits this worker to the existing eight instruments, daily EOD,
+one-year history, 20 recorded calls/day, 3.1-second spacing and next-UTC-day retry eligibility.
+These are repository-recorded account limits, not a fresh provider-terms verification. Other use of
+the same account shares its budget. The option does not change EODHD, FRED, Alpaca, observation or
+reasoner flags. A disabled/expired provider remains disabled/expired; it must not be silently enabled
+by deployment. Recovery, exact session/feature readiness, existing metrics governor and single-flight
+checks remain authoritative. Preserved scheduler timing/experiment settings apply (defaults:
+02:00 UTC, 60 minutes, two experiments). No finite/LLM recurring mode is enabled.
+
+After an eligible cycle, use authenticated `/api/v1/modules/finance/research/scheduler/status`,
+`/research/scheduler/history`, `/research/operations/status`, `/research/autonomous/runs`,
+`/backtests` and `/robustness` to verify one completed opportunity, experiment/result IDs/checksums
+and no duplicated research effect on later ticks. Check `/cadence/status`, `/observation`, `/features`
+and `/api/v1/system/recovery` for all eight target-session dates, matching feature lineage and clock
+readiness. Do not manually trigger extra research/acquisition to make counters nonzero. Separate
+learning-session counts may remain zero. Retain `RESEARCH / 0 SEK / NONE`.
+
+### Index startup, storage and HTTP limits
+
+The only new SQLite schema object is `ix_observations_canonical_read` on
+`observations(instrument_id,session_date,acquired_utc DESC,revision_id DESC)`. Normal API initialization
+builds it; it consumes database/WAL/temporary space and startup time. Image rollback retains an
+already created index and all subsequent writes; it does not drop the index or restore a database.
+The existing runner backs up **six household databases only**; `/finance-data` is excluded, and API
+probes use empty temporary Finance storage. Thus neither the backup receipt nor the 60-second
+isolated health probe proves index-build time/space or recoverability of the existing Finance DB.
+The actual replacement still has its existing 100-second health deadline. No deadline was enlarged,
+no arbitrary disk threshold or new acceptance gate was added.
+
+During separately authorized operational verification, record free space on the actual Finance
+volume and API temporary filesystem, DB/WAL sizes, startup-to-healthy duration and available space
+after initialization. Use the established private operator path; never dump database contents,
+resolved Compose, tokens or logs. Actual required index-build space/time and Finance backup/restore
+evidence are **not verified by this preparation**. No Finance copying/backup privilege was added.
+An observed timeout, insufficient space or unverifiable recovery condition is a concrete release
+blocker to report with sanitized evidence; do not extend timeouts or retry blindly. Existing known
+failures use image rollback; uncertain outcomes retain `MANUAL_REVIEW_REQUIRED`.
+
+The existing health check does not exercise authenticated Finance reads. After the later restart,
+with the UI closed, measure first and repeated catalog/observation requests through native API and
+Web proxy. The following operator command keeps the password out of argv, history and output;
+it prints only route, request order, status, response size and elapsed time. It does not write data
+or invoke research/provider/model endpoints. No invocation was made in this assignment.
+
+```sh
+python3 - <<'PYHTTP'
+import getpass, time, urllib.error, urllib.request
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        raise RuntimeError('redirect rejected')
+opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+token = getpass.getpass('Existing Finance password: ')
+routes = [('native', 18080), ('proxy', 13000)]
+if input('First route [native/proxy]: ').strip() == 'proxy': routes.reverse()
+for endpoint in ('backtests', 'observation'):
+    for route, port in routes:
+        for attempt in (1, 2):
+            request = urllib.request.Request(
+                f'http://127.0.0.1:{port}/api/v1/modules/finance/{endpoint}',
+                headers={'Authorization': 'Bearer ' + token})
+            start = time.perf_counter()
+            try:
+                with opener.open(request, timeout=15) as response:
+                    body = response.read()
+                    status, size = response.status, len(body)
+            except urllib.error.HTTPError as error:
+                status, size = error.code, 0
+            except (OSError, RuntimeError):
+                status, size = 'FAILED', 0
+            print(route, endpoint, attempt, status, size, round(time.perf_counter()-start, 3))
+PYHTTP
+```
+
+The first route's first catalog request is process-cold only if no earlier reader warmed it.
+Both routes reach the same API/cache: the second route is already warm, not a second cold result.
+Reverse route order on the next otherwise-authorized restart to collect the other cold path.
+Do not claim production latency success from synthetic tests or raise the existing 15-second budget.
+Check the unchanged iPhone catalog/details panels and password protection after HTTP verification.
+
+### Preparation evidence and remaining work
+
+**193 PASS, 1 SKIP**: 13 new operational tests, 12 overview, 34 PR129, 121 STANDARD plus its
+existing explicit Docker opt-in skip, and 13 Media. Synthetic receipts/SQLite and mocked Docker only.
+Coverage includes exact full-tree composition, final main blobs/scalar adaptation, receipt/image/base
+binding, historical forward evidence, API-only build/switch/probes, password/settings preservation,
+activation rollback, startup deadline failure, post-backup writes, service drift and uncertain outcomes.
+
+```sh
+for suite in finance_operational_release finance_overview_release finance_pr129_release standard_deployment media_oneoff; do
+  BIGBRAIN_STANDARD_SYNTHETIC_DOCKER=0 PYTHONDONTWRITEBYTECODE=1 \
+    python3 -m unittest discover -s tests/deployment -p "test_${suite}.py" -q || break
+done
+```
+
+Source-plan and all 15 unchanged SB/PM rows **PASS**; `git diff --check` **PASS**. Documentation:
+**PASS**, 298 Markdown files/62 unique backlog IDs, using unchanged validator checks with only Git
+file-list acquisition supplied from the identical separately run command in a temporary copy.
+Direct validator invocation was **BLOCKED** by `spawnSync git EPERM`. No repository validator change.
+Product tests were not repeated. Runtime preflight, actual receipts/images, CI for this local tooling,
+index resource measurements, authenticated cold/warm HTTP, scheduler progress and iPhone acceptance
+are **NOT RUN**. No current-runtime defect or account state is inferred. Concrete limits: unpublished
+tooling, this environment's SSH failure, and the runner's excluded Finance backup/real-data index
+probe scope. Operator evidence is needed for those operational claims; no new gate is added.
 
 ## H2/H5 release contract — review preparation 2026-11-28
 
