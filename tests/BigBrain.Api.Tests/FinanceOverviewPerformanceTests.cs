@@ -36,7 +36,7 @@ public sealed class FinanceOverviewPerformanceTests(ITestOutputHelper output)
         }
         var dates = Enumerable.Range(0, 366).Select(i => new DateOnly(2025, 1, 1).AddDays(i)).Where(UsMarketCalendar.IsSession).Take(250).ToArray();
         var bars = EodhdCatalog.Watchlist.SelectMany(instrument => dates.Select((date, i) =>
-            new BacktestMarketBar(new(instrument.InstrumentId), "synthetic-market", date, 100+i%30, 101+i%30,
+            new BacktestMarketBar(new(instrument.InstrumentId), "synthetic-market", date, 100 + i % 30, 101 + i % 30,
                 new DateTimeOffset(2024, 12, 31, 0, 0, 0, TimeSpan.Zero), 10000))).ToArray();
         var strategy = new BuyAndHoldResearchStrategy();
         const int runCount = 96;
@@ -75,7 +75,7 @@ public sealed class FinanceOverviewPerformanceTests(ITestOutputHelper output)
         var instrument = EodhdCatalog.Watchlist[0];
         var dates = Enumerable.Range(0, 500).Select(i => new DateOnly(2024, 1, 2).AddDays(i))
             .Where(UsMarketCalendar.IsSession).Take(300).ToArray();
-        var bars = dates.Select((date, i) => new EodhdDailyBar(date, 100+i, 102+i, 99+i, 101+i, 101+i, 1000)).ToArray();
+        var bars = dates.Select((date, i) => new EodhdDailyBar(date, 100 + i, 102 + i, 99 + i, 101 + i, 101 + i, 1000)).ToArray();
         var acquired = new DateTimeOffset(2026, 8, 1, 0, 0, 0, TimeSpan.Zero);
         fixture.Memory.Store(instrument, bars, [1], dates[0], dates[^1], acquired, acquired, 0);
         // A later acquisition changes an OLD date, and must affect canonical lineage/update time
@@ -102,7 +102,7 @@ public sealed class FinanceOverviewPerformanceTests(ITestOutputHelper output)
     {
         var bytes = GC.GetTotalAllocatedBytes(true); var timer = Stopwatch.StartNew();
         var value = read(); timer.Stop();
-        output.WriteLine($"{label}: {timer.Elapsed.TotalMilliseconds:F1} ms; allocated={GC.GetTotalAllocatedBytes(true)-bytes}");
+        output.WriteLine($"{label}: {timer.Elapsed.TotalMilliseconds:F1} ms; allocated={GC.GetTotalAllocatedBytes(true) - bytes}");
         return value;
     }
 }

@@ -114,7 +114,7 @@ public sealed class FinanceEodhdAcquisitionCycleTests
     }
 
     private static EodhdFinanceOptions Active(OverviewFixture fixture) => fixture.Options with
-        { Enabled = true, AccountActive = true, ApiToken = "synthetic-only", BaseUrl = "https://synthetic.invalid/api" };
+    { Enabled = true, AccountActive = true, ApiToken = "synthetic-only", BaseUrl = "https://synthetic.invalid/api" };
     private static FinanceEodhdAcquisitionCycle Cycle(EodhdFinanceOptions options, EodhdMarketMemory memory, Clock clock) =>
         new(options, new(), memory, () => true, clock);
 
@@ -136,8 +136,8 @@ public sealed class FinanceEodhdAcquisitionCycleTests
             if (Failure == "rate-limit") return Task.FromResult(new HttpResponseMessage(HttpStatusCode.TooManyRequests));
             var query = request.RequestUri!.Query.Split('&').Select(x => x.Split('=')).ToDictionary(x => x[0], x => x[1]);
             var target = DateOnly.Parse(query["to"], CultureInfo.InvariantCulture);
-            Assert.Equal(new DateOnly(2025, 8, target.Day+1), DateOnly.Parse(query["from"], CultureInfo.InvariantCulture));
-            var dates = Enumerable.Range(0, 365).Select(i => target.AddDays(i-364)).Where(UsMarketCalendar.IsSession).ToArray();
+            Assert.Equal(new DateOnly(2025, 8, target.Day + 1), DateOnly.Parse(query["from"], CultureInfo.InvariantCulture));
+            var dates = Enumerable.Range(0, 365).Select(i => target.AddDays(i - 364)).Where(UsMarketCalendar.IsSession).ToArray();
             if (Failure == "empty") dates = [];
             if (Failure == "future") dates = [target.AddDays(1)];
             if (Failure == "holiday") dates = [new(2026, 7, 3), target];
@@ -145,8 +145,13 @@ public sealed class FinanceEodhdAcquisitionCycleTests
             var symbolSeed = EodhdCatalog.Watchlist.Single(x => request.RequestUri.AbsolutePath.EndsWith(x.ProviderSymbol, StringComparison.Ordinal)).Symbol.Length;
             var payload = JsonSerializer.Serialize(dates.Select((date, i) => new
             {
-                date = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), open = 100+i+symbolSeed, high = 102+i+symbolSeed,
-                low = 99+i+symbolSeed, close = 101+i+symbolSeed, adjusted_close = 101+i+symbolSeed, volume = 1000+i,
+                date = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                open = 100 + i + symbolSeed,
+                high = 102 + i + symbolSeed,
+                low = 99 + i + symbolSeed,
+                close = 101 + i + symbolSeed,
+                adjusted_close = 101 + i + symbolSeed,
+                volume = 1000 + i,
                 symbol = request.RequestUri.AbsolutePath
             }));
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(payload, Encoding.UTF8, "application/json") });
@@ -157,6 +162,6 @@ public sealed class FinanceEodhdAcquisitionCycleTests
         public Task<FinanceResearchResourceDecision> EvaluateAsync(DateTimeOffset nowUtc, CancellationToken cancellationToken) =>
             Task.FromResult(new FinanceResearchResourceDecision(FinanceResearchResourceDecisionKind.Allow, nowUtc,
                 FinanceResearchResourceGovernorOptions.CurrentVersion, ["synthetic-resource-ready"],
-                new(1, 1, 8L*1024*1024*1024, 100L*1024*1024*1024, 1, null, false, "Healthy", nowUtc), "RESEARCH", 0, "NONE"));
+                new(1, 1, 8L * 1024 * 1024 * 1024, 100L * 1024 * 1024 * 1024, 1, null, false, "Healthy", nowUtc), "RESEARCH", 0, "NONE"));
     }
 }

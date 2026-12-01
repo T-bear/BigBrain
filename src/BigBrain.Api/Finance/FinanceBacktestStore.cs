@@ -79,7 +79,7 @@ internal sealed partial class EodhdMarketMemory
     }
 
     internal string BacktestReadConnectionString => new SqliteConnectionStringBuilder
-        { DataSource = _options.DatabasePath, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString();
+    { DataSource = _options.DatabasePath, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString();
 
     internal static FinanceBacktestCatalog ReadBacktestCatalog(SqliteConnection connection)
     {
@@ -91,8 +91,12 @@ internal sealed partial class EodhdMarketMemory
             if (result is null || result.RunId != reader.GetString(1) || result.Checksum != reader.GetString(2))
                 throw new InvalidDataException("Stored backtest identity does not match its catalog row.");
             // Keep the full native deserialization, including detail arrays. Cache only immutable summaries.
-            runs.Add(Summary(result) with { Parameters = result.Configuration.StrategyParameters.ToImmutableDictionary(),
-                MarketRevisionIds = result.Configuration.MarketRevisionIds.ToImmutableArray(), Limitations = result.Limitations.ToImmutableArray() });
+            runs.Add(Summary(result) with
+            {
+                Parameters = result.Configuration.StrategyParameters.ToImmutableDictionary(),
+                MarketRevisionIds = result.Configuration.MarketRevisionIds.ToImmutableArray(),
+                Limitations = result.Limitations.ToImmutableArray()
+            });
         }
         return new(DateTimeOffset.UtcNow, "RESEARCH",
             [new("buy-and-hold","v1","Buy and hold benchmark",new Dictionary<string,decimal>()),
