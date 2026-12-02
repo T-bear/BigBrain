@@ -272,6 +272,7 @@ public partial class Program
         builder.Services.AddHostedService<FinanceProspectiveCadenceWorker>();
         builder.Services.AddHostedService<FinanceFeatureBuildWorker>();
         builder.Services.AddHostedService<FinanceBacktestBuildWorker>();
+        builder.Services.AddHostedService<FinanceReadProjectionWorker>();
         builder.Services.AddHostedService<FinanceRobustnessBuildWorker>();
         builder.Services.AddSingleton<FinanceResearchOperationsCoordinator>();
         builder.Services.AddHostedService<FinanceResearchOperationsWorker>();

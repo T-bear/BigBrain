@@ -33,6 +33,7 @@ internal static class FinanceBacktestPersistence
         foreach (var item in result.Events) Execute(connection, transaction, "INSERT INTO backtest_events VALUES($run,$sequence,$json)", ("$run", result.RunId), ("$sequence", item.Sequence), ("$json", JsonSerializer.Serialize(item, BacktestJson)));
         foreach (var item in result.Fills) Execute(connection, transaction, "INSERT INTO backtest_fills VALUES($run,$id,$json)", ("$run", result.RunId), ("$id", item.FillId), ("$json", JsonSerializer.Serialize(item, BacktestJson)));
         foreach (var item in result.EquityCurve) Execute(connection, transaction, "INSERT INTO backtest_equity VALUES($run,$date,$json)", ("$run", result.RunId), ("$date", item.Session.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)), ("$json", JsonSerializer.Serialize(item, BacktestJson)));
+        EodhdMarketMemory.StoreBacktestSummary(connection, transaction, result);
         transaction.Commit(); return true;
     }
 

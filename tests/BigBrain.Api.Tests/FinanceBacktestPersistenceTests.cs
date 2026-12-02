@@ -126,7 +126,9 @@ public sealed class FinanceBacktestPersistenceTests
             Assert.Equal(1, command.ExecuteNonQuery());
         }
         var before = Snapshot(connection);
-        var reader = new EodhdFinanceBacktestReader(fixture.Memory());
+        var memory = fixture.Memory();
+        memory.RefreshReadProjections(TestContext.Current.CancellationToken);
+        var reader = new EodhdFinanceBacktestReader(memory);
         Assert.Throws<JsonException>(() => reader.GetResult(result.RunId));
         Assert.Throws<JsonException>(() => reader.GetCatalog());
         Assert.Null(reader.GetResult("missing-synthetic-run"));
@@ -138,17 +140,21 @@ public sealed class FinanceBacktestPersistenceTests
     {
         using var fixture = new Fixture(); using var connection = fixture.Open();
         var first = Result(); FinanceBacktestPersistence.PersistBacktest(connection, first);
-        using var reader = new EodhdFinanceBacktestReader(fixture.Memory());
+        var memory = fixture.Memory();
+        using var reader = new EodhdFinanceBacktestReader(memory);
         Assert.Single(reader.GetCatalog().Runs); Assert.Single(reader.GetCatalog().Runs);
         FinanceBacktestPersistence.PersistBacktest(connection, Result(2));
         Assert.Equal(2, reader.GetCatalog().Runs.Count);
         using var change = connection.CreateCommand();
         change.CommandText = "UPDATE backtest_runs SET result_json='{' WHERE run_id=$id";
         change.Parameters.AddWithValue("$id", first.RunId); change.ExecuteNonQuery();
+        Assert.Throws<FinanceReadProjectionPendingException>(() => reader.GetCatalog());
+        memory.RefreshReadProjections(TestContext.Current.CancellationToken);
         Assert.Throws<JsonException>(() => reader.GetCatalog());
         Assert.Throws<JsonException>(() => reader.GetCatalog());
         change.CommandText = "UPDATE backtest_runs SET result_json=$json,checksum='wrong' WHERE run_id=$id";
         change.Parameters.AddWithValue("$json", JsonSerializer.Serialize(first, Json)); change.ExecuteNonQuery();
+        memory.RefreshReadProjections(TestContext.Current.CancellationToken);
         Assert.Throws<InvalidDataException>(() => reader.GetCatalog());
         change.CommandText = "DELETE FROM backtest_runs"; change.ExecuteNonQuery();
         Assert.Empty(reader.GetCatalog().Runs);
@@ -156,6 +162,142 @@ public sealed class FinanceBacktestPersistenceTests
         Assert.Single(reader.GetCatalog().Runs);
         using var reopened = new EodhdFinanceBacktestReader(fixture.Memory());
         Assert.Equal(JsonSerializer.Serialize(reader.GetCatalog().Runs, Json), JsonSerializer.Serialize(reopened.GetCatalog().Runs, Json));
+    }
+
+    [Fact]
+    public void ProjectionRefreshOfLegacyRowsIsRestartableAndPreservesAllEvidence()
+    {
+        using var fixture = new Fixture(); using var connection = fixture.Open();
+        var result = Result(); FinanceBacktestPersistence.PersistBacktest(connection, result);
+        var before = Snapshot(connection);
+        using var command = connection.CreateCommand();
+        // Simulate pre-projection storage without altering any original row.
+        var triggers = Read(connection, "SELECT name FROM sqlite_master WHERE type='trigger' AND (name LIKE 'retention_%' OR name LIKE 'backtest_catalog_%')");
+        foreach (var trigger in triggers) { command.CommandText = "DROP TRIGGER " + trigger; command.ExecuteNonQuery(); }
+        command.CommandText = "DROP TABLE finance_retention_counts; DROP TABLE backtest_catalog_pending; DROP TABLE backtest_catalog_projection;";
+        command.ExecuteNonQuery();
+        var memory = fixture.Memory();
+        Assert.Throws<FinanceReadProjectionPendingException>(() => memory.BacktestCatalog());
+        Assert.Throws<FinanceReadProjectionPendingException>(() => memory.Snapshot(false, false, false));
+        using var cancelled = new CancellationTokenSource(); cancelled.Cancel();
+        Assert.Throws<OperationCanceledException>(() => memory.RefreshReadProjections(cancelled.Token));
+        Assert.Equal(before, Snapshot(connection));
+        memory = fixture.Memory(); memory.RefreshReadProjections(TestContext.Current.CancellationToken);
+        Assert.Equal(result.RunId, Assert.Single(memory.BacktestCatalog().Runs).RunId);
+        Assert.Equal(before, Snapshot(connection));
+        AssertExactCounts(connection);
+        var restarted = fixture.Memory();
+        Assert.Equal(JsonSerializer.Serialize(memory.BacktestCatalog().Runs), JsonSerializer.Serialize(restarted.BacktestCatalog().Runs));
+        Assert.Equal(JsonSerializer.Serialize(result, Json), JsonSerializer.Serialize(restarted.BacktestResult(result.RunId), Json));
+    }
+
+    [Fact]
+    public void CountsAndSummariesFollowCommitRollbackIgnoreDeleteAndUnrelatedWrites()
+    {
+        using var fixture = new Fixture(); using var connection = fixture.Open();
+        var memory = fixture.Memory(); var result = Result();
+        FinanceBacktestPersistence.PersistBacktest(connection, result); AssertExactCounts(connection);
+        var catalog = JsonSerializer.Serialize(memory.BacktestCatalog().Runs);
+        using (var transaction = connection.BeginTransaction())
+        {
+            using var command = connection.CreateCommand(); command.Transaction = transaction;
+            command.CommandText = "DELETE FROM backtest_runs; DELETE FROM backtest_events; DELETE FROM backtest_equity; DELETE FROM backtest_fills;";
+            command.ExecuteNonQuery(); transaction.Rollback();
+        }
+        Assert.Equal(catalog, JsonSerializer.Serialize(memory.BacktestCatalog().Runs)); AssertExactCounts(connection);
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = "INSERT OR IGNORE INTO backtest_events SELECT * FROM backtest_events; UPDATE finance_cadence SET updated_utc='synthetic';";
+            command.ExecuteNonQuery();
+            AssertExactCounts(connection);
+            Assert.Equal(catalog, JsonSerializer.Serialize(memory.BacktestCatalog().Runs));
+            command.CommandText = "DELETE FROM backtest_runs; DELETE FROM backtest_events; DELETE FROM backtest_equity; DELETE FROM backtest_fills;";
+            command.ExecuteNonQuery();
+        }
+        Assert.Empty(memory.BacktestCatalog().Runs); AssertExactCounts(connection);
+    }
+
+    [Fact]
+    public async Task ConcurrentInitializationAndWritersKeepExactCountsAndCatalog()
+    {
+        using var fixture = new Fixture();
+        var memory = fixture.Memory();
+        using (var connection = fixture.Open())
+        {
+            FinanceBacktestPersistence.PersistBacktest(connection, Result());
+            using var command = connection.CreateCommand();
+            command.CommandText = "UPDATE finance_retention_counts SET row_count=NULL; UPDATE backtest_runs SET created_utc='legacy';";
+            command.ExecuteNonQuery();
+        }
+        await Task.WhenAll(Task.Run(() => memory.RefreshReadProjections(TestContext.Current.CancellationToken), TestContext.Current.CancellationToken), Task.Run(() =>
+        {
+            using var writer = fixture.Open();
+            for (var i = 1; i <= 12; i++) FinanceBacktestPersistence.PersistBacktest(writer, Result(i));
+        }, TestContext.Current.CancellationToken));
+        using var read = fixture.Open(); AssertExactCounts(read);
+        Assert.Equal(13, memory.BacktestCatalog().Runs.Count);
+        Assert.Equal(13, fixture.Memory().BacktestCatalog().Runs.Count);
+    }
+
+    [Fact]
+    public void CountPublicationReconcilesConcurrentInsertDeleteAndRollbackAfterSnapshot()
+    {
+        using var fixture = new Fixture(); using var connection = fixture.Open();
+        var memory = fixture.Memory(); FinanceBacktestPersistence.PersistBacktest(connection, Result());
+        using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE finance_retention_counts SET row_count=NULL,delta=0 WHERE table_name='backtest_events'";
+        command.ExecuteNonQuery();
+        memory.ReadProjectionCountTestHook = table =>
+        {
+            if (table != "backtest_events") return;
+            // Commits strictly after COUNT's snapshot but before materialized publication.
+            command.CommandText = "DELETE FROM backtest_events WHERE sequence=1; INSERT INTO backtest_events VALUES('concurrent',1,'{}')";
+            command.ExecuteNonQuery();
+            using var rollback = connection.BeginTransaction(); command.Transaction = rollback;
+            command.CommandText = "DELETE FROM backtest_events"; command.ExecuteNonQuery(); rollback.Rollback();
+            command.Transaction = null;
+            command.CommandText = "INSERT INTO backtest_events VALUES('concurrent',2,'{}')"; command.ExecuteNonQuery();
+        };
+        memory.RefreshReadProjections(TestContext.Current.CancellationToken);
+        AssertExactCounts(connection);
+    }
+
+    [Fact]
+    public void InvalidDetailArrayAndIdentityNeverBecomeUsableSummary()
+    {
+        using var fixture = new Fixture(); using var connection = fixture.Open();
+        var memory = fixture.Memory(); var result = Result();
+        FinanceBacktestPersistence.PersistBacktest(connection, result);
+        using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE backtest_runs SET result_json=json_set(result_json,'$.events','invalid-array')";
+        command.ExecuteNonQuery();
+        Assert.Throws<FinanceReadProjectionPendingException>(() => memory.BacktestCatalog());
+        memory.RefreshReadProjections(TestContext.Current.CancellationToken);
+        Assert.Throws<JsonException>(() => memory.BacktestCatalog());
+        Assert.Throws<JsonException>(() => memory.BacktestResult(result.RunId));
+        command.CommandText = "UPDATE backtest_runs SET result_json=$json,checksum='wrong'";
+        command.Parameters.AddWithValue("$json", JsonSerializer.Serialize(result, Json)); command.ExecuteNonQuery();
+        memory.RefreshReadProjections(TestContext.Current.CancellationToken);
+        Assert.Throws<InvalidDataException>(() => memory.BacktestCatalog());
+        Assert.Throws<InvalidDataException>(() => memory.BacktestResult(result.RunId));
+    }
+
+    [Fact]
+    public void PendingProjectionReturnsProblemDetailsWithoutInventedResults()
+    {
+        var response = FinanceEndpoints.ReadProjectionResult<FinanceBacktestCatalog>(() => throw new FinanceReadProjectionPendingException());
+        var problem = Assert.IsType<Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult>(response);
+        Assert.Equal(503, problem.StatusCode);
+        Assert.Equal("finance.readProjection.initializing", problem.ProblemDetails.Extensions["code"]);
+    }
+
+    private static void AssertExactCounts(SqliteConnection connection)
+    {
+        foreach (var table in EodhdMarketMemory.RetentionTables)
+        {
+            Assert.Equal(Read(connection, $"SELECT CAST(COUNT(*) AS TEXT) FROM {table}").Single(),
+                Read(connection, $"SELECT CAST(row_count AS TEXT) FROM finance_retention_counts WHERE table_name='{table}'").Single());
+        }
     }
 
     private static string[] Snapshot(SqliteConnection connection) =>

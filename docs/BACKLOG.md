@@ -132,6 +132,15 @@ Källor: [B045–058](history/backlog-before-doc-2b-20261024.md#finance-source-e
 
 ### BB-167 — Finance overview read cost and missed EOD-window recovery
 
+**FORTSATT ÖPPEN / lokal kandidat, 2026-12-02:** operatörens PR139-proveniens matchar.
+Privat inaktiv PRE-INDEX-snapshot: 1 038 runs / 3,53 GB JSON, 8,39 miljoner events och
+1,94 miljoner feature values; kanonisk traversal avbruten, ingen uppgift om saknat live-index.
+Ägaren har auktoriserat beständiga katalogsammanfattningar, exakta räknare utanför GET och en
+kvittoanknuten API-only-release från `bc18db1` med explicit EODHD-opt-in. Implementerat lokalt;
+ursprunglig forskningshistorik, scheduler, Web och kontoinställningar bevaras. Inte publicerat
+eller deployat. [Aktuella tester, initieringskostnad och driftförutsättningar](operations/deployment/README.md#finance-runtime-follow-up-20261202).
+Den äldre statusen nedan beskriver förberedelsen 2026-12-01.
+
 **IMPLEMENTERAT LOKALT / EJ DEPLOYAT, 2026-12-01.** Ägaren rapporterar 15 s timeout för
 katalog och observation via både API och proxy samt gamla EOD-data. Syntetiska mätningar visar
 upprepad full resultatdeserialisering och rangordning av samtliga observationsrevisioner.

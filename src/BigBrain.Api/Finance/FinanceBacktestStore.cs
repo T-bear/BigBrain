@@ -83,19 +83,27 @@ internal sealed partial class EodhdMarketMemory
 
     internal static FinanceBacktestCatalog ReadBacktestCatalog(SqliteConnection connection)
     {
+        using var transaction = connection.BeginTransaction(deferred: true);
+        using var pending = connection.CreateCommand();
+        pending.CommandText = "SELECT EXISTS(SELECT 1 FROM backtest_catalog_pending)";
+        if ((long)pending.ExecuteScalar()! != 0) throw new FinanceReadProjectionPendingException();
         var runs = new List<FinanceBacktestRunSummary>(); using var command = connection.CreateCommand();
-        command.CommandText = "SELECT result_json,run_id,checksum FROM backtest_runs ORDER BY strategy_id,cost_model,run_id";
+        command.CommandText = "SELECT summary_json,run_id,checksum,error FROM backtest_catalog_projection ORDER BY strategy_id,cost_model,run_id";
         using var reader = command.ExecuteReader(); while (reader.Read())
         {
-            var result = JsonSerializer.Deserialize<BacktestResult>(reader.GetString(0), BacktestJson)!;
-            if (result is null || result.RunId != reader.GetString(1) || result.Checksum != reader.GetString(2))
-                throw new InvalidDataException("Stored backtest identity does not match its catalog row.");
-            // Keep the full native deserialization, including detail arrays. Cache only immutable summaries.
-            runs.Add(Summary(result) with
+            if (!reader.IsDBNull(3))
             {
-                Parameters = result.Configuration.StrategyParameters.ToImmutableDictionary(),
-                MarketRevisionIds = result.Configuration.MarketRevisionIds.ToImmutableArray(),
-                Limitations = result.Limitations.ToImmutableArray()
+                if (reader.GetString(3) == "json") throw new JsonException("Stored backtest JSON is invalid.");
+                throw new InvalidDataException("Stored backtest identity is invalid.");
+            }
+            var summary = JsonSerializer.Deserialize<FinanceBacktestRunSummary>(reader.GetString(0), BacktestJson);
+            if (summary is null || summary.RunId != reader.GetString(1) || summary.Checksum != reader.GetString(2))
+                throw new InvalidDataException("Stored backtest identity does not match its catalog row.");
+            runs.Add(summary with
+            {
+                Parameters = summary.Parameters.ToImmutableDictionary(),
+                MarketRevisionIds = summary.MarketRevisionIds.ToImmutableArray(),
+                Limitations = summary.Limitations.ToImmutableArray()
             });
         }
         return new(DateTimeOffset.UtcNow, "RESEARCH",
@@ -107,8 +115,11 @@ internal sealed partial class EodhdMarketMemory
     internal BacktestResult? BacktestResult(string runId)
     {
         using var connection = new SqliteConnection(ConnectionString); connection.Open();
-        var json = ScalarTextOrNull(connection, "SELECT result_json FROM backtest_runs WHERE run_id=$id", ("$id", runId));
-        return json is null ? null : JsonSerializer.Deserialize<BacktestResult>(json, BacktestJson);
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT result_json,run_id,checksum FROM backtest_runs WHERE run_id=$id";
+        command.Parameters.AddWithValue("$id", runId);
+        using var reader = command.ExecuteReader();
+        return reader.Read() ? DeserializeBacktest(reader.GetString(0), reader.GetString(1), reader.GetString(2)) : null;
     }
 
     private static List<BacktestMarketBar> ReadBacktestMarket(SqliteConnection connection, IReadOnlyList<string> revisions)
@@ -133,40 +144,9 @@ internal sealed partial class EodhdMarketMemory
 public interface IFinanceBacktestReader { FinanceBacktestCatalog GetCatalog(); BacktestResult? GetResult(string runId); }
 internal sealed class EodhdFinanceBacktestReader(EodhdMarketMemory memory) : IFinanceBacktestReader, IDisposable
 {
-    private readonly object gate = new();
-    private SqliteConnection? observer;
-    private long version = -1;
-    private FinanceBacktestCatalog? catalog;
-
-    public FinanceBacktestCatalog GetCatalog()
-    {
-        lock (gate)
-        {
-            observer ??= Open();
-            // data_version is meaningful only on the SAME connection. Every writer uses another
-            // connection, so inserts, edits and deletes invalidate this process-local cache.
-            // No TTL, row-count or timestamp heuristic can hide an edited result with the same ID.
-            using var command = observer.CreateCommand(); command.CommandText = "PRAGMA data_version";
-            var current = (long)command.ExecuteScalar()!;
-            if (catalog is null || version != current)
-            {
-                catalog = null; // A failed read must never leave a usable stale catalog.
-                var read = EodhdMarketMemory.ReadBacktestCatalog(observer);
-                catalog = read; version = current;
-            }
-            return catalog with { GeneratedAtUtc = DateTimeOffset.UtcNow };
-        }
-    }
-
-    private SqliteConnection Open()
-    {
-        var connection = new SqliteConnection(memory.BacktestReadConnectionString);
-        try { connection.Open(); return connection; }
-        catch { connection.Dispose(); throw; }
-    }
-
+    public FinanceBacktestCatalog GetCatalog() => memory.BacktestCatalog();
     public BacktestResult? GetResult(string runId) => memory.BacktestResult(runId);
-    public void Dispose() { lock (gate) { observer?.Dispose(); observer = null; catalog = null; version = -1; } }
+    public void Dispose() { }
 }
 
 internal sealed class FinanceBacktestBuildWorker(EodhdFinanceOptions options, EodhdMarketMemory memory, BigBrain.Api.SystemRecovery.SystemRecoveryCoordinator recovery) : BackgroundService
