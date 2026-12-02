@@ -646,6 +646,26 @@ class StandardTests(unittest.TestCase):
         self.dep.source = None
         return api_source, web_source, old
 
+    def test_latency_accepts_only_matching_prior_standard_web(self):
+        api_source, expected = self.private_standard_fixture()
+        web_run = api_source.parent.parent / ('run-' + 'e' * 32)
+        web_run.mkdir(mode=0o700)
+        web_source = web_run / 'release.json'
+        web_source.write_text(json.dumps(self.config))
+        web_source.chmod(0o600)
+        labels = self.runtime['web']['Config']['Labels']
+        labels['com.docker.compose.project.config_files'] = str(web_source)
+        with patch.object(Path, 'home', return_value=self.root), patch.object(
+                self.dep, 'compose_model', side_effect=self.model):
+            with self.assertRaisesRegex(d.Blocked, 'ComposeProvenanceMissing'):
+                self.dep.configuration(self.runtime)
+            self.dep.finance_latency_release = True
+            self.assertEqual(self.dep.configuration(self.runtime), expected)
+            self.dep.source = None
+            labels['com.docker.compose.config-hash'] = 'different'
+            with self.assertRaisesRegex(d.Blocked, 'ComposeRuntimeMismatch'):
+                self.dep.configuration(self.runtime)
+
     def test_private_dual_release_preserves_api_volumes_and_web(self):
         api_source, web_source, old = self.private_dual_release_fixture()
         with patch.object(Path, 'home', return_value=self.root), patch.object(

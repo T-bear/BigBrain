@@ -118,6 +118,12 @@ class ProvenanceTests(operational.ProvenanceTests):
         self.assertEqual(len(proof['bases']),2)
         self.assertEqual(proof['operationalPriorRun'],self.overview.name)
 
+    def test_standard_web_source_must_be_the_recorded_prior_release(self):
+        changed = copy.deepcopy(self.originals)
+        changed['web']['Config']['Labels']['com.docker.compose.project.config_files'] = str(self.folder / 'release.json')
+        with self.assertRaisesRegex(d.Blocked, 'LatencyWebChanged'):
+            d.latency_provenance(changed)
+
     def test_operator_diagnostic_exact_api_base_subset_regression(self):
         import test_finance_runtime_diagnostics as diagnostics
         diagnostic = diagnostics.d
