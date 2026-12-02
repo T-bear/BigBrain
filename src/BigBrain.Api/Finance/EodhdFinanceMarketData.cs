@@ -200,6 +200,7 @@ internal sealed partial class EodhdMarketMemory
         InitializeAutonomousResearchStorage(connection);
         InitializeResearchSchedulerStorage(connection);
         InitializeResearchOperationsStorage(connection);
+        InitializeReadProjectionStorage(connection);
         Execute(connection, null, "UPDATE acquisitions SET outcome='interrupted',reason='marketData.acquisition.interruptedBeforeCommit' WHERE outcome='started'");
     }
 
@@ -275,6 +276,8 @@ internal sealed partial class EodhdMarketMemory
     internal FinanceObservationSnapshot Snapshot(bool enabled, bool configured, bool accountActive)
     {
         using var connection = new SqliteConnection(ConnectionString); connection.Open();
+        using var transaction = connection.BeginTransaction(deferred: true);
+        var retention = Retention(connection, accountActive);
         var rows = new List<(string Instrument, string Symbol, DateOnly Date, decimal Close, DateTimeOffset Acquired, string Revision)>();
         using (var command = connection.CreateCommand())
         {
@@ -291,7 +294,6 @@ internal sealed partial class EodhdMarketMemory
             while (reader.Read()) rows.Add((reader.GetString(0), reader.GetString(1), DateOnly.Parse(reader.GetString(2), CultureInfo.InvariantCulture),
                 decimal.Parse(reader.GetString(3), CultureInfo.InvariantCulture), DateTimeOffset.Parse(reader.GetString(4), CultureInfo.InvariantCulture), reader.GetString(5)));
         }
-        var retention = Retention(connection, accountActive);
         var canUse = enabled && configured && accountActive && retention.State == FinanceRetentionState.Active;
         var watchlist = EodhdCatalog.Watchlist.Select(instrument =>
         {
@@ -390,10 +392,14 @@ internal sealed partial class EodhdMarketMemory
 
     private FinanceRetentionSummary Retention(SqliteConnection connection, bool accountActive)
     {
-        var observations = Scalar(connection, "SELECT COUNT(*) FROM observations"); var revisions = Scalar(connection, "SELECT COUNT(*) FROM revisions"); var payloads = Scalar(connection, "SELECT COUNT(*) FROM payloads");
-        var featureValues = Scalar(connection, "SELECT COUNT(*) FROM feature_values"); var featureRevisions = Scalar(connection, "SELECT COUNT(*) FROM feature_revisions");
-        var backtestRuns = Scalar(connection, "SELECT COUNT(*) FROM backtest_runs"); var backtestEvents = Scalar(connection, "SELECT COUNT(*) FROM backtest_events"); var backtestFills = Scalar(connection, "SELECT COUNT(*) FROM backtest_fills"); var backtestEquity = Scalar(connection, "SELECT COUNT(*) FROM backtest_equity");
-        var evaluations = Scalar(connection, "SELECT COUNT(*) FROM robustness_evaluations"); var windows = Scalar(connection, "SELECT COUNT(*) FROM robustness_windows"); var parameterPoints = Scalar(connection, "SELECT COUNT(*) FROM robustness_parameter_sensitivity"); var costPoints = Scalar(connection, "SELECT COUNT(*) FROM robustness_cost_sensitivity"); var runReferences = Scalar(connection, "SELECT COUNT(*) FROM robustness_run_references");
+        var counts = ReadRetentionCounts(connection);
+        var observations = counts["observations"]; var revisions = counts["revisions"]; var payloads = counts["payloads"];
+        var featureValues = counts["feature_values"]; var featureRevisions = counts["feature_revisions"];
+        var backtestRuns = counts["backtest_runs"]; var backtestEvents = counts["backtest_events"];
+        var backtestFills = counts["backtest_fills"]; var backtestEquity = counts["backtest_equity"];
+        var evaluations = counts["robustness_evaluations"]; var windows = counts["robustness_windows"];
+        var parameterPoints = counts["robustness_parameter_sensitivity"]; var costPoints = counts["robustness_cost_sensitivity"];
+        var runReferences = counts["robustness_run_references"];
         string? receipt = null; using (var command = connection.CreateCommand()) { command.CommandText = "SELECT receipt_id FROM deletion_receipts ORDER BY deleted_utc DESC LIMIT 1"; receipt = command.ExecuteScalar() as string; }
         // No deletion countdown. ExpiredBlocked denotes acquisition/use authority, not a deletion obligation.
         var state = receipt is not null && observations == 0 ? FinanceRetentionState.DeletionComplete :

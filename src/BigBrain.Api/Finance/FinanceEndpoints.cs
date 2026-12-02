@@ -8,17 +8,27 @@ public static class FinanceEndpoints
 {
     private static readonly JsonSerializerOptions JsonOptions = CreateJsonOptions();
 
+    internal static IResult ReadProjectionResult<T>(Func<T> read)
+    {
+        try { return Results.Json(read(), JsonOptions); }
+        catch (FinanceReadProjectionPendingException)
+        {
+            return Results.Problem(statusCode: 503, title: "Finance read data is initializing",
+                extensions: new Dictionary<string, object?> { ["code"] = "finance.readProjection.initializing" });
+        }
+    }
+
     public static IEndpointRouteBuilder MapFinanceEndpoints(this IEndpointRouteBuilder endpoints)
     {
         endpoints.MapGet("/api/v1/modules/finance/observation", (IFinanceObservationReader reader) =>
-            Results.Json(reader.GetSnapshot(), JsonOptions));
+            ReadProjectionResult(() => reader.GetSnapshot()));
         endpoints.MapGet("/api/v1/modules/finance/providers/alpaca/status", () =>
             Results.Json(AlpacaLiveActivationGate.Evaluate(AlpacaBasicIexReadiness.EntitlementPolicy(
                 new DateTimeOffset(2026, 9, 2, 0, 0, 0, TimeSpan.Zero))), JsonOptions));
         endpoints.MapGet("/api/v1/modules/finance/features", (string? instrumentId, string? featureId,
             DateOnly? from, DateOnly? to, DateTimeOffset? knowledgeAsOfUtc, int? limit, IFinanceFeatureReader reader) =>
             Results.Json(reader.GetSnapshot(instrumentId, featureId, from, to, knowledgeAsOfUtc, limit ?? 260), JsonOptions));
-        endpoints.MapGet("/api/v1/modules/finance/backtests", (IFinanceBacktestReader reader) => Results.Json(reader.GetCatalog(), JsonOptions));
+        endpoints.MapGet("/api/v1/modules/finance/backtests", (IFinanceBacktestReader reader) => ReadProjectionResult(() => reader.GetCatalog()));
         endpoints.MapGet("/api/v1/modules/finance/backtests/{runId}", (string runId, int? eventOffset, int? eventLimit,
             int? fillOffset, int? fillLimit, IFinanceBacktestReader reader) =>
         {

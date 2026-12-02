@@ -506,6 +506,11 @@ product measurements above do not establish deployment, account state or product
 
 ## PR139 API-only release preparation — 2026-12-01
 
+**Later owner report, 2026-12-02:** API-only deployment from accepted main
+`bc18db1d192181519d3becfac950efd6f1f7491e` succeeded, deterministic scheduler enabled,
+Web unchanged. The preparation-only statements below describe 2026-12-01, not the current
+owner-reported deployment. See [targeted operational follow-up](#finance-runtime-follow-up-20261202).
+
 **Implemented locally; NOT deployed or activated.** Owner scope is preparation only: no production
 metadata/data/configuration or secrets accessed, no push/merge. GitHub commit lookup confirmed
 `main=7da989ddcad0c8a5b95be344439512d6000a642e`; local HEAD/origin/main agree. SSH `ls-remote`
@@ -650,6 +655,259 @@ Both routes reach the same API/cache: the second route is already warm, not a se
 Reverse route order on the next otherwise-authorized restart to collect the other cold path.
 Do not claim production latency success from synthetic tests or raise the existing 15-second budget.
 Check the unchanged iPhone catalog/details panels and password protection after HTTP verification.
+
+<a id="finance-runtime-follow-up-20261202"></a>
+
+### Targeted runtime follow-up — 2026-12-02
+
+**Current candidate, 2026-12-02 — implemented locally; unpublished, not deployed.** The owner
+authorized the three bounded corrections on `checkpoint/finance-runtime-latency-20261202`:
+durable catalog summaries, exact retention counts outside GET, and one corrected API-only
+follow-up from deployed `bc18db1`. Existing diagnostics are retained below as historical
+preparation; their requests for further diagnostic loops/config-only machinery are superseded.
+
+Operator evidence supplied for this candidate: PR139 provenance **MATCHED** after comparing
+exactly the API SDK/runtime base subset (the overview receipt also contains Web bases).
+The diagnostic fix is preserved and covered by an end-to-end synthetic receipt regression.
+Microsoft.Data.Sqlite aggregates from the **private inactive PRE-INDEX snapshot**: 1,038 runs,
+3,534,664,119 JSON bytes, maximum 11,525,764 bytes; JSON aggregate 46.285 s. Exact counts:
+80,274 observations (3.475 s), 1,937,187 feature values (26.570 s), 8,390,282 events (47.600 s),
+189,159 equity rows (6.968 s), 52,850 fills (3.341 s); other counts below 0.2 s. The snapshot
+predates the canonical index; its old-autoindex scan does **not** show a missing live index.
+Catalog plan has a partial temporary sort. Canonical traversal hit its budget, exit 134:
+**no completed full traversal**. Native/proxy still timed out at 25 s; scheduler healthy/deferred
+`universeIncomplete`, EODHD false. These operator measurements are not independently reread here.
+
+Implementation: additive Finance-owned projection tables/index/triggers; original JSON and all
+research history remain untouched. Existing rows enter a durable pending queue; a recovery-gated
+background worker fully deserializes and validates each result's SQL/JSON run ID/checksum before
+publishing its summary. Native backtest writes publish their summary in the same transaction.
+Other/older writers invalidate summaries transactionally; reads cannot return stale or partial
+catalogs. Malformed results remain stored and cause a fixed error. Full-result retrieval remains
+available and also checks SQL/JSON identity. Catalog GET reads only ordered summaries, without
+a process cache or global monitor. Observation retains the existing complete canonical traversal.
+
+Fourteen counters are initialized with snapshot COUNTs outside requests. Transactional insert/
+delete deltas reconcile concurrent writes in a short publication transaction, avoiding a writer
+lock for the full scan. Readiness is explicit: an uninitialized catalog or count returns **503
+Problem Details**, code `finance.readProjection.initializing`, never zero/partial invented data.
+SQLite progress cancellation interrupts long scans; interrupted work resumes after restart.
+A single largest-result parse is the cancellation granularity within JSON validation. Successful
+response contracts, deterministic scheduler, account settings and all SB1–SB12/PM1–PM3 remain.
+
+The follow-up extends the existing runner with `--finance-latency-release`, bound to the completed
+`bc18db1` build/receipt/composition and its unchanged Web. It overlays exactly six API files onto
+the deployed composition; Program/endpoint changes are bounded hunks, not a full-main deployment.
+`--enable-eodhd` changes only normalized `Finance__Eodhd__Enabled=true`, rejects ambiguous aliases,
+missing/inactive credentials, expired entitlement and scheduler drift. Existing token, Free account,
+expiry, BaseUrl, cadence and scheduler settings are preserved. No config-only release machinery.
+Existing locks, exact-main/CI, private receipts, image identity, backup, two-start probes, other-service
+checks and image/configuration rollback remain in force; rollback never restores a database.
+
+**Local verification and cost — PASS (2026-12-03):** 11 API persistence tests, 8 latency release tests, 4 diagnostic tests; documentation validation and diff check passed. The final projection implementation on the representative 8.29 GB synthetic fixture completed initialization in 197.1 s, returned HTTP-equivalent 503 while pending and 200 when ready, verified all fourteen counts, cancellation and restart. Fresh-process catalog/observation reads took 73.0/121.5 ms, repeats 28.5/20.9 ms. Full largest result retrieval took 190 ms. These are synthetic reader/serializer measurements, not live transport or production performance. The reproducible synthetic
+[projection probe](../../../scripts/diagnostics/finance-runtime-projection-scale.cs) uses the exact
+composed API, matching SQL/JSON identities and engine-shaped arrays (not recomputed scientific
+checksums). HTTP-equivalent timings include the actual endpoint result serializer to a null response
+stream, without network/auth/proxy transport. Process-cold and OS-cache-cold are distinct; no cache
+flush, timeout increase or production-speed claim. Raw sanitized output stays in ignored TestResults.
+
+**Prepared commands, only after later publication, accepted merge/main-CI and existing operational
+prerequisites.** No execution is authorized by this candidate handoff:
+
+```sh
+python3 scripts/deploy-standard.py --revision ACCEPTED_MAIN_SHA --finance-latency-release --enable-eodhd --source-plan
+python3 scripts/deploy-standard.py --revision ACCEPTED_MAIN_SHA --finance-latency-release --enable-eodhd
+# After the existing backup/recovery and operator preconditions are satisfied:
+python3 scripts/deploy-standard.py --revision ACCEPTED_MAIN_SHA --finance-latency-release --enable-eodhd --execute
+```
+
+Preflight exit 2 still means deferred data/backup checks, not PASS. The runner's six household
+backups and empty-Finance probes do **not** establish a Finance backup/restore or production-scale
+initialization proof. Preserve and verify the existing private Finance backup/restore evidence
+before execution; do not extend copying privileges. Supplied snapshot aggregates do not prove a
+restore. Actual build/image probes, backup checks, EODHD account entitlement, remote main/CI and
+production HTTP remain **NOT RUN / operator prerequisites**. No H2/H5/issue57, provider, capital,
+orders, Web or unrelated services enter this correction. No production data/credentials accessed.
+
+**Historical diagnostic preparation (superseded by the candidate above):**
+
+**Prepared; production diagnosis/configuration transition BLOCKED on operator evidence.**
+Owner reports authenticated status reads at 6–87 ms, native and proxy catalog/observation
+timeouts at 25 s, database size 8,937,517,056 bytes and a verified private SQLite backup.
+EODHD is disabled, account-active and token-present; scheduler is enabled, recurring mode
+false and the 2026-12-01 opportunity deferred as `universeIncomplete`. These are owner
+observations, not Codex production measurements. No production DB, payload, token, container
+or private release artifact was accessed by Codex. No runtime change, push, merge or deployment.
+
+**Exact source, not full main.** Read-only remote lookup confirmed main and local HEAD
+`bc18db1d192181519d3becfac950efd6f1f7491e`, tree `f9011604a2191aad1b901aca5d955597d6eb0828`.
+The runner reconstructs API base `873013d`, PR129 acquisition overlay, overview learning GET
+and implementation, then the four PR139 blobs/scalar adaptation listed above. Program/DI and
+the remaining Finance stores come from that base. API image revision should be `bc18db1`;
+unchanged Web keeps revision `6c2bce8` and its overview composition label. The actual immutable
+image IDs, composition digest and completed receipt hashes require operator collection below;
+neither a main SHA nor the owner report supplies those missing values.
+
+Source facts from that reconstruction:
+
+- `FinanceEndpoints.cs` uses synchronous `GetCatalog()` / `GetSnapshot()` without a request
+  cancellation token. A client timeout does not cancel those reads. Both routes share one API
+  and singleton `EodhdFinanceBacktestReader` (`Program.cs`). Repeating a timed-out request can
+  queue behind its still-running catalog monitor lock.
+- `FinanceBacktestStore.cs:ReadBacktestCatalog` selects **every** `result_json`, fully parses
+  events/fills/curves, validates SQL/JSON identity, and retains summaries. Its process-local
+  monitor covers connection, `data_version` check and the full read. `data_version` changes
+  after committed changes **anywhere in the database** on other connections, not just backtest edits. Scheduler operations updates
+  and cadence updates use other connections. Warm-hit measurements require no intervening commit.
+  The catalog ORDER BY also needs a temporary sort with the source-declared indexes.
+- `EodhdFinanceMarketData.cs:Snapshot` enumerates all canonical keys and latest rows, parses
+  them, then calls `Retention`: **14 exact table counts**, including backtest events/equity and
+  feature/robustness history, on every GET. The canonical index accelerates latest-row selection;
+  it does not eliminate the DISTINCT index scan, final sort, materialization or retention counts.
+  Disabling the provider does not bypass this read work. The response's 260 chart points per
+  instrument do not bound database work.
+- Neither source inspection nor total database size attributes the observed 25 s timeouts to
+  SQL, parsing, monitor wait, SQLite contention, storage or thread scheduling. Fast status
+  responses do not establish which expensive-read phase is slow. No speculative API fix made.
+
+**Synthetic scale evidence.** The [manual probe](../../../scripts/diagnostics/finance-runtime-scale.cs)
+was built in Release against the reconstructed API, with the existing friend-assembly name
+`BigBrain.Api.Tests`; it calls the actual readers directly, never the API host. Cached offline
+restore/build passed with zero warnings/errors. Execution used an empty environment except
+PATH and a task-owned `SQLITE_TMPDIR` on workspace disk, no credentials or provider/model clients.
+Namespace isolation was unavailable (`bwrap` network setup denied); no isolation claim follows.
+Fixtures repeat engine-shaped synthetic results with matching SQL/JSON IDs; they are load fixtures,
+not checksum-recomputed scientific evidence. Local disk/OS cache effects are included. These are
+reader timings, not production HTTP timings, and database size alone cannot match its distribution.
+
+| Actual reader / synthetic workload | Elapsed | Cumulative managed allocations |
+| --- | ---: | ---: |
+| Catalog, 512 runs, reader-cold | 4,373.5 ms | 1,833,164,128 bytes |
+| Same catalog, warm | 0.108 ms | 856 bytes |
+| After changed cadence row on another connection, 512 runs | 3,909.7 ms | 1,828,877,224 bytes |
+| Catalog, 4,096 runs, reader-cold | 169,181.7 ms | 14,632,475,336 bytes |
+| Same catalog, warm | 0.034 ms | 856 bytes |
+| Observation, first after large fixture writes | 56,696.6 ms | 1,617,216 bytes |
+| Observation, repeated | 470.0 ms | 1,566,360 bytes |
+
+Final fixture: **8,346,943,488 bytes**, 4,096 runs / 3,593,595,832 result-JSON bytes,
+2,080,000 observations / 2,080 canonical keys and 9,248,768 backtest events. Other retention
+tables are empty or contain only the initial engine result's children, not a reconstruction
+of production. Both readers exceeded 25 s at this larger synthetic scale. Subsequent warm
+observation/event counts took 105.6/102.7 ms; the JSON-byte aggregate itself took 29,521.8 ms.
+Those later timings do not attribute the first observation's 56.7 s to a particular SQL phase.
+No cache eviction, kernel tuning or production performance claim was used.
+
+The recorded 4,096-run follow-up UPDATE repeated the existing cadence value: 0.016 ms was
+another cache hit, **not** an invalidation/reload test. The probe label now distinguishes that
+same-value update. These allocations are cumulative, not peak resident memory. Two earlier large
+fixture preparations failed with SQLite disk-full in the shared `/tmp`; passing measurements use
+`SQLITE_TMPDIR` supplied **before process launch** on workspace disk. No product timeout changed.
+Aggregate output is retained locally at `TestResults/finance-runtime-latency/scale-3.jsonl`.
+Read-only EXPLAIN on that synthetic database with Python SQLite 3.46.1 confirms the catalog's
+temporary sort, canonical covering-index scan/latest-row lookup/final sort, and a covering-primary-
+index scan for event COUNT. This is separate engine evidence, saved as `plans.json` beside the log;
+it does not assert the live engine's plan. Large disposable fixture databases are removed afterward.
+
+**Safe operator collection (not run against production).** From this repository use the
+[aggregate diagnostic](../../../scripts/diagnostics/finance-runtime-readonly.py), with the UI
+closed and no concurrent manual Finance requests. Existing operator access only; no sudo,
+permission changes, new packages, provider calls, DB copying, checkpoint, ANALYZE or restart.
+Run provenance first; STOP on mismatch. It checks current PR139 artifacts/images and retained
+Web identity; it is evidence collection, not complete release approval or drift verification.
+It prints only provenance digests and allowlisted setting booleans. It does not print resolved
+Compose, environment, paths, credentials or logs.
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 python3 scripts/diagnostics/finance-runtime-readonly.py provenance
+PYTHONDONTWRITEBYTECODE=1 python3 scripts/diagnostics/finance-runtime-readonly.py snapshot
+```
+
+For `snapshot`, enter the **existing verified, inactive, self-contained backup** filename at
+the hidden prompt. Do not select the live database or copy a WAL database's main file alone.
+The reader refuses WAL/SHM/journal sidecars, uses `mode=ro&immutable=1`, query-only and memory
+temporary storage. It returns counts, JSON byte/character totals/max/mean, index metadata,
+query plans and first/repeated SQL traversal timings. A 60 s backup-only SQL progress budget and 180 s
+total SQL budget stop further work; a slow filesystem call itself may outlast a VM callback.
+Python SQLite version is printed: its plan is evidence for that backup/engine, not proof of
+the production Microsoft.Data.Sqlite plan. Backup results cannot measure live locks or the
+API's JSON parse time, and may predate current writes. Never upload the database.
+
+In two operator terminals, run the finite 26-s kernel sampling command first, then one HTTP
+probe. `proc` selects the one running API container's host PID via read-only Docker metadata;
+enter `native` and `backtests` for `http`. Do not grant new access if metadata/proc reads fail.
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 python3 scripts/diagnostics/finance-runtime-readonly.py proc
+# In the other terminal, during those samples:
+PYTHONDONTWRITEBYTECODE=1 python3 scripts/diagnostics/finance-runtime-readonly.py http
+```
+
+`proc` emits aggregate thread states, CPU/runqueue/switch counters, kernel wait categories and
+process-owned file-lock/blocked-lock counts. Compare counters over the sample interval; thread
+turnover can reduce totals. It does not attach a tracer or reveal stacks, process arguments,
+thread names or file identities. A futex wait does not identify the catalog monitor; zero file
+locks does not exclude transient SQLite waits or OFD locks. Managed monitor duration and .NET
+thread-pool queue timing remain **unmeasured**, not zero.
+
+`http` sends exactly one authenticated GET with a 25 s wall budget, rejects redirects/proxies,
+discards the body and prints status, bytes, time-to-headers and elapsed time. After a successful
+first request only, repeat for a potential warm read; then select proxy, and similarly observation.
+Stop on timeout/non-200, retain the paired samples, and do not start a second request against
+possibly unfinished synchronous work. The owner has already established both paths time out;
+one paired trace is sufficient initially. No retry loop or longer timeout. Label the first read
+**first observed/cache state unknown** unless an independently authorized restart and absence of
+prior reads prove process-cold. No restart/cache flush is authorized here. Even a repeat can miss
+after a commit; native and proxy do not have separate caches. Return only these sanitized outputs.
+
+**Smallest configuration transition, prepared but not executable yet.** The supported application
+setting is `Finance__Eodhd__Enabled=true` in the API's effective private release manifest. Preserve
+the existing token, active-account and expiry values, BaseUrl, all cadence/scheduler timings and
+limits. Require existing account evidence to cover EODHD Free acquisition now; a local true flag
+is not an account-entitlement check and an expired date must not be erased. Preserve scheduler
+enabled=true, recurring=false, maintenance-paused=false; do not re-enable finite/LLM programs.
+No new key, provider, rights, model, capital, orders, H2/H5 or issue57 scope. All SB1–SB12/PM1–PM3
+requirements and accepted retention/use rights remain unchanged.
+
+This setting is bound once at startup. Editing `.env` does not update the already-resolved
+`release.json`; changing a file without recreating API does not reload its singleton options.
+Enabling it also activates already-registered feature (12 s), reference-backtest (18 s) and
+robustness (24 s) startup workers, in addition to cadence after recovery. It is not a polling-only
+switch. Do not claim current latency is resolved or promise an immediate successful scheduler
+run: recovery, exact eight-instrument session coverage, feature lineage, governor and single-flight
+remain gates. Cadence retains eight symbols, prior-year daily EOD, 20 recorded calls/day,
+3.1-s spacing and next-UTC-day retry eligibility; other use of the account still shares its limits.
+
+The current `--finance-operational-release` accepts the completed **6c2bce8 overview** as its
+starting state and validates that receipt; it cannot rerun from deployed `bc18db1`. There is
+**no supported post-PR139 config-only mode in this revision**. Do not edit the previous receipt,
+relax its baseline, use full-main deployment or manually recreate from an unverified manifest.
+The bounded follow-up mechanism to prepare after receipt collection is a single-use **API
+configuration-only transition**: bind the completed `bc18db1` receipt/composition and exact images,
+clone its private resolved manifest into a new release record, change only that one normalized
+setting, and reuse the exact API image (no build/pull). Preserve both image/source labels; record
+configuration provenance separately. Reject duplicate setting aliases/drift, preserve all other
+settings/access/mounts/networks, snapshot Web/other-service identity, retain existing backup,
+restart/rollback probes and lock/check controls. Recreate only API; rollback restores the original
+API configuration/image while retaining data written since activation. No old receipt rewrite,
+database restore or new privilege. This needs a bounded runner extension and focused synthetic
+tests, including configuration verification/rollback when the image ID is unchanged: existing
+`wait_healthy` activation checks distinguish candidate from rollback by image inequality, which
+does not identify a configuration-only transition. No such execution flag is claimed or
+implemented by these diagnostic instructions.
+
+**Decision point:** collect aggregates/current provenance first. If they do not isolate the slow
+phase, report that limit; any additional application timing instrumentation needs a separately
+bounded candidate. Do not substitute another synthetic-only diagnosis or widen deployment scope.
+
+Verification: **PASS** exact-composite Release build, completed larger-scale reader probe,
+four focused synthetic diagnostic tests (aggregate secrecy/read-only backup, sidecar rejection,
+bounded/no-redirect HTTP and finite kernel sampling), documentation checks and whitespace.
+Direct documentation validation initially passed; final direct invocation was blocked by
+`spawnSync git EPERM`. The final check uses an unchanged validator in a temporary copy with only
+Git file-list acquisition replaced by separately captured output of the identical Git command.
+Production provenance/metrics, account expiry/evidence and configuration-only runner execution:
+**PENDING / NOT RUN**. Web, access code, all 15 SB/PM requirements and deployment runner unchanged.
 
 ### Preparation evidence and remaining work
 

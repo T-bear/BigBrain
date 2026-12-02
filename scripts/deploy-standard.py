@@ -7,6 +7,7 @@ Default is read-only preflight. See docs/policy/lanes.md for authority and limit
 """
 import argparse
 import copy
+import datetime
 from contextlib import closing
 import fcntl
 import hashlib
@@ -570,6 +571,144 @@ def operational_source_contract(revision):
                            'afterBlob': blob_id(new)} for p, old, new in operational_changes()}}
 
 
+LATENCY_RUNTIME = 'bc18db1d192181519d3becfac950efd6f1f7491e'
+LATENCY_FILES = ('FinanceBacktestStore.cs', 'FinanceBacktestPersistence.cs',
+                 'EodhdFinanceMarketData.cs', 'FinanceReadProjections.cs')
+LATENCY_PATHS = {'src/BigBrain.Api/Finance/' + name for name in LATENCY_FILES} | {
+    'src/BigBrain.Api/Program.cs', 'src/BigBrain.Api/Finance/FinanceEndpoints.cs'}
+
+
+def latency_changes(revision):
+    """Overlay only the two reader fixes and their background owner on the deployed composition."""
+    previous = {p: new for p, old, new in operational_changes()}
+    previous.update({p: new for p, old, new in overview_changes() if p.startswith('src/BigBrain.Api/')})
+    for name in LATENCY_FILES:
+        path = 'src/BigBrain.Api/Finance/' + name
+        before = None if name == 'FinanceReadProjections.cs' else previous.get(path, git_file(PR129_BASE, path))
+        if before is not None:
+            need(git_file(LATENCY_RUNTIME, path) == before, 'LatencyBaselineChanged')
+        yield path, before, git_file(revision, path)
+    # Main has unrelated Program/endpoints changes. Transplant exactly the bounded hunks.
+    for path in ('src/BigBrain.Api/Program.cs', 'src/BigBrain.Api/Finance/FinanceEndpoints.cs'):
+        baseline, candidate = git_file(LATENCY_RUNTIME, path), git_file(revision, path)
+        before = previous.get(path, git_file(PR129_BASE, path))
+        if path.endswith('Program.cs'):
+            anchor = b'        builder.Services.AddHostedService<FinanceBacktestBuildWorker>();'
+            addition = b'\n        builder.Services.AddHostedService<FinanceReadProjectionWorker>();'
+            need(baseline.count(anchor) == before.count(anchor) == 1
+                 and candidate == baseline.replace(anchor, anchor + addition), 'LatencyProgramChanged')
+            after = before.replace(anchor, anchor + addition)
+        else:
+            anchor = b'    public static IEndpointRouteBuilder MapFinanceEndpoints'
+            start = b'    internal static IResult ReadProjectionResult<T>'
+            need(candidate.count(start) == candidate.count(anchor) == 1, 'LatencyEndpointsChanged')
+            helper = candidate[candidate.index(start):candidate.index(anchor)]
+            def apply(value):
+                value = value.replace(anchor, helper + anchor)
+                value = value.replace(b'Results.Json(reader.GetSnapshot(), JsonOptions));',
+                                      b'ReadProjectionResult(() => reader.GetSnapshot()));', 1)
+                return value.replace(b'Results.Json(reader.GetCatalog(), JsonOptions));',
+                                     b'ReadProjectionResult(() => reader.GetCatalog()));', 1)
+            need(apply(baseline) == candidate, 'LatencyEndpointsChanged')
+            after = apply(before)
+        yield path, before, after
+
+
+def latency_source_contract(revision):
+    need(re.fullmatch(SHA, revision), 'InvalidRevision')
+    command(['git', 'merge-base', '--is-ancestor', LATENCY_RUNTIME, revision])
+    paths = set(command(['git', 'diff', '--name-only', LATENCY_RUNTIME, revision, '--',
+                         *MEDIA_INPUTS, 'infrastructure/', 'compose.test.yaml']).decode().splitlines())
+    need(paths == LATENCY_PATHS, 'LatencySourceChanged')
+    return {'mode': 'finance-read-latency-api', 'priorRevision': LATENCY_RUNTIME,
+            'operational': operational_source_contract(LATENCY_RUNTIME),
+            'changes': {p: {'beforeBlob': blob_id(old) if old is not None else None,
+                           'afterBlob': blob_id(new)} for p, old, new in latency_changes(revision)}}
+
+
+def eodhd_environment(env):
+    """Explicit opt-in only. Existing Free account/token/entitlement and scheduler stay exact."""
+    normalized = {}
+    for key, value in env.items():
+        name = key.replace('__', ':').lower()
+        need(name not in normalized, 'RuntimeEnvironmentAmbiguous')
+        normalized[name] = value
+    need(normalized.get('finance:eodhd:accountactive', '').lower() == 'true'
+         and bool(normalized.get('finance:eodhd:apitoken', '').strip()), 'EodhdExistingAccountRequired')
+    expiry = normalized.get('finance:eodhd:entitlementendsatutc', '')
+    if expiry:
+        try:
+            end = datetime.datetime.fromisoformat(expiry.replace('Z', '+00:00'))
+            need(end.tzinfo is not None and end > datetime.datetime.now(datetime.timezone.utc), 'EodhdEntitlementExpired')
+        except ValueError:
+            raise Blocked('EodhdEntitlementInvalid') from None
+    need(all(normalized.get(k.replace('__', ':').lower(), '').lower() == v
+             for k, v in DETERMINISTIC_SCHEDULER.items()), 'LatencySchedulerChanged')
+    return {**{k: v for k, v in env.items() if k.replace('__', ':').lower() != 'finance:eodhd:enabled'},
+            'Finance__Eodhd__Enabled': 'true'}
+
+
+def latency_provenance(originals):
+    api, web = originals['api'], originals['web']
+    source = api['Config']['Labels'].get('com.docker.compose.project.config_files', '')
+    need(Deployment.standard_release_compose(source), 'LatencyReceiptMissing')
+    folder = Path(source).parent
+    def read(name):
+        return json.loads(private_release_file(folder / name).read_text())
+    build, receipt, prior, manifest = (read(n) for n in
+        ('build.json', 'receipt.json', 'provenance.json', 'operational-composition.json'))
+    journal = private_release_file(folder / 'journal.jsonl').read_text().splitlines()
+    need(journal and json.loads(journal[-1]).get('phase') == 'PASS', 'LatencyPriorNotCompleted')
+    need(re.fullmatch(r'run-[0-9a-f]{32}', prior.get('priorRun', '')), 'LatencyReceiptMissing')
+    previous = folder.parent / prior['priorRun']
+    previous_receipt = json.loads(private_release_file(previous / 'receipt.json').read_text())
+    old = copy.deepcopy(originals)
+    for role in ROLES:
+        old[role]['Image'] = previous_receipt['images'][role]
+        old[role]['Config']['Labels'] = dict(image_info(old[role]['Image'])['Config']['Labels'])
+        old[role]['Config']['Labels']['com.docker.compose.project.config_files'] = str(previous / 'release.json')
+    need(operational_provenance(old) == prior, 'LatencyPriorProvenanceChanged')
+    expected = {**operational_source_contract(LATENCY_RUNTIME), 'acceptedMain': LATENCY_RUNTIME,
+                'priorComposition': prior['priorComposition'],
+                'priorBuildReceiptSha256': prior['buildReceiptSha256'],
+                'priorOverviewReceiptSha256': prior['overviewReceiptSha256']}
+    need(manifest == expected, 'LatencyCompositionChanged')
+    digest = 'sha256:' + backup.digest(folder / 'operational-composition.json')
+    images = {r: originals[r]['Image'] for r in ROLES}
+    need(build.get('revision') == receipt.get('revision') == LATENCY_RUNTIME
+         and build.get('sourceRevision') == PR129_BASE
+         and build.get('tree') == command(['git', 'rev-parse', PR129_BASE + '^{tree}']).decode().strip()
+         and build.get('archiveSha256') == prior['archiveSha256'] == backup.digest(private_release_file(folder / 'source.tar'))
+         and build.get('overviewSourceComposition') == digest
+         and build.get('pr129SourceComposition') is None and build.get('mediaSourceComposition') is None
+         and build.get('images') == receipt.get('images') == images
+         and receipt.get('previous') == previous_receipt['images']
+         and receipt.get('deterministicSchedulerEnabled') is True, 'LatencyBuildChanged')
+    # API-only builds record exactly SDK/runtime; the prior overview also recorded Web bases.
+    refs = {SDK_REPOSITORY + ':' + SDK_VERSION, RUNTIME_REPOSITORY + ':10.0'}
+    need(set(build.get('bases', {})) == refs
+         and build['bases'] == {ref: prior['bases'][ref] for ref in refs}, 'LatencyBasesChanged')
+    runtime = build.get('runtime', {})
+    need(runtime.get('image') == images['api'] and runtime.get('revision') == LATENCY_RUNTIME
+         and runtime.get('base') == build['bases'][RUNTIME_REPOSITORY + ':10.0']
+         and runtime.get('dockerfileSha256') == backup.digest(private_release_file(folder / 'api.Dockerfile'))
+         and build.get('sdk', {}).get('version') == SDK_VERSION
+         and build['sdk'].get('image') == build['bases'][SDK_REPOSITORY + ':' + SDK_VERSION], 'LatencyBuildChanged')
+    need(read('runtime-baseline.json')['originals']['web'] == runtime_baseline(originals, {})['originals']['web']
+         and images['web'] == receipt['previous']['web'], 'LatencyWebChanged')
+    for role, container in originals.items():
+        image = image_info(container['Image'])
+        need((image.get('Os'), image.get('Architecture')) == ('linux', 'amd64'), 'LatencyRuntimeChanged')
+        for key, value in (('org.opencontainers.image.revision', LATENCY_RUNTIME if role == 'api' else OPERATIONAL_RUNTIME),
+                           (MEDIA_COMPOSITE_LABEL, digest if role == 'api' else prior['priorComposition'])):
+            need(container['Config']['Labels'].get(key) == image['Config'].get('Labels', {}).get(key) == value,
+                 'LatencyRuntimeChanged')
+    return {**prior, 'bases': build['bases'], 'priorRun': folder.name,
+            'priorComposition': digest, 'buildReceiptSha256': backup.digest(folder / 'build.json'),
+            'overviewReceiptSha256': backup.digest(folder / 'receipt.json'),
+            'operationalPriorRun': previous.name}
+
+
 def operational_provenance(originals):
     """The successful overview receipt binds BOTH images; no guessed runtime digests."""
     api = originals['api']
@@ -759,7 +898,7 @@ def validate_reconciliation(state, path, baseline, provenance):
 
 
 def git_guard(revision, originals, media_release=False, media_followup=False, finance_ingress_release=False,
-              finance_pr129_release=False, finance_overview_release=False, finance_operational_release=False):
+              finance_pr129_release=False, finance_overview_release=False, finance_operational_release=False, finance_latency_release=False):
     need(re.fullmatch(SHA, revision), 'InvalidRevision')
     remote = command(['git', 'ls-remote', 'origin', 'refs/heads/main']).decode().split()
     need(remote and remote[0] == revision, 'NotCurrentRemoteMain')
@@ -767,6 +906,13 @@ def git_guard(revision, originals, media_release=False, media_followup=False, fi
     need(not command(['git', 'status', '--porcelain', '--untracked-files=no']).strip(), 'TrackedChanges')
     command(['git', 'merge-base', '--is-ancestor', MEMORY_FETCH, revision])
     need(set(originals) == set(ROLES), 'MissingRuntimeBaseline')
+    if finance_latency_release:
+        need(not (media_release or media_followup or finance_ingress_release or finance_pr129_release
+                  or finance_overview_release or finance_operational_release), 'ReleaseModesConflict')
+        latency_source_contract(revision)
+        evidence = latency_provenance(originals)
+        ci_green(revision)
+        return evidence
     if finance_operational_release:
         need(not (media_release or media_followup or finance_ingress_release or finance_pr129_release
                   or finance_overview_release), 'ReleaseModesConflict')
@@ -1202,7 +1348,7 @@ def verify_private_copy(folder):
 
 class Deployment:
     def __init__(self, revision, images, compose_file, state, media_release=False,
-                 media_followup=False, finance_ingress_release=False, finance_pr129_release=False, finance_overview_release=False, reconciliation=None, finance_operational_release=False, enable_deterministic_scheduler=False):
+                 media_followup=False, finance_ingress_release=False, finance_pr129_release=False, finance_overview_release=False, reconciliation=None, finance_operational_release=False, enable_deterministic_scheduler=False, finance_latency_release=False, enable_eodhd=False):
         self.revision, self.images, self.source, self.state = revision, images, compose_file, state
         self.media_release = media_release or media_followup
         self.media_followup = media_followup
@@ -1215,14 +1361,19 @@ class Deployment:
         need(reconciliation is None or finance_overview_release, 'ReconciliationModeRequired')
         need(not (finance_operational_release and (self.media_release or finance_ingress_release
                  or finance_pr129_release or finance_overview_release or reconciliation)), 'ReleaseModesConflict')
-        self.finance_operational_release = finance_operational_release
+        need(not (finance_latency_release and (self.media_release or finance_ingress_release or finance_pr129_release
+                 or finance_overview_release or finance_operational_release or reconciliation or enable_deterministic_scheduler)), 'ReleaseModesConflict')
+        need(not enable_eodhd or finance_latency_release, 'ReleaseModesConflict')
+        self.finance_latency_release = finance_latency_release
+        self.enable_eodhd = enable_eodhd
+        self.finance_operational_release = finance_operational_release or finance_latency_release
         need(not enable_deterministic_scheduler or finance_operational_release, 'ReleaseModesConflict')
         self.enable_deterministic_scheduler = enable_deterministic_scheduler
         self.finance_overview_release = finance_overview_release
         self.reconciliation = reconciliation
         self.overview_digest = None
         self.finance_pr129_release = finance_pr129_release
-        self.release_roles = ('api',) if (finance_pr129_release or finance_operational_release) else ROLES
+        self.release_roles = ('api',) if (finance_pr129_release or self.finance_operational_release) else ROLES
         self.pr129_digest = None
         self.finance_ingress_token = None
         self.originals = {}
@@ -1244,6 +1395,8 @@ class Deployment:
         self.operation = 'prepare'
 
     def composition_mode(self):
+        if self.finance_latency_release:
+            return {'finance_latency_release': True}
         if self.finance_operational_release:
             return {'finance_operational_release': True}
         return {'finance_overview_release': True} if self.finance_overview_release else {}
@@ -1449,7 +1602,7 @@ class Deployment:
                                   and label == OVERVIEW_PRIOR_COMPOSITION
                                   and old['Image'] == OVERVIEW_API_IMAGE)
             allowed = allowed or (self.finance_operational_release
-                                  and prior['Config'].get('Labels', {}).get('org.opencontainers.image.revision') == OPERATIONAL_RUNTIME
+                                  and prior['Config'].get('Labels', {}).get('org.opencontainers.image.revision') == (LATENCY_RUNTIME if self.finance_latency_release and role == 'api' else OPERATIONAL_RUNTIME)
                                   and label == old['Config']['Labels'].get(MEDIA_COMPOSITE_LABEL))
             need(allowed or not label, 'CompositeRuntimeRequiresReview')
             need(prior['Config'].get('Labels', {}).get('org.opencontainers.image.revision')
@@ -1489,8 +1642,8 @@ class Deployment:
 
     def pending_runs(self):
         if self.finance_operational_release:
-            need(operational_provenance(self.originals) == self.provenance, 'BuildProvenanceChanged')
-            folder = self.state / self.provenance['priorRun']
+            need((latency_provenance if self.finance_latency_release else operational_provenance)(self.originals) == self.provenance, 'BuildProvenanceChanged')
+            folder = self.state / self.provenance.get('operationalPriorRun', self.provenance['priorRun'])
             if self.provenance['forwardSha256']:
                 reference = json.loads(private_release_file(folder / 'forward-reference.json').read_text())
                 no_pending_run(self.state, self.state / reference['file'],
@@ -1547,6 +1700,19 @@ class Deployment:
                 need(not target.is_symlink() and (not target.exists() if before is None
                      else target.is_file() and target.read_bytes() == before), 'OperationalBlobPrecondition')
                 target.write_bytes(after)
+            if self.finance_latency_release:
+                for path, before, after in latency_changes(self.revision):
+                    target = source / path
+                    need(not target.is_symlink() and (not target.exists() if before is None
+                         else target.is_file() and target.read_bytes() == before), 'LatencyBlobPrecondition')
+                    target.write_bytes(after)
+                manifest = {**latency_source_contract(self.revision), 'acceptedMain': self.revision,
+                            'priorComposition': self.provenance['priorComposition'],
+                            'priorBuildReceiptSha256': self.provenance['buildReceiptSha256'],
+                            'priorOperationalReceiptSha256': self.provenance['overviewReceiptSha256']}
+                save(self.folder / 'latency-composition.json', manifest)
+                self.overview_digest = 'sha256:' + backup.digest(self.folder / 'latency-composition.json')
+                return
             manifest = {**operational_source_contract(self.revision), 'acceptedMain': self.revision,
                         'priorComposition': self.provenance['priorComposition'],
                         'priorBuildReceiptSha256': self.provenance['buildReceiptSha256'],
@@ -1714,6 +1880,10 @@ class Deployment:
                             'env': expected['Config']['Env']}
         self.runtime_contract = contract
         self.release = release_config(self.config, self.images)
+        if self.enable_eodhd:
+            env = self.release['services']['api'].get('environment')
+            need(isinstance(env, dict), 'RuntimeEnvironmentUnknown')
+            self.release['services']['api']['environment'] = eodhd_environment(env)
         if self.enable_deterministic_scheduler:
             env = self.release['services']['api'].get('environment')
             need(isinstance(env, dict), 'RuntimeEnvironmentUnknown')
@@ -2013,6 +2183,8 @@ class Deployment:
             value = list(contract['env'])
         else:
             value = list(self.originals[role]['Config']['Env'])
+        if role == 'api' and self.enable_eodhd and image != self.originals[role]['Image']:
+            value = [k + '=' + v for k, v in eodhd_environment(dict(x.split('=', 1) for x in value)).items()]
         if role == 'api' and self.enable_deterministic_scheduler and image != self.originals[role]['Image']:
             value = [k + '=' + v for k, v in scheduler_environment(dict(x.split('=', 1) for x in value)).items()]
         if role == 'api' and self.finance_ingress_release and image != self.originals[role]['Image']:
@@ -2153,7 +2325,8 @@ class Deployment:
             self.prove_restartability(folder)
             need(backup.verify_set(folder) == digest, 'BackupChangedDuringProbe')
             save(self.folder / 'receipt.json', {'revision': self.revision, 'images': self.images,
-                 **({'deterministicSchedulerEnabled': self.enable_deterministic_scheduler} if self.finance_operational_release else {}),
+                 **({'eodhdEnabledOptIn': self.enable_eodhd} if self.finance_latency_release else
+                    {'deterministicSchedulerEnabled': self.enable_deterministic_scheduler} if self.finance_operational_release else {}),
                  'previous': {r: c['Image'] for r, c in self.originals.items()},
                  'backupId': folder.name, 'backupPath': str(folder.relative_to(self.folder)), 'backupManifestSha256': digest})
             self.operation = 'pre-switch.provenance'
@@ -2227,6 +2400,8 @@ def main():
                         help='One-off BB-045 API-only overlay on the receipt-proven deployed source')
     parser.add_argument('--finance-overview-release', action='store_true', help='Bounded PR134–136 API+Web composition')
     parser.add_argument('--finance-operational-release', action='store_true', help='PR139 API-only follow-up from the completed 6c2bce8 overview')
+    parser.add_argument('--finance-latency-release', action='store_true', help='Bounded corrected API release from completed bc18db1 only')
+    parser.add_argument('--enable-eodhd', action='store_true', help='With latency release only: opt in using existing Free account/token/entitlement')
     parser.add_argument('--enable-deterministic-scheduler', action='store_true', help='With PR139 only: enable existing deterministic scheduler; recurring mode off, maintenance pause off')
     parser.add_argument('--source-plan', action='store_true', help='Print exact source composition; Git only, no runtime reads')
     parser.add_argument('--reconciliation', type=Path, help='Explicit forward-only record in the existing STANDARD state directory')
@@ -2234,13 +2409,16 @@ def main():
     parser.add_argument('--accept-historical-gap', action='store_true', help='Explicitly retain UNKNOWN historical baseline/exceptions, forward only')
     parser.add_argument('--execute', action='store_true', help='Separately authorized deployment; default is read-only preflight')
     args = parser.parse_args()
+    need(not args.enable_eodhd or args.finance_latency_release, 'ReleaseModesConflict')
     need(not args.enable_deterministic_scheduler or args.finance_operational_release, 'ReleaseModesConflict')
     os.umask(0o077)
     if args.source_plan:
-        need((args.finance_overview_release != args.finance_operational_release) and not (args.execute or args.reconcile_run or args.reconciliation
+        need((sum((args.finance_overview_release, args.finance_operational_release, args.finance_latency_release)) == 1) and not (args.execute or args.reconcile_run or args.reconciliation
              or args.accept_historical_gap or args.media_release or args.media_followup
              or args.finance_pr129_release or args.finance_ingress_release), 'ReleaseModesConflict')
-        plan = (operational_source_contract if args.finance_operational_release else overview_source_contract)(args.revision)
+        plan = (latency_source_contract if args.finance_latency_release else operational_source_contract if args.finance_operational_release else overview_source_contract)(args.revision)
+        if args.finance_latency_release:
+            plan['runtimeSettings'] = {'Finance__Eodhd__Enabled': 'true'} if args.enable_eodhd else {}
         if args.finance_operational_release:
             plan['runtimeSettings'] = DETERMINISTIC_SCHEDULER if args.enable_deterministic_scheduler else {}
         print(json.dumps(plan, indent=2, sort_keys=True))
@@ -2262,10 +2440,11 @@ def main():
                             finance_pr129_release=args.finance_pr129_release,
                             finance_overview_release=args.finance_overview_release, reconciliation=args.reconciliation,
                             finance_operational_release=args.finance_operational_release,
-                            enable_deterministic_scheduler=args.enable_deterministic_scheduler)
+                            enable_deterministic_scheduler=args.enable_deterministic_scheduler,
+                            finance_latency_release=args.finance_latency_release, enable_eodhd=args.enable_eodhd)
     if not args.execute and not args.reconcile_run:
         deployment.preflight()
-        if args.finance_overview_release or args.finance_operational_release:
+        if args.finance_overview_release or args.finance_operational_release or args.finance_latency_release:
             deployment.pending_runs()
         print('PREFLIGHT BLOCKED: data inventory/schema/backup DEFERRED to separately authorized --execute; no mutations performed')
         raise SystemExit(2)
@@ -2278,7 +2457,7 @@ def main():
     fd = os.open(lock, os.O_CREAT | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
     with os.fdopen(fd, 'w') as stream:
         fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        if not (args.finance_overview_release or args.finance_operational_release):
+        if not (args.finance_overview_release or args.finance_operational_release or args.finance_latency_release):
             no_pending_run(state)
         deployment.preflight()
         if args.reconcile_run:
@@ -2286,7 +2465,7 @@ def main():
             print('FORWARD BASELINE RECORDED: ' + path.name + '; historical run remains NOT_VERIFIABLE / MANUAL_REVIEW_REQUIRED')
             return
         deployment.execute()
-    print(('PASS: PR139 API replaced; Web unchanged; ' + ('deterministic scheduler enabled' if args.enable_deterministic_scheduler else 'scheduler configuration unchanged')) if args.finance_operational_release else
+    print('PASS: corrected Finance API replaced; Web and scheduler unchanged' if args.finance_latency_release else ('PASS: PR139 API replaced; Web unchanged; ' + ('deterministic scheduler enabled' if args.enable_deterministic_scheduler else 'scheduler configuration unchanged')) if args.finance_operational_release else
           'PASS: PR129 API replaced; Web unchanged' if args.finance_pr129_release else 'PASS: API+Web replaced; ' +
           ('Media iPhone/PWA acceptance PENDING' if deployment.media_release
            else 'Finance overview iPhone/PWA acceptance PENDING' if args.finance_overview_release
