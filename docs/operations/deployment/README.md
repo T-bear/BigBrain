@@ -4,6 +4,33 @@ Appliance boot/shutdown uses the [lifecycle runbook](../runbooks/bigbrain-applia
 Docker and `bigbrain.service` must be enabled. The unit performs Compose preflight/readiness
 and bounded stop without embedding secrets. External media and `/mnt/media` are noncritical.
 
+## Finance WIKI preview — 2026-12-03
+
+The STANDARD API-only runner pins the four Finance application files from
+`a86dddfaaf2445f01debdb73abf16c485d8bf2b6` and verifies the prior image and receipt chain for
+PR143 main `aa5d60cdbd66a78274326a7c87a8e29e7c3411d9`. The WIKI transition admits these exact
+source blobs. EODHD, scheduler and Web configuration carry forward. The release reuses the
+existing Finance schema, pinned image bases, locks, backup, two-start probes, and API-only
+image and configuration rollback. The [focused tests](../../../tests/deployment/test_finance_wiki_release.py)
+cover invalid provenance, out-of-scope source/configuration edits and API-only rollback.
+
+```sh
+python3 scripts/deploy-standard.py --revision ACCEPTED_MAIN_SHA --finance-latency-release --source-plan
+python3 scripts/deploy-standard.py --revision ACCEPTED_MAIN_SHA --finance-latency-release
+# Execute after the accepted source and existing operational checks pass.
+python3 scripts/deploy-standard.py --revision ACCEPTED_MAIN_SHA --finance-latency-release --execute
+```
+
+Omit the EODHD opt-in flag to preserve the running configuration. After release, verify API
+identity, EODHD cadence and scheduler. Run the authenticated operator-side
+`finance-historical-backtest-preview` command and compare feature and result checksums with the
+[BigBrain read-only replay](../../architecture/finance/dataset-intake-quarantine.md#bounded-model-free-wiki-replay).
+
+On 2026-12-03, BigBrain's running API and Web matched the PR143 STANDARD receipt chain.
+The private 2026-12-01 Finance snapshot matched the receipt's 8,937,517,056 bytes and reopened
+read-only. The sample verified the expected research tables and 3,722 WIKI rows. The snapshot
+contained EODHD SPY sessions through 2026-10-02. Current full-volume restore remains unverified.
+
 ## PR129 / BB-045 — bounded API-only candidate, 2026-11-29
 
 **PR130 failure investigation, 2026-11-29:** the supplied main baseline is
