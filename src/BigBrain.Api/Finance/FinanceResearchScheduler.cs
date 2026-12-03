@@ -91,17 +91,18 @@ internal sealed partial class EodhdMarketMemory
     }
     internal FinanceResearchDataReadiness ResearchDataReadiness(DateOnly requiredDate)
     {
+        // Scheduled research uses the same canonical EODHD inputs as BuildFeatures.
         var expected = EodhdCatalog.Watchlist.Select(x => x.InstrumentId).Order(StringComparer.Ordinal).ToArray();
         using var c = new SqliteConnection(ConnectionString); c.Open(); var current = new List<string>(); var stale = new List<string>(); var missing = new List<string>();
         foreach (var instrument in expected)
         {
-            using var x = c.CreateCommand(); x.CommandText = "SELECT session_date,revision_id FROM observations WHERE instrument_id=$instrument ORDER BY session_date DESC,acquired_utc DESC,revision_id DESC LIMIT 1"; x.Parameters.AddWithValue("$instrument", instrument); using var r = x.ExecuteReader();
+            using var x = c.CreateCommand(); x.CommandText = "SELECT session_date,revision_id FROM observations WHERE instrument_id=$instrument AND provider=$provider ORDER BY session_date DESC,acquired_utc DESC,revision_id DESC LIMIT 1"; x.Parameters.AddWithValue("$instrument", instrument); x.Parameters.AddWithValue("$provider", Provider); using var r = x.ExecuteReader();
             if (!r.Read()) { missing.Add(instrument); continue; }
             var date = DateOnly.Parse(r.GetString(0), CultureInfo.InvariantCulture); if (date != requiredDate) { stale.Add(instrument); continue; }
             current.Add(instrument);
         }
         if (missing.Count > 0 || stale.Count > 0) return new(requiredDate, expected, current, stale, missing, null, null, false, "finance.research.scheduler.universeIncomplete");
-        var canonicalRevisions = new List<string>(); using (var lineage = c.CreateCommand()) { lineage.CommandText = "SELECT DISTINCT revision_id FROM (SELECT revision_id,ROW_NUMBER() OVER(PARTITION BY instrument_id,session_date ORDER BY acquired_utc DESC,revision_id DESC) rank FROM observations WHERE session_date<=$date) WHERE rank=1 ORDER BY revision_id"; lineage.Parameters.AddWithValue("$date", requiredDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)); using var r = lineage.ExecuteReader(); while (r.Read()) canonicalRevisions.Add(r.GetString(0)); }
+        var canonicalRevisions = new List<string>(); using (var lineage = c.CreateCommand()) { lineage.CommandText = "SELECT DISTINCT revision_id FROM (SELECT revision_id,ROW_NUMBER() OVER(PARTITION BY instrument_id,session_date ORDER BY acquired_utc DESC,revision_id DESC) rank FROM observations WHERE provider=$provider AND session_date<=$date) WHERE rank=1 ORDER BY revision_id"; lineage.Parameters.AddWithValue("$date", requiredDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)); lineage.Parameters.AddWithValue("$provider", Provider); using var r = lineage.ExecuteReader(); while (r.Read()) canonicalRevisions.Add(r.GetString(0)); }
         using var feature = c.CreateCommand(); feature.CommandText = "SELECT revision_id,source_revisions_json,coverage_to FROM feature_revisions WHERE coverage_to=$date ORDER BY created_utc DESC,revision_id DESC"; feature.Parameters.AddWithValue("$date", requiredDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)); using var reader = feature.ExecuteReader(); var candidates = new List<(string Id, string[] Sources, DateOnly? Coverage)>(); while (reader.Read()) candidates.Add((reader.GetString(0), JsonSerializer.Deserialize<string[]>(reader.GetString(1)) ?? [], reader.IsDBNull(2) ? null : DateOnly.Parse(reader.GetString(2), CultureInfo.InvariantCulture)));
         if (candidates.Count == 0) return new(requiredDate, expected, current, stale, missing, null, null, false, "finance.research.scheduler.featuresNotReady");
         var normalized = canonicalRevisions.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray(); var matching = candidates.Where(x => x.Sources.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).SequenceEqual(normalized, StringComparer.Ordinal)).ToArray();

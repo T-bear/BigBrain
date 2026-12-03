@@ -572,13 +572,15 @@ def operational_source_contract(revision):
 
 
 LATENCY_RUNTIME = 'bc18db1d192181519d3becfac950efd6f1f7491e'
+LINEAGE_BASE = 'ac7902f062add7caaeebdb71153516808e1dae42'
+LINEAGE_PATH = 'src/BigBrain.Api/Finance/FinanceResearchScheduler.cs'
 LATENCY_FILES = ('FinanceBacktestStore.cs', 'FinanceBacktestPersistence.cs',
                  'EodhdFinanceMarketData.cs', 'FinanceReadProjections.cs')
 LATENCY_PATHS = {'src/BigBrain.Api/Finance/' + name for name in LATENCY_FILES} | {
     'src/BigBrain.Api/Program.cs', 'src/BigBrain.Api/Finance/FinanceEndpoints.cs'}
 
 
-def latency_changes(revision):
+def latency_changes(revision, include_lineage=False):
     """Overlay only the two reader fixes and their background owner on the deployed composition."""
     previous = {p: new for p, old, new in operational_changes()}
     previous.update({p: new for p, old, new in overview_changes() if p.startswith('src/BigBrain.Api/')})
@@ -613,17 +615,28 @@ def latency_changes(revision):
             after = apply(before)
         yield path, before, after
 
+    if include_lineage:
+        before = git_file(LINEAGE_BASE, LINEAGE_PATH)
+        need(before == git_file(PR129_BASE, LINEAGE_PATH), 'LineageBaselineChanged')
+        yield LINEAGE_PATH, before, git_file(revision, LINEAGE_PATH)
+
 
 def latency_source_contract(revision):
     need(re.fullmatch(SHA, revision), 'InvalidRevision')
     command(['git', 'merge-base', '--is-ancestor', LATENCY_RUNTIME, revision])
     paths = set(command(['git', 'diff', '--name-only', LATENCY_RUNTIME, revision, '--',
                          *MEDIA_INPUTS, 'infrastructure/', 'compose.test.yaml']).decode().splitlines())
-    need(paths == LATENCY_PATHS, 'LatencySourceChanged')
-    return {'mode': 'finance-read-latency-api', 'priorRevision': LATENCY_RUNTIME,
+    include_lineage = LINEAGE_PATH in paths
+    need(paths == (LATENCY_PATHS | {LINEAGE_PATH} if include_lineage else LATENCY_PATHS), 'LatencySourceChanged')
+    if include_lineage:
+        command(['git', 'merge-base', '--is-ancestor', LINEAGE_BASE, revision])
+        changed = command(['git', 'diff', '--name-only', LINEAGE_BASE, revision, '--',
+                           *MEDIA_INPUTS, 'infrastructure/', 'compose.test.yaml']).decode().splitlines()
+        need(changed == [LINEAGE_PATH], 'LineageSourceChanged')
+    return {'mode': 'finance-read-latency-api', 'priorRevision': LINEAGE_BASE if include_lineage else LATENCY_RUNTIME,
             'operational': operational_source_contract(LATENCY_RUNTIME),
             'changes': {p: {'beforeBlob': blob_id(old) if old is not None else None,
-                           'afterBlob': blob_id(new)} for p, old, new in latency_changes(revision)}}
+                           'afterBlob': blob_id(new)} for p, old, new in latency_changes(revision, include_lineage)}}
 
 
 def eodhd_environment(env):
@@ -710,6 +723,63 @@ def latency_provenance(originals):
             'priorComposition': digest, 'buildReceiptSha256': backup.digest(folder / 'build.json'),
             'overviewReceiptSha256': backup.digest(folder / 'receipt.json'),
             'operationalPriorRun': previous.name}
+
+
+def lineage_provenance(originals):
+    api = originals['api']
+    source = api['Config']['Labels'].get('com.docker.compose.project.config_files', '')
+    need(Deployment.standard_release_compose(source), 'LatencyReceiptMissing')
+    folder = Path(source).parent
+
+    def read(name):
+        return json.loads(private_release_file(folder / name).read_text())
+
+    journal = private_release_file(folder / 'journal.jsonl').read_text().splitlines()
+    need(journal and json.loads(journal[-1]).get('phase') == 'PASS', 'LatencyPriorNotCompleted')
+    build, receipt, prior, manifest = (read(name) for name in
+        ('build.json', 'receipt.json', 'provenance.json', 'latency-composition.json'))
+    need(re.fullmatch(r'run-[0-9a-f]{32}', prior.get('priorRun', '')), 'LatencyReceiptMissing')
+    previous = folder.parent / prior['priorRun']
+    previous_receipt = json.loads(private_release_file(previous / 'receipt.json').read_text())
+    old = copy.deepcopy(originals)
+    old_api = old['api']
+    old_api['Image'] = previous_receipt['images']['api']
+    old_api['Config']['Labels'] = dict(image_info(old_api['Image'])['Config']['Labels'])
+    old_api['Config']['Labels']['com.docker.compose.project.config_files'] = str(previous / 'release.json')
+    need(latency_provenance(old) == prior, 'LatencyPriorProvenanceChanged')
+    expected = {**latency_source_contract(LINEAGE_BASE), 'acceptedMain': LINEAGE_BASE,
+                'priorComposition': prior['priorComposition'],
+                'priorBuildReceiptSha256': prior['buildReceiptSha256'],
+                'priorOperationalReceiptSha256': prior['overviewReceiptSha256']}
+    need(manifest == expected, 'LatencyCompositionChanged')
+    digest = 'sha256:' + backup.digest(folder / 'latency-composition.json')
+    images = {role: originals[role]['Image'] for role in ROLES}
+    need(build.get('revision') == receipt.get('revision') == LINEAGE_BASE
+         and build.get('sourceRevision') == PR129_BASE
+         and build.get('tree') == command(['git', 'rev-parse', PR129_BASE + '^{tree}']).decode().strip()
+         and build.get('archiveSha256') == prior['archiveSha256'] == backup.digest(private_release_file(folder / 'source.tar'))
+         and build.get('overviewSourceComposition') == digest
+         and build.get('pr129SourceComposition') is None and build.get('mediaSourceComposition') is None
+         and build.get('images') == receipt.get('images') == images
+         and receipt.get('previous') == previous_receipt['images']
+         and receipt.get('eodhdEnabledOptIn') is True
+         and build.get('bases') == prior['bases'], 'LatencyBuildChanged')
+    runtime = build.get('runtime', {})
+    need(runtime.get('image') == images['api'] and runtime.get('revision') == LINEAGE_BASE
+         and runtime.get('base') == build['bases'][RUNTIME_REPOSITORY + ':10.0']
+         and runtime.get('dockerfileSha256') == backup.digest(private_release_file(folder / 'api.Dockerfile'))
+         and build.get('sdk', {}).get('version') == SDK_VERSION
+         and build['sdk'].get('image') == build['bases'][SDK_REPOSITORY + ':' + SDK_VERSION], 'LatencyBuildChanged')
+    need(images['web'] == receipt['previous']['web']
+         and read('runtime-baseline.json')['originals']['web'] == runtime_baseline(originals, {})['originals']['web'],
+         'LatencyWebChanged')
+    image = image_info(images['api'])
+    need((image.get('Os'), image.get('Architecture')) == ('linux', 'amd64'), 'LatencyRuntimeChanged')
+    for key, value in (('org.opencontainers.image.revision', LINEAGE_BASE), (MEDIA_COMPOSITE_LABEL, digest)):
+        need(api['Config']['Labels'].get(key) == image['Config'].get('Labels', {}).get(key) == value, 'LatencyRuntimeChanged')
+    return {**prior, 'priorRun': folder.name, 'priorComposition': digest,
+            'buildReceiptSha256': backup.digest(folder / 'build.json'),
+            'overviewReceiptSha256': backup.digest(folder / 'receipt.json')}
 
 
 def operational_provenance(originals):
@@ -912,8 +982,9 @@ def git_guard(revision, originals, media_release=False, media_followup=False, fi
     if finance_latency_release:
         need(not (media_release or media_followup or finance_ingress_release or finance_pr129_release
                   or finance_overview_release or finance_operational_release), 'ReleaseModesConflict')
-        latency_source_contract(revision)
-        evidence = latency_provenance(originals)
+        contract = latency_source_contract(revision)
+        provenance = lineage_provenance if contract['priorRevision'] == LINEAGE_BASE else latency_provenance
+        evidence = provenance(originals)
         ci_green(revision)
         return evidence
     if finance_operational_release:
@@ -1612,7 +1683,9 @@ class Deployment:
                                   and label == OVERVIEW_PRIOR_COMPOSITION
                                   and old['Image'] == OVERVIEW_API_IMAGE)
             allowed = allowed or (self.finance_operational_release
-                                  and prior['Config'].get('Labels', {}).get('org.opencontainers.image.revision') == (LATENCY_RUNTIME if self.finance_latency_release and role == 'api' else OPERATIONAL_RUNTIME)
+                                  and prior['Config'].get('Labels', {}).get('org.opencontainers.image.revision') in (
+                                      (LATENCY_RUNTIME, LINEAGE_BASE) if self.finance_latency_release and role == 'api'
+                                      else (OPERATIONAL_RUNTIME,))
                                   and label == old['Config']['Labels'].get(MEDIA_COMPOSITE_LABEL))
             need(allowed or not label, 'CompositeRuntimeRequiresReview')
             need(prior['Config'].get('Labels', {}).get('org.opencontainers.image.revision')
@@ -1652,7 +1725,11 @@ class Deployment:
 
     def pending_runs(self):
         if self.finance_operational_release:
-            need((latency_provenance if self.finance_latency_release else operational_provenance)(self.originals) == self.provenance, 'BuildProvenanceChanged')
+            provenance = operational_provenance
+            if self.finance_latency_release:
+                prior_revision = self.originals['api']['Config']['Labels'].get('org.opencontainers.image.revision')
+                provenance = lineage_provenance if prior_revision == LINEAGE_BASE else latency_provenance
+            need(provenance(self.originals) == self.provenance, 'BuildProvenanceChanged')
             folder = self.state / self.provenance.get('operationalPriorRun', self.provenance['priorRun'])
             if self.provenance['forwardSha256']:
                 reference = json.loads(private_release_file(folder / 'forward-reference.json').read_text())
@@ -1711,12 +1788,13 @@ class Deployment:
                      else target.is_file() and target.read_bytes() == before), 'OperationalBlobPrecondition')
                 target.write_bytes(after)
             if self.finance_latency_release:
-                for path, before, after in latency_changes(self.revision):
+                contract = latency_source_contract(self.revision)
+                for path, before, after in latency_changes(self.revision, LINEAGE_PATH in contract['changes']):
                     target = source / path
                     need(not target.is_symlink() and (not target.exists() if before is None
                          else target.is_file() and target.read_bytes() == before), 'LatencyBlobPrecondition')
                     target.write_bytes(after)
-                manifest = {**latency_source_contract(self.revision), 'acceptedMain': self.revision,
+                manifest = {**contract, 'acceptedMain': self.revision,
                             'priorComposition': self.provenance['priorComposition'],
                             'priorBuildReceiptSha256': self.provenance['buildReceiptSha256'],
                             'priorOperationalReceiptSha256': self.provenance['overviewReceiptSha256']}
