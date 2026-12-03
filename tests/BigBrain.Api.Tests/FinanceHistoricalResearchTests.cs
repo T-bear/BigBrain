@@ -15,7 +15,7 @@ public sealed class FinanceHistoricalResearchTests
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private const string Hash = HistoricalResearchAdmission.Artifact;
 
-    private static RecurringResearchAuthorization Seed(FinanceMarketObservationTests.Database db, bool changeHoldout = false)
+    internal static RecurringResearchAuthorization Seed(FinanceMarketObservationTests.Database db, bool changeHoldout = false)
     {
         var root = Path.GetDirectoryName(db.Path)!;
         _ = new FinanceDatasetIntakeStore(new() { DatabasePath = db.Path }, new()

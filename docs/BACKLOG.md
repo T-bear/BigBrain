@@ -187,6 +187,8 @@ bevisad och inga runtimeinställningar ändrades. [Mätningar, begränsningar oc
 
 ### BB-045 / BB-073 — öppna fullständiga data- och forward-evidenskrav
 
+Inventeringen 2026-12-03 verifierade WIKI-revisionen, Google-arbetsbokens 18 forskningsrevisioner, den befintliga Zenodo-kandidaten och faktisk EODHD-insamling. Se [datainventeringen](architecture/finance/dataset-intake-quarantine.md#extended-market-memory--archived-data-verified-2026-12-03) för täckning och [källbesluten](architecture/finance/market-data-provider-selection.md#extended-market-memory--source-decision-2026-12-03) för BB-082:s öppna frågor.
+
 2026-11-20, Linux-operatörsisolering efter accepterad PR #113:
 avgränsad syntetisk test-/hotmodellcheckpoint
 `checkpoint/finance-os-isolation-20261120`, utan produktionsfunktion.

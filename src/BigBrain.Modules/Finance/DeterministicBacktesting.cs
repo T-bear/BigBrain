@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace BigBrain.Modules.Finance;
 
@@ -78,7 +79,12 @@ public sealed record BacktestRunConfiguration(IReadOnlyList<string> MarketRevisi
     StrategyIdentity Strategy, IReadOnlyDictionary<string, decimal> StrategyParameters, string SimulationModel,
     BacktestCostModel CostModel, decimal InitialCapital, IReadOnlyList<string> Universe, DateOnly From, DateOnly To,
     string SizingPolicy, int Seed, string? EvaluationContext = null, BacktestFillModel? FillModel = null,
-    ResearchDatasetLineage? ResearchDatasetLineage = null);
+    ResearchDatasetLineage? ResearchDatasetLineage = null)
+{
+    // Omit absent lineage so every existing configuration/run/checksum keeps its identity.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public BoundedHistoricalBacktestLineage? HistoricalLineage { get; init; }
+}
 public sealed record BacktestFill(string FillId, string InstrumentId, DateOnly IntentSession, DateOnly FillSession,
     string Side, int Quantity, decimal ReferenceOpen, decimal FillPrice, decimal Commission, decimal EstimatedSlippage,
     decimal CashBefore, decimal CashAfter, int PositionBefore, int PositionAfter, decimal EstimatedSpreadCost = 0);
@@ -222,7 +228,11 @@ public static class DeterministicBacktestEngine
             attempts.Count(x => x.Status != "FILLED"));
         var runId = "backtest-" + Hash(Canonical(configuration))[7..23];
         var provisional = new BacktestResult(runId, "", configuration, metrics, fills, events, curve, "RESEARCH",
-            ["Raw OHLC is not corporate-action adjusted; results are engineering/research evidence only.", "One-year current-survivor universe is not robust validation.", "Spread and slippage are explicit simulation assumptions, not observed quotes or intraday execution evidence.", "Next-session-open fills assume full liquidity; daily volume is not used as proof of intraday capacity and partial fills are not modeled."], attempts);
+            ["Raw OHLC is not corporate-action adjusted; results are engineering/research evidence only.",
+                configuration.HistoricalLineage is null ? "One-year current-survivor universe is not robust validation." : "A fixed historical slice with unknown prior exposure is not robust or prospective validation.",
+                "Spread and slippage are explicit simulation assumptions, not observed quotes or intraday execution evidence.", "Next-session-open fills assume full liquidity; daily volume is not used as proof of intraday capacity and partial fills are not modeled."], attempts);
+        if (configuration.HistoricalLineage is { } historical)
+            provisional = provisional with { Limitations = provisional.Limitations.Concat(historical.Limitations).Distinct(StringComparer.Ordinal).ToArray() };
         return provisional with { Checksum = Hash(JsonSerializer.Serialize(provisional, JsonOptions)) };
 
         void Reject(string instrumentId, (ResearchIntentKind Kind, DateOnly Session, DateOnly ExpectedFill, DateTimeOffset Knowledge) request,

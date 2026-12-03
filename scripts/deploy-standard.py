@@ -574,13 +574,23 @@ def operational_source_contract(revision):
 LATENCY_RUNTIME = 'bc18db1d192181519d3becfac950efd6f1f7491e'
 LINEAGE_BASE = 'ac7902f062add7caaeebdb71153516808e1dae42'
 LINEAGE_PATH = 'src/BigBrain.Api/Finance/FinanceResearchScheduler.cs'
+# One source-only WIKI preview transition from the completed PR143 API.
+# Documentation/tests/release tooling may advance; application/build inputs may not.
+WIKI_BASE = 'aa5d60cdbd66a78274326a7c87a8e29e7c3411d9'
+WIKI_SOURCE = 'a86dddfaaf2445f01debdb73abf16c485d8bf2b6'
+WIKI_PATHS = {
+    'src/BigBrain.Api/Finance/FinanceBoundedHistoricalResearch.cs': False,
+    'src/BigBrain.Api/Finance/FinanceHistoricalResearchCommand.cs': True,
+    'src/BigBrain.Modules/Finance/BoundedHistoricalBacktestLineage.cs': False,
+    'src/BigBrain.Modules/Finance/DeterministicBacktesting.cs': True,
+}
 LATENCY_FILES = ('FinanceBacktestStore.cs', 'FinanceBacktestPersistence.cs',
                  'EodhdFinanceMarketData.cs', 'FinanceReadProjections.cs')
 LATENCY_PATHS = {'src/BigBrain.Api/Finance/' + name for name in LATENCY_FILES} | {
     'src/BigBrain.Api/Program.cs', 'src/BigBrain.Api/Finance/FinanceEndpoints.cs'}
 
 
-def latency_changes(revision, include_lineage=False):
+def latency_changes(revision, include_lineage=False, include_wiki=False):
     """Overlay only the two reader fixes and their background owner on the deployed composition."""
     previous = {p: new for p, old, new in operational_changes()}
     previous.update({p: new for p, old, new in overview_changes() if p.startswith('src/BigBrain.Api/')})
@@ -620,6 +630,13 @@ def latency_changes(revision, include_lineage=False):
         need(before == git_file(PR129_BASE, LINEAGE_PATH), 'LineageBaselineChanged')
         yield LINEAGE_PATH, before, git_file(revision, LINEAGE_PATH)
 
+    if include_wiki:
+        for path, existed in WIKI_PATHS.items():
+            before = git_file(WIKI_BASE, path) if existed else None
+            if existed:
+                need(before == git_file(PR129_BASE, path), 'WikiBaselineChanged')
+            yield path, before, git_file(WIKI_SOURCE, path)
+
 
 def latency_source_contract(revision):
     need(re.fullmatch(SHA, revision), 'InvalidRevision')
@@ -627,16 +644,28 @@ def latency_source_contract(revision):
     paths = set(command(['git', 'diff', '--name-only', LATENCY_RUNTIME, revision, '--',
                          *MEDIA_INPUTS, 'infrastructure/', 'compose.test.yaml']).decode().splitlines())
     include_lineage = LINEAGE_PATH in paths
-    need(paths == (LATENCY_PATHS | {LINEAGE_PATH} if include_lineage else LATENCY_PATHS), 'LatencySourceChanged')
-    if include_lineage:
+    include_wiki = bool(paths & WIKI_PATHS.keys())
+    expected_paths = LATENCY_PATHS | ({LINEAGE_PATH} if include_lineage else set())
+    need(paths == expected_paths | (WIKI_PATHS.keys() if include_wiki else set()), 'LatencySourceChanged')
+    if include_wiki:
+        need(include_lineage, 'WikiBaselineChanged')
+        command(['git', 'merge-base', '--is-ancestor', WIKI_BASE, WIKI_SOURCE])
+        command(['git', 'merge-base', '--is-ancestor', WIKI_SOURCE, revision])
+        changed = command(['git', 'diff', '--name-only', WIKI_BASE, revision, '--',
+                           *MEDIA_INPUTS, 'infrastructure/', 'compose.test.yaml']).decode().splitlines()
+        need(set(changed) == WIKI_PATHS.keys(), 'WikiSourceChanged')
+        need(not command(['git', 'diff', '--name-only', WIKI_SOURCE, revision, '--',
+                          *MEDIA_INPUTS, 'infrastructure/', 'compose.test.yaml']).strip(), 'WikiSourceChanged')
+    elif include_lineage:
         command(['git', 'merge-base', '--is-ancestor', LINEAGE_BASE, revision])
         changed = command(['git', 'diff', '--name-only', LINEAGE_BASE, revision, '--',
                            *MEDIA_INPUTS, 'infrastructure/', 'compose.test.yaml']).decode().splitlines()
         need(changed == [LINEAGE_PATH], 'LineageSourceChanged')
-    return {'mode': 'finance-read-latency-api', 'priorRevision': LINEAGE_BASE if include_lineage else LATENCY_RUNTIME,
+    return {'mode': 'finance-wiki-preview-api' if include_wiki else 'finance-read-latency-api',
+            'priorRevision': WIKI_BASE if include_wiki else LINEAGE_BASE if include_lineage else LATENCY_RUNTIME,
             'operational': operational_source_contract(LATENCY_RUNTIME),
             'changes': {p: {'beforeBlob': blob_id(old) if old is not None else None,
-                           'afterBlob': blob_id(new)} for p, old, new in latency_changes(revision, include_lineage)}}
+                           'afterBlob': blob_id(new)} for p, old, new in latency_changes(revision, include_lineage, include_wiki)}}
 
 
 def eodhd_environment(env):
@@ -725,8 +754,14 @@ def latency_provenance(originals):
             'operationalPriorRun': previous.name}
 
 
-def lineage_provenance(originals):
+def lineage_provenance(originals, revision=LINEAGE_BASE):
+    # Reuse the same receipt validation for the one additional, fixed PR143 hop.
+    need(revision in (LINEAGE_BASE, WIKI_BASE), 'LatencyPriorRevisionChanged')
     api = originals['api']
+    need(api['Config']['Labels'].get('org.opencontainers.image.revision') == revision, 'LatencyRuntimeChanged')
+    if revision == WIKI_BASE:
+        need(Deployment.standard_release_compose(originals['web']['Config']['Labels'].get(
+            'com.docker.compose.project.config_files', '')), 'LatencyWebChanged')
     source = api['Config']['Labels'].get('com.docker.compose.project.config_files', '')
     need(Deployment.standard_release_compose(source), 'LatencyReceiptMissing')
     folder = Path(source).parent
@@ -746,15 +781,16 @@ def lineage_provenance(originals):
     old_api['Image'] = previous_receipt['images']['api']
     old_api['Config']['Labels'] = dict(image_info(old_api['Image'])['Config']['Labels'])
     old_api['Config']['Labels']['com.docker.compose.project.config_files'] = str(previous / 'release.json')
-    need(latency_provenance(old) == prior, 'LatencyPriorProvenanceChanged')
-    expected = {**latency_source_contract(LINEAGE_BASE), 'acceptedMain': LINEAGE_BASE,
+    previous_proof = latency_provenance(old) if revision == LINEAGE_BASE else lineage_provenance(old)
+    need(previous_proof == prior, 'LatencyPriorProvenanceChanged')
+    expected = {**latency_source_contract(revision), 'acceptedMain': revision,
                 'priorComposition': prior['priorComposition'],
                 'priorBuildReceiptSha256': prior['buildReceiptSha256'],
                 'priorOperationalReceiptSha256': prior['overviewReceiptSha256']}
     need(manifest == expected, 'LatencyCompositionChanged')
     digest = 'sha256:' + backup.digest(folder / 'latency-composition.json')
     images = {role: originals[role]['Image'] for role in ROLES}
-    need(build.get('revision') == receipt.get('revision') == LINEAGE_BASE
+    need(build.get('revision') == receipt.get('revision') == revision
          and build.get('sourceRevision') == PR129_BASE
          and build.get('tree') == command(['git', 'rev-parse', PR129_BASE + '^{tree}']).decode().strip()
          and build.get('archiveSha256') == prior['archiveSha256'] == backup.digest(private_release_file(folder / 'source.tar'))
@@ -762,10 +798,11 @@ def lineage_provenance(originals):
          and build.get('pr129SourceComposition') is None and build.get('mediaSourceComposition') is None
          and build.get('images') == receipt.get('images') == images
          and receipt.get('previous') == previous_receipt['images']
-         and receipt.get('eodhdEnabledOptIn') is True
+         and (receipt.get('eodhdEnabledOptIn') is True if revision == LINEAGE_BASE
+              else type(receipt.get('eodhdEnabledOptIn')) is bool)
          and build.get('bases') == prior['bases'], 'LatencyBuildChanged')
     runtime = build.get('runtime', {})
-    need(runtime.get('image') == images['api'] and runtime.get('revision') == LINEAGE_BASE
+    need(runtime.get('image') == images['api'] and runtime.get('revision') == revision
          and runtime.get('base') == build['bases'][RUNTIME_REPOSITORY + ':10.0']
          and runtime.get('dockerfileSha256') == backup.digest(private_release_file(folder / 'api.Dockerfile'))
          and build.get('sdk', {}).get('version') == SDK_VERSION
@@ -775,11 +812,20 @@ def lineage_provenance(originals):
          'LatencyWebChanged')
     image = image_info(images['api'])
     need((image.get('Os'), image.get('Architecture')) == ('linux', 'amd64'), 'LatencyRuntimeChanged')
-    for key, value in (('org.opencontainers.image.revision', LINEAGE_BASE), (MEDIA_COMPOSITE_LABEL, digest)):
+    for key, value in (('org.opencontainers.image.revision', revision), (MEDIA_COMPOSITE_LABEL, digest)):
         need(api['Config']['Labels'].get(key) == image['Config'].get('Labels', {}).get(key) == value, 'LatencyRuntimeChanged')
     return {**prior, 'priorRun': folder.name, 'priorComposition': digest,
             'buildReceiptSha256': backup.digest(folder / 'build.json'),
             'overviewReceiptSha256': backup.digest(folder / 'receipt.json')}
+
+
+def latency_prior_provenance(originals, revision):
+    if revision == WIKI_BASE:
+        return lineage_provenance(originals, WIKI_BASE)
+    if revision == LINEAGE_BASE:
+        return lineage_provenance(originals)
+    need(revision == LATENCY_RUNTIME, 'LatencyPriorRevisionChanged')
+    return latency_provenance(originals)
 
 
 def operational_provenance(originals):
@@ -983,8 +1029,7 @@ def git_guard(revision, originals, media_release=False, media_followup=False, fi
         need(not (media_release or media_followup or finance_ingress_release or finance_pr129_release
                   or finance_overview_release or finance_operational_release), 'ReleaseModesConflict')
         contract = latency_source_contract(revision)
-        provenance = lineage_provenance if contract['priorRevision'] == LINEAGE_BASE else latency_provenance
-        evidence = provenance(originals)
+        evidence = latency_prior_provenance(originals, contract['priorRevision'])
         ci_green(revision)
         return evidence
     if finance_operational_release:
@@ -1667,6 +1712,8 @@ class Deployment:
             need(timesync_identity(self.current('api'), self.config['services']['api']) == self.timesync, 'TimesyncIdentityMismatch')
 
     def preflight(self):
+        if self.finance_latency_release and self.enable_eodhd:
+            need(latency_source_contract(self.revision)['priorRevision'] != WIKI_BASE, 'WikiSettingsChanged')
         originals = {r: self.current(r) for r in ROLES}
         self.config = self.configuration(originals)
         for role in ROLES:
@@ -1684,7 +1731,7 @@ class Deployment:
                                   and old['Image'] == OVERVIEW_API_IMAGE)
             allowed = allowed or (self.finance_operational_release
                                   and prior['Config'].get('Labels', {}).get('org.opencontainers.image.revision') in (
-                                      (LATENCY_RUNTIME, LINEAGE_BASE) if self.finance_latency_release and role == 'api'
+                                      (LATENCY_RUNTIME, LINEAGE_BASE, WIKI_BASE) if self.finance_latency_release and role == 'api'
                                       else (OPERATIONAL_RUNTIME,))
                                   and label == old['Config']['Labels'].get(MEDIA_COMPOSITE_LABEL))
             need(allowed or not label, 'CompositeRuntimeRequiresReview')
@@ -1728,7 +1775,7 @@ class Deployment:
             provenance = operational_provenance
             if self.finance_latency_release:
                 prior_revision = self.originals['api']['Config']['Labels'].get('org.opencontainers.image.revision')
-                provenance = lineage_provenance if prior_revision == LINEAGE_BASE else latency_provenance
+                provenance = lambda originals: latency_prior_provenance(originals, prior_revision)
             need(provenance(self.originals) == self.provenance, 'BuildProvenanceChanged')
             folder = self.state / self.provenance.get('operationalPriorRun', self.provenance['priorRun'])
             if self.provenance['forwardSha256']:
@@ -1789,7 +1836,8 @@ class Deployment:
                 target.write_bytes(after)
             if self.finance_latency_release:
                 contract = latency_source_contract(self.revision)
-                for path, before, after in latency_changes(self.revision, LINEAGE_PATH in contract['changes']):
+                for path, before, after in latency_changes(self.revision, LINEAGE_PATH in contract['changes'],
+                                                         contract['priorRevision'] == WIKI_BASE):
                     target = source / path
                     need(not target.is_symlink() and (not target.exists() if before is None
                          else target.is_file() and target.read_bytes() == before), 'LatencyBlobPrecondition')
@@ -2488,7 +2536,7 @@ def main():
                         help='One-off BB-045 API-only overlay on the receipt-proven deployed source')
     parser.add_argument('--finance-overview-release', action='store_true', help='Bounded PR134–136 API+Web composition')
     parser.add_argument('--finance-operational-release', action='store_true', help='PR139 API-only follow-up from the completed 6c2bce8 overview')
-    parser.add_argument('--finance-latency-release', action='store_true', help='Bounded corrected API release from completed bc18db1 only')
+    parser.add_argument('--finance-latency-release', action='store_true', help='Bounded API corrections or pinned WIKI preview from their completed receipt chains')
     parser.add_argument('--enable-eodhd', action='store_true', help='With latency release only: opt in using existing Free account/token/entitlement')
     parser.add_argument('--enable-deterministic-scheduler', action='store_true', help='With PR139 only: enable existing deterministic scheduler; recurring mode off, maintenance pause off')
     parser.add_argument('--source-plan', action='store_true', help='Print exact source composition; Git only, no runtime reads')
@@ -2506,6 +2554,7 @@ def main():
              or args.finance_pr129_release or args.finance_ingress_release), 'ReleaseModesConflict')
         plan = (latency_source_contract if args.finance_latency_release else operational_source_contract if args.finance_operational_release else overview_source_contract)(args.revision)
         if args.finance_latency_release:
+            need(not args.enable_eodhd or plan['priorRevision'] != WIKI_BASE, 'WikiSettingsChanged')
             plan['runtimeSettings'] = {'Finance__Eodhd__Enabled': 'true'} if args.enable_eodhd else {}
         if args.finance_operational_release:
             plan['runtimeSettings'] = DETERMINISTIC_SCHEDULER if args.enable_deterministic_scheduler else {}

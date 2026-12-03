@@ -16,6 +16,34 @@ internal static class FinanceHistoricalResearchCommand
     {
         try
         {
+            if (args.Length == 3 && args[0] == "finance-historical-backtest-preview")
+            {
+                if (!DateTimeOffset.TryParseExact(args[1], "O", System.Globalization.CultureInfo.InvariantCulture,
+                        System.Globalization.DateTimeStyles.None, out var asOfUtc) || asOfUtc > clock.GetUtcNow())
+                    throw new InvalidOperationException();
+                var optionsForPreview = configuration.GetSection(EodhdFinanceOptions.Section).Get<EodhdFinanceOptions>() ?? new();
+                var results = EodhdMarketMemory.PreviewBoundedWikiResearch(optionsForPreview.DatabasePath, asOfUtc, args[2]);
+                output.WriteLine(JsonSerializer.Serialize(new
+                {
+                    OperatingMode = "RESEARCH",
+                    EvidenceClass = "HISTORICAL_SIMULATION",
+                    Runs = results.Select(x => new
+                    {
+                        x.RunId,
+                        x.Checksum,
+                        x.Configuration.Strategy,
+                        x.Configuration.From,
+                        x.Configuration.To,
+                        x.Configuration.MarketRevisionIds,
+                        x.Configuration.FeatureRevisionId,
+                        x.Configuration.CostModel,
+                        Sessions = x.Configuration.HistoricalLineage!.EvaluatedSessions,
+                        FillCount = x.Fills.Count,
+                        x.Limitations
+                    })
+                }));
+                return 0;
+            }
             if (args.Length == 3 && args[0] == "finance-historical-enroll")
                 return FinanceRecurringMaintenanceCommand.Run(["finance-recurring-enroll", args[1], args[2]], configuration, clock, output, historical: true);
             if (args.Length != 1 || args[0] is not ("finance-historical-inspect" or "finance-historical-result" or "finance-historical-run"))

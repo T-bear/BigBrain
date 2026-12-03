@@ -183,6 +183,8 @@ class ReleaseTests(unittest.TestCase):
     def test_api_only_failure_restores_old_environment_and_preserves_later_writes(self):
         fixture=operational.ReleaseTests(); fixture.setUp(); self.addCleanup(fixture.doCleanups)
         dep=fixture.dep; dep.finance_latency_release=True; dep.enable_eodhd=True
+        dep.originals['api']['Config']['Labels']['org.opencontainers.image.revision'] = d.LATENCY_RUNTIME
+        fixture.fixture.runtime['api']['Config']['Labels']['org.opencontainers.image.revision'] = d.LATENCY_RUNTIME
         dep.provenance.update(operationalPriorRun='run-'+'b'*32)
         env={**d.DETERMINISTIC_SCHEDULER,'Finance__Eodhd__Enabled':'false',
              'Finance__Eodhd__ApiToken':'synthetic-$-token','Finance__Eodhd__AccountActive':'true',
