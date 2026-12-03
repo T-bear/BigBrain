@@ -81,6 +81,22 @@ claims such as accurate adjusted total return.
 | Macro and FX | SQLite contains nine revisions with five revised-history FRED series, three revised-history Riksbank series and three revised-history ECB series. Two causal ALFRED revisions cover CPIAUCSL and UNRATE, each with 36 vintage rows referencing January–March 2020. The regular status API shows a narrower FRED-oriented summary. Revised history remains exploratory. |
 | EODHD | The retained observation index contains 78,560 EODHD observation versions across 39 revisions and 312 registered payloads. Each of the eight watchlist instruments has 331 distinct sessions from 2025-08-11 through 2026-12-02. As of the inspection, the existing worker reported healthy with its last successful collection at 00:08 UTC, and the 02:31 UTC deterministic research cycle completed with all eight instruments and ready feature lineage. The two retained experiments were inconclusive with pinned feature lineage and a recorded hypothetical cost model. The separate Learning Ledger read model was uninitialized (zero events and sessions). |
 
+### Bounded model-free WIKI replay
+
+The maintenance preview pins the exact WIKI candidate, canonical AAPL identity and artifact plus
+snapshot checksums. The source admission commits 748 AAPL rows. The predeclared evaluation uses
+391 sessions from 2014-06-10 to 2015-12-24, after the recorded June 2014 split and within the
+existing development period. A split within the evaluation interval fails closed. Native daily
+features and next-session-open buy-and-hold and momentum simulations use explicit conservative
+costs. Source-acquisition time and the retrospective feature clock are recorded separately.
+
+On 2026-12-03 the candidate preview read BigBrain's actual volume in read-only mode with no
+network. It produced feature revision `feature-1c7b7c095f06b697`, a one-fill benchmark
+`backtest-5ed32f0d052b2939`, and a 52-fill momentum run `backtest-520eaef02d382887`.
+The preview does not write a backtest or learning event. The existing deterministic scheduler
+continues to consume its EODHD lineage. This evidence supports raw-price historical simulation,
+with no demonstrated total return, holdout performance or prospective observation.
+
 ## Current source decisions (updated 2026-08-31)
 
 - WIKI mirror `kmfranz/trading_pairs`: public-domain evidence is first-party Nasdaq Data Link;
