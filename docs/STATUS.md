@@ -19,6 +19,16 @@ recorded in the [verified inventory](architecture/finance/dataset-intake-quarant
 and [provider selection](architecture/finance/market-data-provider-selection.md#extended-market-memory--source-decision-2026-12-03).
 This is runtime evidence for the existing release. BB-045/073/082 remain open.
 
+## Finance — WIKI preview in production, 2026-12-03
+
+[PR144](https://github.com/T-bear/BigBrain/pull/144) was released through STANDARD from main
+`d2368654baaf5db0e63055bd8cbafabb8ce9ff31`, with green
+[candidate CI](https://github.com/T-bear/BigBrain/actions/runs/47142732161) and
+[merge CI](https://github.com/T-bear/BigBrain/actions/runs/47144166025). The healthy running API
+reproduced both WIKI backtest checksums across 391 sessions. EODHD cadence and deterministic research
+reported a healthy completed cycle with all eight instruments and ready feature lineage, and
+the Web container kept its existing identity. The [archive evidence and limits](architecture/finance/dataset-intake-quarantine.md#bounded-model-free-wiki-replay) apply.
+
 ## Syntetisk TEST — 2026-11-14
 
 **ACCEPTERAD inom beslutat syntetiskt PREDEPLOY-scope.** Ägaren har uttryckligen godkänt

@@ -58,6 +58,10 @@ internal sealed class FinanceEodhdAcquisitionCycle(EodhdFinanceOptions options, 
             // 3.1 seconds between starts stays below the documented free 20 requests/minute.
             await delay(TimeSpan.FromMilliseconds(3100), token);
         }
+        // Prices retain first claim on the daily budget. Action outcomes do not masquerade
+        // as new price sessions or readiness. Their attempts are visible in the same journal.
+        if (options.CorporateActionsEnabled)
+            await RunActionsAsync(adapter, delay, token);
         if (requested == 0) return "already-checked-today";
         if (succeeded == 0) return "failure";
         if (succeeded < requested) return "partial-provider-failure";
@@ -66,32 +70,90 @@ internal sealed class FinanceEodhdAcquisitionCycle(EodhdFinanceOptions options, 
 
     private bool Allowed() => recoveryReady() && !string.IsNullOrWhiteSpace(options.ApiToken) &&
         EodhdEntitlement.AllowsAcquisition(options, clock.GetUtcNow());
+
+    private async Task RunActionsAsync(EodhdAdapter adapter, Func<TimeSpan, CancellationToken, Task> delay, CancellationToken token)
+    {
+        foreach (var endpoint in new[] { "div", "splits" })
+        {
+            token.ThrowIfCancellationRequested();
+            if (!Allowed() || !options.CorporateActionsEnabled) break;
+            var started = clock.GetUtcNow();
+            var today = DateOnly.FromDateTime(started.UtcDateTime);
+            var from = today.AddYears(-1); var to = today.AddDays(-1);
+            var priceTarget = TargetSession(started, cadence.ProviderWindowStartUtcHour);
+            var id = memory.TryReserveActionAcquisition(endpoint, from, to, priceTarget, started);
+            if (id is null) continue;
+            try
+            {
+                var payload = await adapter.FetchActionsAsync(endpoint, from, to, token);
+                token.ThrowIfCancellationRequested();
+                if (!Allowed() || !options.CorporateActionsEnabled)
+                { memory.InterruptEodAcquisition(id.Value, clock.GetUtcNow()); break; }
+                memory.StoreActions(id.Value, endpoint, from, to, payload, clock.GetUtcNow());
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            { memory.InterruptEodAcquisition(id.Value, clock.GetUtcNow()); throw; }
+            catch (Exception exception) when (exception is HttpRequestException or JsonException or InvalidDataException or OperationCanceledException)
+            { memory.RecordFailure(EodhdAdapter.ActionInstrument, from, to, started, exception.GetType().Name, id); }
+            await delay(TimeSpan.FromMilliseconds(3100), token);
+        }
+    }
 }
 
 internal sealed partial class EodhdMarketMemory
 {
     internal long? TryReserveEodAcquisition(EodhdInstrument instrument, DateOnly from, DateOnly target, DateTimeOffset now)
+        => TryReserveAcquisition(instrument, "eod", from, target, target, now);
+
+    internal long? TryReserveActionAcquisition(string endpoint, DateOnly from, DateOnly to, DateOnly priceTarget, DateTimeOffset now)
     {
+        if (!EodhdAdapter.IsActionEndpoint(endpoint)) throw new ArgumentException("Unsupported action endpoint.", nameof(endpoint));
+        var today = DateOnly.FromDateTime(now.UtcDateTime);
+        if (from != today.AddYears(-1) || to != today.AddDays(-1)) throw new ArgumentException("Actions require the trailing permitted year through yesterday.");
+        return TryReserveAcquisition(EodhdAdapter.ActionInstrument, endpoint, from, to, priceTarget, now);
+    }
+
+    private long? TryReserveAcquisition(EodhdInstrument instrument, string endpoint, DateOnly from, DateOnly target, DateOnly priceTarget, DateTimeOffset now)
+    {
+        if (now.Offset != TimeSpan.Zero) throw new ArgumentException("Reservations require UTC.", nameof(now));
         using var c = new SqliteConnection(ConnectionString); c.Open();
         using var transaction = c.BeginTransaction(); // Immediate writer lock makes check + reservation atomic.
         var today = now.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        if (endpoint != "eod")
+        {
+            // Even after interruption, across midnight, or with another caller, actions cannot
+            // take the remaining budget before all eight prices have had their daily opportunity.
+            foreach (var price in EodhdCatalog.Watchlist)
+            {
+                using var ready = c.CreateCommand(); ready.Transaction = transaction;
+                ready.CommandText = """
+                    SELECT EXISTS(SELECT 1 FROM observations WHERE provider='EODHD' AND instrument_id=$instrument AND session_date=$target)
+                      OR EXISTS(SELECT 1 FROM acquisitions WHERE endpoint='eod' AND provider_symbol=$symbol AND substr(started_utc,1,10)=$today)
+                    """;
+                ready.Parameters.AddWithValue("$instrument", price.InstrumentId); ready.Parameters.AddWithValue("$target", Date(priceTarget));
+                ready.Parameters.AddWithValue("$symbol", price.ProviderSymbol); ready.Parameters.AddWithValue("$today", today);
+                if (Convert.ToInt32(ready.ExecuteScalar(), CultureInfo.InvariantCulture) != 1) return null;
+            }
+        }
         using var check = c.CreateCommand(); check.Transaction = transaction;
         check.CommandText = """
             SELECT CASE WHEN
-              EXISTS(SELECT 1 FROM observations WHERE instrument_id=$instrument AND session_date=$target)
-              OR EXISTS(SELECT 1 FROM acquisitions WHERE provider_symbol=$symbol AND substr(started_utc,1,10)>=$today)
+              ($endpoint='eod' AND EXISTS(SELECT 1 FROM observations WHERE instrument_id=$instrument AND session_date=$target))
+              OR EXISTS(SELECT 1 FROM acquisitions WHERE endpoint=$endpoint AND provider_symbol=$symbol AND started_utc>=$since)
               OR (SELECT COALESCE(SUM(1+retries),0) FROM acquisitions WHERE substr(started_utc,1,10)>=$today)>=20
               OR EXISTS(SELECT 1 FROM acquisitions WHERE started_utc>$spacing)
               THEN 0 ELSE 1 END
             """;
         check.Parameters.AddWithValue("$instrument", instrument.InstrumentId);
+        check.Parameters.AddWithValue("$endpoint", endpoint);
+        check.Parameters.AddWithValue("$since", endpoint == "eod" ? today : now.AddDays(-7).ToString("O"));
         check.Parameters.AddWithValue("$target", Date(target)); check.Parameters.AddWithValue("$symbol", instrument.ProviderSymbol);
         check.Parameters.AddWithValue("$today", today); check.Parameters.AddWithValue("$spacing", now.AddSeconds(-3.1).ToString("O"));
         if (Convert.ToInt32(check.ExecuteScalar(), CultureInfo.InvariantCulture) != 1) return null;
         Execute(c, transaction, """
-            INSERT INTO acquisitions(provider_symbol,requested_from,requested_to,started_utc,completed_utc,outcome,rows,retries,reason)
-            VALUES($symbol,$from,$to,$now,$now,'started',0,0,'marketData.acquisition.requestStarted')
-            """, ("$symbol", instrument.ProviderSymbol), ("$from", Date(from)), ("$to", Date(target)), ("$now", now.ToString("O")));
+            INSERT INTO acquisitions(provider_symbol,requested_from,requested_to,started_utc,completed_utc,outcome,rows,retries,reason,endpoint)
+            VALUES($symbol,$from,$to,$now,$now,'started',0,0,'marketData.acquisition.requestStarted',$endpoint)
+            """, ("$symbol", instrument.ProviderSymbol), ("$from", Date(from)), ("$to", Date(target)), ("$now", now.ToString("O")), ("$endpoint", endpoint));
         using var identity = c.CreateCommand(); identity.Transaction = transaction; identity.CommandText = "SELECT last_insert_rowid()";
         var id = (long)identity.ExecuteScalar()!; transaction.Commit(); return id;
     }

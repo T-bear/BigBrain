@@ -11,6 +11,68 @@
 | Alpaca Basic | Keep historical SIP daily bars as the next ETF candidate. [Basic](https://docs.alpaca.markets/us/docs/about-market-data-api) advertises 2016 onward, 200 requests/minute and a 15-minute limit. The [FAQ](https://docs.alpaca.markets/us/v1.4.2/docs/market-data-faq) confirms the historical SIP query rule. The [Alpaca terms](https://files.alpaca.markets/disclosures/library/TermsAndConditions.pdf) cover personal use and suspension of access, with no affirmative post-termination retention allowance found. Exact account access and observed coverage also remain open. The existing [support evidence](../../reports/features/finance/finance-alpaca-owner-support-evidence-20260906.md) covers private storage/research in the documented scope. If qualified, direct C# REST reuses existing authentication/transport and requires only explicit parameters and pagination ([endpoint](https://docs.alpaca.markets/us/reference/stockbars)). An official SDK adds a dependency for this bounded use case. |
 | Libraries | Qlib's [Yahoo collector](https://github.com/microsoft/qlib/tree/main/scripts/data_collector/yahoo) provides incremental and normalized workflows but inherits the Yahoo access limitation and is designed around Qlib's format. Finance already owns the calendar and revision lifecycle. [pandas-datareader 0.11.1](https://pypi.org/project/pandas-datareader/0.11.1/) is a published macro-focused release, distinct from the development branch. Existing FRED/ALFRED, Riksbank and ECB paths cover the verified archive. No new Python, R or framework dependency is needed for these steps. |
 
+### AAPL corporate-action pilot
+
+The [EODHD public demo](https://eodhd.com/financial-apis/api-splits-dividends) returned both
+endpoints successfully on 2026-12-03. The dividend sample contained separately reported adjusted
+and unadjusted amounts and currency. The split sample used six decimal places per ratio term.
+The opt-in AAPL pilot preserves that source representation and normalizes an exact ratio.
+It uses the price cadence's durable daily allowance and request spacing. Evidence records the
+revision, response checksum and local time of acquisition alongside the historical event date.
+The running account's corporate-action access remains unverified.
+
+**Local checkpoint implementation, default off.** `Finance:Eodhd:CorporateActionsEnabled`
+(default `false`) adds only `div/AAPL.US` and `splits/AAPL.US` to the existing cadence and
+adapter. The existing enabled/account/token/expiry/recovery gates still apply; no account
+status endpoint is assumed. The first request and later checks cover UTC request-date minus
+one calendar year through yesterday. Each endpoint gets at most one attempt per seven days,
+including failures and interrupted attempts. Responses are limited to 1 MiB / 512 rows.
+
+All requests reserve in the same provider-wide `acquisitions` journal before transport,
+under an immediate SQLite transaction. The 20/day UTC allowance includes retries recorded
+by existing price paths; the registered cadence disables retries and enforces 3.1-second
+spacing. Prices run first. Actions additionally wait until every watchlist price has the
+completed target or a same-day price attempt. The additive `endpoint` column defaults old
+rows/inserts to `eod`; action attempts cannot satisfy price checks. Restart, cancellation,
+429 and malformed responses cannot replenish budget. The legacy acquisition worker remains
+unregistered; no second scheduler or action command is introduced.
+
+Schema 100 stores bounded raw response bytes/checksums and policy snapshots atomically with
+source-specific action revisions in the existing Finance database. Each event binds EODHD
+Free, `US:XNAS:AAPL`, `AAPL.US`, XNAS, endpoint and ex-date; changed normalized content appends
+a revision linked to its predecessor. Repeated content retains its first local available-at
+time; a correction back to an older value appends again. Missing events in later responses
+do not imply cancellation. Conflicting same-date rows reject the batch. Update triggers
+protect immutable evidence; existing explicitly confirmed deletion covers the new tables
+and retains spent acquisition attempts. Existing evidence/count commands include action
+revision and event-version counts.
+
+Dividend declaration, record and payment dates remain nullable source dates. Raw
+`unadjustedValue` and USD are distinct from reported adjusted `value`; split terms retain
+their reported decimal string and normalize to an exact positive new/old ratio. Invalid,
+missing or unknown required semantics fail closed; additional fields remain in the raw
+payload. No source-publication/effective timestamp is invented. Local availability is not
+historical ex-date or independent prospective knowledge. These source records do not enter
+price revisions, features, return calculations or event application: no total-return claim,
+adjustment or double application is introduced.
+
+The pilot introduces SQLite schema 100. The running PR144 release uses schema 99 and
+its [observation receipt reader](../../../src/BigBrain.Api/Finance/FinanceMarketObservations.cs)
+rejects a database with any other maximum version. BigBrain currently has observation runtime
+and Alpaca daily observation enabled. The prior image also has explicit upper bounds in the
+Learning Ledger and finite research session schema checks. A single cutover would leave these
+paths unavailable on image rollback. Release requires a compatible rollback baseline and the existing Finance
+database backup and isolated restore checks. The current STANDARD WIKI transition is pinned
+to its four WIKI files and supplies no release path for schema 100.
+
+Migration 100 runs when market memory initializes even with acquisition disabled. Prior
+runtime also lacks schema-100 support in learning/finite-session allowlists and cannot
+distinguish action attempts in its price-acquisition query. This checkpoint admits 100
+explicitly in those allowlists while still rejecting unknown versions. Failed migration
+rolls back its DDL and preserves prior attempts/version; retry is idempotent. Do not remove
+migration records or drop event evidence to enable rollback. No rollback baseline, runtime
+migration, account verification, activation or release was performed by this checkpoint.
+
 ## BB-082 bounded follow-up — 2026-11-29
 
 **Concrete supported candidate: Alpaca Basic historical daily bars; NOT QUALIFIED for acquisition.**

@@ -548,13 +548,14 @@ public sealed class FinanceRecurringResearchTests
     {
         using var db = new FinanceMarketObservationTests.Database();
         var original = db.Scalar("SELECT snapshot_json FROM learning_governance WHERE singleton=1");
-        db.Execute("DROP TABLE recurring_research_program; DROP TABLE finance_scientific_lease; DELETE FROM finance_schema_migrations WHERE version=99;");
+        // Recreate the actual pre-v99 fixture, including removal of the later v100 additions.
+        db.Execute("DROP TABLE eodhd_action_events; DROP TABLE eodhd_action_revisions; ALTER TABLE acquisitions DROP COLUMN endpoint; DROP TABLE recurring_research_program; DROP TABLE finance_scientific_lease; DELETE FROM finance_schema_migrations WHERE version>=99;");
         Assert.Throws<IOException>(() => FinanceSchemaMigrator.Migrate(db.Path, v => { if (v == 99) throw new IOException("fixture crash"); }));
         Assert.Equal(98, FinanceSchemaMigrator.State(db.Path).CurrentVersion);
         Assert.Equal(0L, db.Scalar("SELECT COUNT(*) FROM sqlite_master WHERE name='recurring_research_program'"));
         var reopened = db.Memory(); Assert.Null(reopened.ReadRecurringResearchProgram());
         Assert.Equal(original, db.Scalar("SELECT snapshot_json FROM learning_governance WHERE singleton=1"));
-        Assert.Equal(99, FinanceSchemaMigrator.State(db.Path).CurrentVersion);
+        Assert.Equal(FinanceSchemaMigrator.LatestVersion, FinanceSchemaMigrator.State(db.Path).CurrentVersion);
     }
 
     [Fact]

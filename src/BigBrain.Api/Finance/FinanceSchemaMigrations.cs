@@ -10,7 +10,7 @@ internal sealed record FinanceSchemaState(int CurrentVersion, IReadOnlyList<int>
 
 internal static class FinanceSchemaMigrator
 {
-    internal const int LatestVersion = 99;
+    internal const int LatestVersion = 100;
     private sealed record Migration(int Version, string Name, string Sql);
     private static readonly Migration[] Migrations =
     [
@@ -40,6 +40,7 @@ internal static class FinanceSchemaMigrator
         ,new(97,"BB-132E prospective daily evidence", EodhdMarketMemory.ProspectiveDailyMigration)
         ,new(98,"BB-132H observation mapping assertions", EodhdMarketMemory.ObservationMappingMigration)
         ,new(99,"Explicit cumulative recurring research authority", EodhdMarketMemory.RecurringResearchMigration)
+        ,new(100,"EODHD source-specific corporate action evidence", EodhdMarketMemory.CorporateActionsMigration)
     ];
 
     internal static FinanceSchemaState Migrate(string databasePath, Action<int>? beforeRecord = null)
@@ -85,7 +86,7 @@ internal static class FinanceClosureMaintenanceCommand
         var options = configuration.GetSection(EodhdFinanceOptions.Section).Get<EodhdFinanceOptions>() ?? new();
         if (args[0] == "finance-evidence-counts")
         {
-            using var c = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = options.DatabasePath }.ToString()); c.Open(); var tables = new[] { "revisions", "observations", "feature_revisions", "backtest_runs", "robustness_evaluations", "shadow_predictions", "shadow_outcomes", "risk_evaluations", "risk_halt_audit", "macro_revisions", "macro_observations", "macro_candidates" }; var counts = new Dictionary<string, long>(StringComparer.Ordinal); foreach (var table in tables) { using var exists = c.CreateCommand(); exists.CommandText = "SELECT 1 FROM sqlite_master WHERE type='table' AND name=$name"; exists.Parameters.AddWithValue("$name", table); if (exists.ExecuteScalar() is null) { counts[table] = 0; continue; } using var count = c.CreateCommand(); count.CommandText = $"SELECT COUNT(*) FROM {table}"; counts[table] = Convert.ToInt64(count.ExecuteScalar(), CultureInfo.InvariantCulture); }
+            using var c = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = options.DatabasePath }.ToString()); c.Open(); var tables = new[] { "revisions", "observations", "feature_revisions", "backtest_runs", "robustness_evaluations", "shadow_predictions", "shadow_outcomes", "risk_evaluations", "risk_halt_audit", "macro_revisions", "macro_observations", "macro_candidates", "eodhd_action_revisions", "eodhd_action_events" }; var counts = new Dictionary<string, long>(StringComparer.Ordinal); foreach (var table in tables) { using var exists = c.CreateCommand(); exists.CommandText = "SELECT 1 FROM sqlite_master WHERE type='table' AND name=$name"; exists.Parameters.AddWithValue("$name", table); if (exists.ExecuteScalar() is null) { counts[table] = 0; continue; } using var count = c.CreateCommand(); count.CommandText = $"SELECT COUNT(*) FROM {table}"; counts[table] = Convert.ToInt64(count.ExecuteScalar(), CultureInfo.InvariantCulture); }
             Console.WriteLine(JsonSerializer.Serialize(new { database = Path.GetFileName(options.DatabasePath), counts })); return true;
         }
         if (args[0] == "finance-schema-status")
