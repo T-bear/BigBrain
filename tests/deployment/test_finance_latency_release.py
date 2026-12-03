@@ -45,6 +45,24 @@ class SourceTests(unittest.TestCase):
             self.assertEqual(after['src/BigBrain.Api/Program.cs'].count(b'AddHostedService<FinanceReadProjectionWorker>'), 1)
             self.assertEqual(dep.release_roles, ('api',))
 
+    def test_lineage_followup_accepts_only_the_scheduler_delta(self):
+        def command(args, **kwargs):
+            if args[:3] == ['git', 'diff', '--name-only']:
+                if args[3:5] == [d.LATENCY_RUNTIME, REV]:
+                    return '\n'.join(sorted(d.LATENCY_PATHS | {d.LINEAGE_PATH})).encode()
+                if args[3:5] == [d.LINEAGE_BASE, REV]:
+                    return delta
+            return candidate_command(args, **kwargs)
+
+        with patch.object(d, 'command', side_effect=command):
+            delta = d.LINEAGE_PATH.encode()
+            plan = d.latency_source_contract(REV)
+            self.assertEqual(plan['priorRevision'], d.LINEAGE_BASE)
+            self.assertEqual(set(plan['changes']), d.LATENCY_PATHS | {d.LINEAGE_PATH})
+            delta += b'\nsrc/BigBrain.Api/Program.cs'
+            with self.assertRaisesRegex(d.Blocked, 'LineageSourceChanged'):
+                d.latency_source_contract(REV)
+
     def test_source_and_mode_drift_blocks(self):
         for mode in ('finance_operational_release', 'finance_overview_release', 'finance_pr129_release',
                      'finance_ingress_release', 'media_release', 'enable_deterministic_scheduler'):

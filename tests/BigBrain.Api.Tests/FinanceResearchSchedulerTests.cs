@@ -125,6 +125,28 @@ public sealed class FinanceResearchSchedulerTests
     }
 
     [Fact]
+    public void HistoricalWikiRowsDoNotReplaceCanonicalEodhdFeatureInputs()
+    {
+        using var fixture = Ready();
+        using (var connection = Open(fixture))
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = """
+                INSERT INTO observations
+                SELECT 'NASDAQ-WIKI', product, policy, instrument_id, symbol, provider_symbol,
+                       mic, session_date, open, high, low, close, adjusted_close, volume,
+                       '2026-08-23T12:00:00.0000000+00:00', 'wiki-test-revision'
+                FROM observations
+                WHERE instrument_id='US:ARCX:SPY'
+                ORDER BY session_date LIMIT 1
+                """;
+            Assert.Equal(1, command.ExecuteNonQuery());
+        }
+
+        Assert.True(fixture.Memory.ResearchDataReadiness(fixture.LastSession).IsReady);
+    }
+
+    [Fact]
     public void FeatureLineageMismatchFailsClosedDeterministically()
     {
         using var fixture = Ready(); using (var c = Open(fixture)) { using var x = c.CreateCommand(); x.CommandText = "UPDATE feature_revisions SET source_revisions_json='[]'"; x.ExecuteNonQuery(); }
