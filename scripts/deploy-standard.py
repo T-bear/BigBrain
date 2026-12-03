@@ -661,6 +661,9 @@ def latency_provenance(originals):
     need(journal and json.loads(journal[-1]).get('phase') == 'PASS', 'LatencyPriorNotCompleted')
     need(re.fullmatch(r'run-[0-9a-f]{32}', prior.get('priorRun', '')), 'LatencyReceiptMissing')
     previous = folder.parent / prior['priorRun']
+    web_source = web['Config']['Labels'].get('com.docker.compose.project.config_files', '')
+    if Deployment.standard_release_compose(web_source):
+        need(Path(web_source) == previous / 'release.json', 'LatencyWebChanged')
     previous_receipt = json.loads(private_release_file(previous / 'receipt.json').read_text())
     old = copy.deepcopy(originals)
     for role in ROLES:
@@ -1385,6 +1388,7 @@ class Deployment:
         self.env_files = []
         self.reconstruct = False
         self.private_web = False
+        self.standard_web = False
         self.provenance = {}
         self.timesync = None
         self.data = None
@@ -1468,9 +1472,11 @@ class Deployment:
             api_source, web_source = labels[0][keys[0]], labels[1][keys[0]]
             gateway = re.fullmatch(r'/var/lib/bigbrain-approved-ops/runs/[a-zA-Z0-9_-]+/release\.compose\.json', api_source)
             self.private_web = self.web_composite_release_compose(web_source)
+            standard_api = self.standard_release_compose(api_source)
+            self.standard_web = self.finance_latency_release and standard_api and self.standard_release_compose(web_source)
             ordinary_web = Path(web_source).name == 'compose.yaml'
-            need((gateway is not None or self.standard_release_compose(api_source))
-                 and (ordinary_web or (self.private_web and self.standard_release_compose(api_source)))
+            need((gateway is not None or standard_api)
+                 and (ordinary_web or self.standard_web or (self.private_web and standard_api))
                  and ',' not in web_source, 'ComposeProvenanceMissing')
         selected = labels[1] if self.reconstruct else labels[0]
         self.source_files = [Path(x) for x in selected[keys[0]].split(',')]
@@ -1537,6 +1543,10 @@ class Deployment:
                     web = copy.deepcopy(config['services']['web'])
                     config = copy.deepcopy(private)
                     config['services']['web'] = web
+                elif self.standard_web:
+                    # PR139 carried forward the prior STANDARD Web. Both source
+                    # hashes and the reconstructed pair must match the runtime.
+                    config = private
                 else:
                     config['services']['api'] = copy.deepcopy(api)
             else:
