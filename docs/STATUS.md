@@ -10,6 +10,15 @@ Deployment och manuell acceptans kräver separat evidens. Följande ändrar inga
 [aktiv recovery](operations/codex-recovery.md) behåller sina respektive ansvar.
 Alla tidigare statusförlopp finns i [historikarkivet](history/status-before-doc-2a-20261024.md).
 
+## Finance — Extended Market Memory inventory, 2026-12-03
+
+The running Finance API was healthy on PR143 main `aa5d60cdbd66a78274326a7c87a8e29e7c3411d9`.
+EODHD reported the 2026-12-02 session for all eight watchlist instruments and the deterministic
+scheduler completed its 02:31 UTC cycle. Existing data, source decisions and qualifications are
+recorded in the [verified inventory](architecture/finance/dataset-intake-quarantine.md#extended-market-memory--archived-data-verified-on-2026-12-03)
+and [provider selection](architecture/finance/market-data-provider-selection.md#extended-market-memory--source-decision-2026-12-03).
+This is runtime evidence for the existing release. BB-045/073/082 remain open.
+
 ## Syntetisk TEST — 2026-11-14
 
 **ACCEPTERAD inom beslutat syntetiskt PREDEPLOY-scope.** Ägaren har uttryckligen godkänt
