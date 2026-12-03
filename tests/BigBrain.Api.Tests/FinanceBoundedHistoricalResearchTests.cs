@@ -117,6 +117,7 @@ public sealed class FinanceBoundedHistoricalResearchTests
         var memory = db.Memory();
         memory.CreateRecurringResearchProgram(grant, new FinanceMarketObservationTests.Clock(AsOf), true);
         Assert.Throws<InvalidOperationException>(() => memory.BuildBoundedWikiResearch(AsOf, grant.Historical!.SnapshotChecksum));
+        Assert.Throws<InvalidOperationException>(() => EodhdMarketMemory.PreviewBoundedWikiResearch(db.Path, AsOf, grant.Historical!.SnapshotChecksum));
         Assert.Equal(0L, db.Scalar("SELECT COUNT(*) FROM backtest_runs"));
     }
 

@@ -24,7 +24,8 @@ internal sealed partial class EodhdMarketMemory
     {
         using var connection = new SqliteConnection(new SqliteConnectionStringBuilder
         {
-            DataSource = databasePath, Mode = SqliteOpenMode.ReadOnly
+            DataSource = databasePath,
+            Mode = SqliteOpenMode.ReadOnly
         }.ToString());
         connection.Open();
         return EvaluateBoundedWikiResearch(connection, asOfUtc, expectedSnapshotChecksum);
@@ -34,7 +35,8 @@ internal sealed partial class EodhdMarketMemory
         DateTimeOffset asOfUtc, string expectedSnapshotChecksum)
     {
         FinanceTime.RequireUtc(asOfUtc, nameof(asOfUtc));
-        // Stay in the existing development partition and begin after the recorded June 2014 split.
+        // Stay within the already bounded first-500-session interval, after the June 2014 split.
+        // This is previously exposed history, not an untouched development/holdout claim.
         var from = new DateOnly(2014, 6, 10);
         var to = new DateOnly(2015, 12, 24);
         HistoricalResearchSource source;
@@ -42,6 +44,7 @@ internal sealed partial class EodhdMarketMemory
         string[] sourceLimitations;
         using (var snapshot = connection.BeginTransaction(deferred: true))
         {
+            FinanceScientificLease.RequireLegacyAllowed(connection);
             source = ReadHistoricalResearchSource(connection, null, asOfUtc);
             if (source.Artifact != HistoricalResearchAdmission.Artifact || source.Commitment != expectedSnapshotChecksum)
                 throw new InvalidDataException("Exact inspected WIKI artifact and source snapshot required.");

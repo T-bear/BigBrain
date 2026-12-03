@@ -29,10 +29,17 @@ internal static class FinanceHistoricalResearchCommand
                     EvidenceClass = "HISTORICAL_SIMULATION",
                     Runs = results.Select(x => new
                     {
-                        x.RunId, x.Checksum, x.Configuration.Strategy, x.Configuration.From, x.Configuration.To,
-                        x.Configuration.MarketRevisionIds, x.Configuration.FeatureRevisionId, x.Configuration.CostModel,
+                        x.RunId,
+                        x.Checksum,
+                        x.Configuration.Strategy,
+                        x.Configuration.From,
+                        x.Configuration.To,
+                        x.Configuration.MarketRevisionIds,
+                        x.Configuration.FeatureRevisionId,
+                        x.Configuration.CostModel,
                         Sessions = x.Configuration.HistoricalLineage!.EvaluatedSessions,
-                        FillCount = x.Fills.Count, x.Limitations
+                        FillCount = x.Fills.Count,
+                        x.Limitations
                     })
                 }));
                 return 0;
