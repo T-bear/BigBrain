@@ -11,6 +11,118 @@
 | Alpaca Basic | Keep historical SIP daily bars as the next ETF candidate. [Basic](https://docs.alpaca.markets/us/docs/about-market-data-api) advertises 2016 onward, 200 requests/minute and a 15-minute limit. The [FAQ](https://docs.alpaca.markets/us/v1.4.2/docs/market-data-faq) confirms the historical SIP query rule. The [Alpaca terms](https://files.alpaca.markets/disclosures/library/TermsAndConditions.pdf) cover personal use and suspension of access, with no affirmative post-termination retention allowance found. Exact account access and observed coverage also remain open. The existing [support evidence](../../reports/features/finance/finance-alpaca-owner-support-evidence-20260906.md) covers private storage/research in the documented scope. If qualified, direct C# REST reuses existing authentication/transport and requires only explicit parameters and pagination ([endpoint](https://docs.alpaca.markets/us/reference/stockbars)). An official SDK adds a dependency for this bounded use case. |
 | Libraries | Qlib's [Yahoo collector](https://github.com/microsoft/qlib/tree/main/scripts/data_collector/yahoo) provides incremental and normalized workflows but inherits the Yahoo access limitation and is designed around Qlib's format. Finance already owns the calendar and revision lifecycle. [pandas-datareader 0.11.1](https://pypi.org/project/pandas-datareader/0.11.1/) is a published macro-focused release, distinct from the development branch. Existing FRED/ALFRED, Riksbank and ECB paths cover the verified archive. No new Python, R or framework dependency is needed for these steps. |
 
+### AAPL corporate-action pilot
+
+The [EODHD public demo](https://eodhd.com/financial-apis/api-splits-dividends) returned both
+endpoints successfully on 2026-12-03. The dividend sample contained separately reported adjusted
+and unadjusted amounts and currency. The split sample used six decimal places per ratio term.
+The opt-in AAPL pilot preserves that source representation and normalizes an exact ratio.
+It uses the price cadence's durable daily allowance and request spacing. Evidence records the
+revision, response checksum and local time of acquisition alongside the historical event date.
+The running account's corporate-action access remains unverified.
+
+**Local checkpoint implementation, default off.** `Finance:Eodhd:CorporateActionsEnabled`
+(default `false`) adds only `div/AAPL.US` and `splits/AAPL.US` to the existing cadence and
+adapter. The existing enabled/account/token/expiry/recovery gates still apply; no account
+status endpoint is assumed. The first request and later checks cover UTC request-date minus
+one calendar year through yesterday. Each endpoint gets at most one attempt per seven days,
+including failures and interrupted attempts. Responses are limited to 1 MiB / 512 rows.
+
+All requests reserve in the same provider-wide `acquisitions` journal before transport,
+under an immediate SQLite transaction. The 20/day UTC allowance includes retries recorded
+by existing price paths; the registered cadence disables retries and enforces 3.1-second
+spacing. Prices run first. Actions additionally wait until every watchlist price has the
+completed target or a same-day price attempt. The additive `endpoint` column defaults old
+rows/inserts to `eod`; action attempts cannot satisfy price checks. Restart, cancellation,
+429 and malformed responses cannot replenish budget. The legacy acquisition worker remains
+unregistered; no second scheduler or action command is introduced.
+
+Schema 100 stores bounded raw response bytes/checksums and policy snapshots atomically with
+source-specific action revisions in the existing Finance database. Each event binds EODHD
+Free, `US:XNAS:AAPL`, `AAPL.US`, XNAS, endpoint and ex-date; changed normalized content appends
+a revision linked to its predecessor. Repeated content retains its first local available-at
+time; a correction back to an older value appends again. Missing events in later responses
+do not imply cancellation. Conflicting same-date rows reject the batch. Update triggers
+protect immutable evidence; existing explicitly confirmed deletion covers the new tables
+and retains spent acquisition attempts. Existing evidence/count commands include action
+revision and event-version counts.
+
+Dividend declaration, record and payment dates remain nullable source dates. Raw
+`unadjustedValue` and USD are distinct from reported adjusted `value`; split terms retain
+their reported decimal string and normalize to an exact positive new/old ratio. Invalid,
+missing or unknown required semantics fail closed; additional fields remain in the raw
+payload. No source-publication/effective timestamp is invented. Local availability is not
+historical ex-date or independent prospective knowledge. These source records do not enter
+price revisions, features, return calculations or event application: no total-return claim,
+adjustment or double application is introduced.
+
+The pilot introduces SQLite schema 100 during market-memory startup, including when
+collection is disabled. PR #146 deployed the compatibility API at
+`8c69b190798609b9daf6ab2e683b46456ad66b9f`, which accepts this exact migration and continues
+to install through schema 99. The older PR #144 image cannot serve as rollback after migration.
+The existing STANDARD path for PR #146 is an API-only release without a Finance schema change.
+Schema-100 deployment still needs a migration-capable release path, Finance snapshot and isolated
+restore evidence. The provider test covers public demo endpoints. Account entitlement for actions
+and production activation remain unverified.
+
+Reconciliation with PR #146 retains the shared attempt budget, action-specific evidence, rollback
+schema validation and action-aware deletion. Failed migration rolls back its DDL and preserves
+prior attempts and version. Do not remove migration records or drop event evidence for rollback.
+On 2026-12-04 the reconciled source passed 151 focused synthetic API tests (zero failed/skipped).
+On BigBrain, the PR #146 API and existing Web image were healthy, EODHD cadence was healthy and
+the EODHD research scheduler reported 8/8 instruments with ready features. The WIKI preview
+reproduced both historical simulation checksums across 391 AAPL sessions.
+
+**Offline verification, 2026-12-03:** local checkpoint based on `d2368654baaf5db0e63055bd8cbafabb8ce9ff31`
+(tree `74eedb58bd2774c5526cd02a6baea68f4d0038fd`); local `origin/main` matched, no network fetch.
+Release build passed with zero warnings/errors using installed packages and no package sources.
+The in-process xUnit runner passed **76 pilot tests + 44 scoped compatibility tests**, with
+zero errors/failures/skips. Fixtures assert a durable reservation visible before every GET,
+weekly/restart deduplication, exact decimal ratios, transactional persistence, correction
+lineage, deletion coverage, shared quota/spacing/price priority, migration-100 rollback/retry,
+legacy insert compatibility and preserved fail-closed learning/observation behavior.
+Code/test manifest SHA-256: `eb39a2436e7b9fab474a9dae04a71e0faccf92b039f233c32a75a1635dd1c8ee`.
+The broader 96-test attempt is **not a PASS**: `/tmp` filled; a serial disk-backed retry was
+interrupted, and a bounded parallel disk-backed retry timed out at 120 seconds. The final
+44-test scope below passed in 11.358 seconds; the final pilot scope passed in 9.039 seconds.
+VSTest's local socket was denied, so final tests used the installed socket-free runner.
+No external HTTP, real key, production dataset, model, Docker, commit/push or deployment was
+used by these checks. Work's separately recorded public-demo/runtime evidence is not a
+claim that this offline checkpoint queried those systems.
+
+<details>
+<summary>Exact final build and test commands</summary>
+
+```sh
+dotnet build tests/BigBrain.Api.Tests/BigBrain.Api.Tests.csproj --configuration Release --no-restore -m:1
+
+dotnet tests/BigBrain.Api.Tests/bin/Release/net10.0/BigBrain.Api.Tests.dll -noLogo -noColor \
+  -class BigBrain.Api.Tests.FinanceEodhdCorporateActionTests \
+  -class BigBrain.Api.Tests.FinanceEodhdAcquisitionCycleTests \
+  -class BigBrain.Api.Tests.FinanceEodhdIntegrationTests \
+  -class BigBrain.Api.Tests.FinanceClosureTests -xml /tmp/eodhd-pilot-results/pilot.xml
+
+timeout 120s dotnet tests/BigBrain.Api.Tests/bin/Release/net10.0/BigBrain.Api.Tests.dll -noLogo -noColor -maxThreads 2 \
+  -method 'BigBrain.Api.Tests.FinanceMarketObservationTests.*' \
+  -method 'BigBrain.Api.Tests.FinanceOverviewPerformanceTests.*' \
+  -method 'BigBrain.Api.Tests.FinanceObservationMappingTests.Migration*' \
+  -method BigBrain.Api.Tests.FinanceRecurringResearchTests.AdditiveMigrationReopensWithoutGrantOrLegacyMutationAndRollsBackOnFailure \
+  -method BigBrain.Api.Tests.FinanceHistoricalResearchTests.HistoricalProgramCannotBeAutomaticallyScheduledAndRetainedEvidenceIsRevalidated \
+  -method BigBrain.Api.Tests.FinanceLearningLedgerTests.MigrationIsOwnedIdempotentAndPreservesOlderData \
+  -method BigBrain.Api.Tests.FinanceLearningLedgerTests.UnsupportedOrAmbiguousPersistedShapeFailsClosed \
+  -method BigBrain.Api.Tests.FiniteResearchSessionTests.AdditiveMigrationRollbackAndReopenPreserveExistingV1BytesWithoutGrant \
+  -method BigBrain.Api.Tests.FiniteResearchSessionTests.CorruptOrUnknownSessionFailsClosed \
+  -xml /tmp/eodhd-pilot-results/compatibility-scoped.xml
+```
+
+Restore used `dotnet restore tests/BigBrain.Api.Tests/BigBrain.Api.Tests.csproj --configfile /tmp/finance-offline-nuget.config -p:NuGetAudit=false -v:normal -m:1`;
+the temporary configuration contained only `<configuration><packageSources><clear /></packageSources></configuration>`.
+`git diff --check` passed. Documentation validation passed for 298 Markdown files and 62
+backlog IDs; after a sandbox `spawnSync git EPERM`, the same validator also ran with its
+unchanged Git file-list input precomputed by the shell. No repository validator was edited.
+
+</details>
+
 ## BB-082 bounded follow-up — 2026-11-29
 
 **Concrete supported candidate: Alpaca Basic historical daily bars; NOT QUALIFIED for acquisition.**

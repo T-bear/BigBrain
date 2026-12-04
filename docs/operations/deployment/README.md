@@ -6,6 +6,28 @@ and bounded stop without embedding secrets. External media and `/mnt/media` are 
 
 ## Finance schema-100 rollback compatibility
 
+Corporate-action preparation (2026-12-04) is Git-only:
+`python3 scripts/deploy-standard.py --revision 669696cbc756071f285a9664c3c8411c650e2033 --finance-corporate-actions-plan --source-plan`.
+It pins exactly four API blobs on PR146 `8c69b190798609b9daf6ab2e683b46456ad66b9f`,
+reuses the compatibility source contract and rejects runtime/execute options before host reads.
+The existing receipt validator now recognizes the PR146 compatibility hop, requiring completed
+prior receipts, composition/archive/build/base-image identity and unchanged Web. A separate
+read-only check of the actual BigBrain PR146 image and completed receipt chain passed on
+2026-12-04. The Git-only plan itself reads no runtime state.
+
+There is **no pilot execute path**: disabled acquisition still installs schema 100 at startup.
+STANDARD's six-database backup excludes Finance; its API probe uses empty Finance tmpfs, and
+`same_data` rejects schema changes. Those checks cannot establish migration/recovery safety.
+Before a future checked execute path: separately authorize the restricted EODHD copy scope;
+retain a hashed, provider-tagged full pre-migration Finance snapshot in protected inventory;
+prove isolated restore, schema/data versions, evidence counts, provenance, checksum and applicable
+retention/deletion requirements; then test candidate migration/restart and PR146 reader rollback
+against that restored data. Bind authentic PR146 image/receipt proof and current recovery evidence
+to the accepted candidate before any separately authorized release. See the
+[snapshot contract](../backup-restore/README.md#befintligt-modulunderlag) and
+[Finance provenance contract](../../architecture/finance/market-data-memory-and-provenance.md).
+No new copy scope, approval mechanism or build/recovery implementation is introduced here.
+
 The STANDARD API-only runner can deploy the compatibility API from the verified WIKI preview
 release `d2368654baaf5db0e63055bd8cbafabb8ce9ff31`. It validates the existing WIKI release
 receipts and exactly seven API source blobs against the previous composition. The release
