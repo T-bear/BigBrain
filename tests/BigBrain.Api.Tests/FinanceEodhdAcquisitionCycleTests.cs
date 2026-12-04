@@ -21,10 +21,13 @@ public sealed class FinanceEodhdAcquisitionCycleTests
     public void TargetUsesCompletedSessionAndRecoversMissedWindow(string now, string expected) =>
         Assert.Equal(DateOnly.Parse(expected, CultureInfo.InvariantCulture), FinanceEodhdAcquisitionCycle.TargetSession(DateTimeOffset.Parse(now, CultureInfo.InvariantCulture), 22));
 
-    [Fact]
-    public async Task AcquisitionFeaturesAndExistingDeterministicSchedulerProduceRetainedResultsOnce()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AcquisitionFeaturesAndExistingDeterministicSchedulerProduceRetainedResultsOnce(bool pilot)
     {
         using var fixture = new OverviewFixture(); var clock = new Clock(Morning);
+        if (pilot) FinanceSchemaCompatibilityTests.Install(fixture);
         var options = Active(fixture); var handler = new Source();
         var cycle = Cycle(options, fixture.Memory, clock);
         Assert.Equal("new-canonical-session", await cycle.RunAsync(TestContext.Current.CancellationToken, handler, clock.Delay));

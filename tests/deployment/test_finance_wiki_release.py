@@ -135,7 +135,9 @@ class ProvenanceTests(unittest.TestCase):
 
     def add_hop(self, revision, suffix, enabled):
         f = self.fixture
-        proof = d.latency_prior_provenance(f.originals, d.LATENCY_RUNTIME if revision == d.LINEAGE_BASE else d.LINEAGE_BASE)
+        previous = {d.LINEAGE_BASE: d.LATENCY_RUNTIME, d.WIKI_BASE: d.LINEAGE_BASE,
+                    d.SCHEMA_COMPAT_BASE: d.WIKI_BASE}[revision]
+        proof = d.latency_prior_provenance(f.originals, previous)
         previous_folder = f.folder
         folder = f.state / ('run-' + suffix*32); folder.mkdir(mode=0o700)
         f.write(folder / 'provenance.json', proof)
@@ -160,6 +162,18 @@ class ProvenanceTests(unittest.TestCase):
         f.write(folder / 'journal.jsonl', dict(phase='PASS'))
         f.write(folder / 'release.json', {})
         f.folder = folder; self.hops.append(folder)
+
+    def test_compatibility_requires_completed_wiki_receipt_with_preserved_settings(self):
+        f = self.fixture
+        self.add_hop(d.SCHEMA_COMPAT_BASE, '3', False)
+        proof = d.latency_prior_provenance(f.originals, d.SCHEMA_COMPAT_BASE)
+        self.assertEqual(proof['priorRun'], f.folder.name)
+        path = f.folder / 'receipt.json'
+        receipt = json.loads(path.read_text())
+        receipt['eodhdEnabledOptIn'] = True
+        f.write(path, receipt)
+        with self.assertRaisesRegex(d.Blocked, 'LatencyBuildChanged'):
+            d.latency_prior_provenance(f.originals, d.SCHEMA_COMPAT_BASE)
 
     def test_exact_pr143_chain_and_pending_run_check(self):
         f = self.fixture

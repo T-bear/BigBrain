@@ -76,10 +76,10 @@ internal sealed partial class EodhdMarketMemory
         using var transaction = c.BeginTransaction(); // Immediate writer lock makes check + reservation atomic.
         var today = now.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         using var check = c.CreateCommand(); check.Transaction = transaction;
-        check.CommandText = """
+        check.CommandText = $"""
             SELECT CASE WHEN
               EXISTS(SELECT 1 FROM observations WHERE instrument_id=$instrument AND session_date=$target)
-              OR EXISTS(SELECT 1 FROM acquisitions WHERE provider_symbol=$symbol AND substr(started_utc,1,10)>=$today)
+              OR EXISTS(SELECT 1 FROM acquisitions WHERE {FinanceSchemaCompatibility.PricePredicate(c)} AND provider_symbol=$symbol AND substr(started_utc,1,10)>=$today)
               OR (SELECT COALESCE(SUM(1+retries),0) FROM acquisitions WHERE substr(started_utc,1,10)>=$today)>=20
               OR EXISTS(SELECT 1 FROM acquisitions WHERE started_utc>$spacing)
               THEN 0 ELSE 1 END
@@ -99,7 +99,7 @@ internal sealed partial class EodhdMarketMemory
     internal void InterruptEodAcquisition(long id, DateTimeOffset now)
     {
         using var c = new SqliteConnection(ConnectionString); c.Open();
-        Execute(c, null, "UPDATE acquisitions SET outcome='interrupted',completed_utc=$at,reason='marketData.acquisition.interruptedBeforeCommit' WHERE id=$id AND outcome='started'",
+        Execute(c, null, $"UPDATE acquisitions SET outcome='interrupted',completed_utc=$at,reason='marketData.acquisition.interruptedBeforeCommit' WHERE id=$id AND outcome='started' AND {FinanceSchemaCompatibility.PricePredicate(c)}",
             ("$at", now.ToString("O")), ("$id", id));
     }
 }
