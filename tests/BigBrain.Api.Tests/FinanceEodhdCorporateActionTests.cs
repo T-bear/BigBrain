@@ -259,6 +259,11 @@ public sealed class FinanceEodhdCorporateActionTests
               checksum TEXT, revision_id TEXT, reason TEXT NOT NULL);
             INSERT INTO acquisitions VALUES(1,'AAPL.US','2025-12-03','2026-12-02','2026-12-03T00:00:00.0000000+00:00',
               '2026-12-03T00:00:00.0000000+00:00','failure',0,2,NULL,NULL,'fixture');
+            CREATE TABLE retained_synthetic_evidence(payload BLOB NOT NULL,rights TEXT NOT NULL);
+            INSERT INTO retained_synthetic_evidence VALUES(X'00FF800A00','Unknown');
+            CREATE TABLE revisions(revision_id TEXT PRIMARY KEY,checksum TEXT NOT NULL,created_utc TEXT NOT NULL,
+              observation_count INTEGER NOT NULL,payload_count INTEGER NOT NULL);
+            INSERT INTO revisions VALUES('synthetic-source','synthetic-checksum','synthetic',0,0);
             """);
         Assert.Throws<IOException>(() => FinanceSchemaMigrator.Migrate(db.Path, v =>
         { if (v == 100) throw new IOException("fixture interruption before version record"); }));
@@ -266,7 +271,10 @@ public sealed class FinanceEodhdCorporateActionTests
         Assert.Equal(0L, db.Scalar("SELECT COUNT(*) FROM pragma_table_info('acquisitions') WHERE name='endpoint'"));
         Assert.Equal(0L, db.Scalar("SELECT COUNT(*) FROM sqlite_master WHERE name LIKE 'eodhd_action_%'"));
         Assert.Equal(2L, db.Scalar("SELECT retries FROM acquisitions WHERE id=1"));
-        var migrated = FinanceSchemaMigrator.Migrate(db.Path);
+        Assert.Equal(new byte[] { 0, 255, 128, 10, 0 }, db.Scalar("SELECT payload FROM retained_synthetic_evidence"));
+        // Exercise the real startup path from the transactionally retained v99 DB.
+        _ = db.Memory();
+        var migrated = FinanceSchemaMigrator.State(db.Path);
         Assert.Equal(100, migrated.CurrentVersion);
         Assert.Equal(migrated.AppliedVersions, FinanceSchemaMigrator.Migrate(db.Path).AppliedVersions);
         Assert.Equal("eod", db.Scalar("SELECT endpoint FROM acquisitions WHERE id=1"));
@@ -280,6 +288,25 @@ public sealed class FinanceEodhdCorporateActionTests
             """);
         Assert.Equal("eod", db.Scalar("SELECT endpoint FROM acquisitions WHERE provider_symbol='SPY.US'"));
         Assert.NotEqual(99L, db.Scalar("SELECT MAX(version) FROM finance_schema_migrations"));
+        _ = db.Memory(); // Second real initialization must preserve legacy evidence.
+        Assert.Equal(new byte[] { 0, 255, 128, 10, 0 }, db.Scalar("SELECT payload FROM retained_synthetic_evidence"));
+        Assert.Equal("Unknown", db.Scalar("SELECT rights FROM retained_synthetic_evidence"));
+        Assert.Equal("synthetic-checksum", db.Scalar("SELECT checksum FROM revisions WHERE revision_id='synthetic-source'"));
+        Assert.Equal(2L, db.Scalar("SELECT retries FROM acquisitions WHERE id=1"));
+        Assert.Equal("failure", db.Scalar("SELECT outcome FROM acquisitions WHERE id=1"));
+        Assert.Equal(0L, db.Scalar("SELECT COUNT(*) FROM eodhd_action_revisions"));
+        Assert.Equal(0L, db.Scalar("SELECT COUNT(*) FROM eodhd_action_events"));
+        // PR146's compatibility reader accepts the migration without a DB downgrade.
+        // Query-only enforces that validation cannot mutate even SQLite metadata.
+        using var c = new SqliteConnection(new SqliteConnectionStringBuilder
+            { DataSource = db.Path, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString());
+        c.Open(); using var query = c.CreateCommand();
+        query.CommandText = "PRAGMA query_only=ON"; query.ExecuteNonQuery();
+        Assert.Equal(100, FinanceSchemaCompatibility.Version(c));
+        Assert.Equal("endpoint='eod'", FinanceSchemaCompatibility.PricePredicate(c));
+        query.CommandText = "UPDATE retained_synthetic_evidence SET rights='PublicDomain'";
+        Assert.Throws<SqliteException>(() => query.ExecuteNonQuery());
+        Assert.Equal("Unknown", db.Scalar("SELECT rights FROM retained_synthetic_evidence"));
     }
 
     [Fact]
