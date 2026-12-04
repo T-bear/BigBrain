@@ -638,11 +638,70 @@ def latency_changes(revision, include_lineage=False, include_wiki=False):
             yield path, before, git_file(WIKI_SOURCE, path)
 
 
+# This transition keeps the stored schema at 99 and adds the rollback reader.
+SCHEMA_COMPAT_BASE = 'd2368654baaf5db0e63055bd8cbafabb8ce9ff31'
+SCHEMA_COMPAT_BLOBS = {
+    'src/BigBrain.Api/Finance/EodhdFinanceMarketData.cs': {
+        'beforeBlob': 'dd7996fea1b562b1ce53ae506fca8e2953521c52',
+        'afterBlob': '345263d6dfbaad440a3fb8ff0d98301153d786c6',
+    },
+    'src/BigBrain.Api/Finance/FinanceEodhdAcquisitionCycle.cs': {
+        'beforeBlob': 'dd195c3bfae833e16a4aa3c28c11552937154364',
+        'afterBlob': '47debd1dae74d5ab5ad6c87fd4dfc0b4f84abe10',
+    },
+    'src/BigBrain.Api/Finance/FinanceFiniteResearchSession.cs': {
+        'beforeBlob': 'ad6388930df1182df6648e8d603bd062bfabdcde',
+        'afterBlob': '74ec1fee98f611811d1007b48d088254c891eee5',
+    },
+    'src/BigBrain.Api/Finance/FinanceLearningLedger.cs': {
+        'beforeBlob': 'c888f841bbc6374e9aea7e3811821495722f6782',
+        'afterBlob': '27968e36c70bcbe017b188ff37af1197d4066a73',
+    },
+    'src/BigBrain.Api/Finance/FinanceMarketObservations.cs': {
+        'beforeBlob': 'cc4c6423ca4ba828fcc2843e08f64888b371df93',
+        'afterBlob': '125796b0c164a64ff158abf0acd098c4d0528674',
+    },
+    'src/BigBrain.Api/Finance/FinanceSchemaCompatibility.cs': {
+        'beforeBlob': None,
+        'afterBlob': 'aed1171070f66106086d4eef4b8c81dd142ee503',
+    },
+    'src/BigBrain.Api/Finance/FinanceSchemaMigrations.cs': {
+        'beforeBlob': '6f89a4aa4c6693cd2eba2cec6874cf9e40bfefff',
+        'afterBlob': '475a8d1ed761802467d73a0dae3c4cca7357e11b',
+    },
+}
+
+
+def schema_compatibility_source_plan(revision):
+    """Pinned compatibility overlay, without a self-referencing candidate commit."""
+    need(re.fullmatch(SHA, revision), 'InvalidRevision')
+    command(['git', 'merge-base', '--is-ancestor', SCHEMA_COMPAT_BASE, revision])
+    changed = set(command(['git', 'diff', '--name-only', SCHEMA_COMPAT_BASE, revision, '--',
+                           *MEDIA_INPUTS, 'infrastructure/', 'compose.test.yaml']).decode().splitlines())
+    need(changed == set(SCHEMA_COMPAT_BLOBS), 'SchemaCompatibilitySourceChanged')
+    # The deployed API is a composition, not the complete main source tree.
+    composed = {p: new for p, old, new in overview_changes() if p.startswith('src/BigBrain.Api/')}
+    composed.update({p: new for p, old, new in operational_changes()})
+    composed.update({p: new for p, old, new in latency_changes(SCHEMA_COMPAT_BASE, True, True)})
+    for path, spec in SCHEMA_COMPAT_BLOBS.items():
+        if spec['beforeBlob'] is None:
+            need(not command(['git', 'ls-tree', SCHEMA_COMPAT_BASE, '--', path]), 'SchemaCompatibilityBaselineChanged')
+        else:
+            before = composed[path] if path in composed else git_file(PR129_BASE, path)
+            need(blob_id(before) == spec['beforeBlob']
+                 == blob_id(git_file(SCHEMA_COMPAT_BASE, path)), 'SchemaCompatibilityBaselineChanged')
+        need(blob_id(git_file(revision, path)) == spec['afterBlob'], 'SchemaCompatibilityBlobChanged')
+    return {'mode': 'finance-schema100-compatibility-api', 'priorRevision': SCHEMA_COMPAT_BASE,
+            'changes': copy.deepcopy(SCHEMA_COMPAT_BLOBS), 'settings': 'unchanged', 'roles': ['api']}
+
+
 def latency_source_contract(revision):
     need(re.fullmatch(SHA, revision), 'InvalidRevision')
     command(['git', 'merge-base', '--is-ancestor', LATENCY_RUNTIME, revision])
     paths = set(command(['git', 'diff', '--name-only', LATENCY_RUNTIME, revision, '--',
                          *MEDIA_INPUTS, 'infrastructure/', 'compose.test.yaml']).decode().splitlines())
+    if 'src/BigBrain.Api/Finance/FinanceSchemaCompatibility.cs' in paths:
+        return schema_compatibility_source_plan(revision)
     include_lineage = LINEAGE_PATH in paths
     include_wiki = bool(paths & WIKI_PATHS.keys())
     expected_paths = LATENCY_PATHS | ({LINEAGE_PATH} if include_lineage else set())
@@ -666,6 +725,23 @@ def latency_source_contract(revision):
             'operational': operational_source_contract(LATENCY_RUNTIME),
             'changes': {p: {'beforeBlob': blob_id(old) if old is not None else None,
                            'afterBlob': blob_id(new)} for p, old, new in latency_changes(revision, include_lineage, include_wiki)}}
+
+
+def latency_release_changes(revision, contract):
+    prior = contract['priorRevision']
+    if prior == SCHEMA_COMPAT_BASE:
+        yield from latency_changes(prior, True, True)
+        for path, spec in contract['changes'].items():
+            before = None if spec['beforeBlob'] is None else git_file(prior, path)
+            yield path, before, git_file(revision, path)
+        return
+    yield from latency_changes(revision, LINEAGE_PATH in contract['changes'], prior == WIKI_BASE)
+
+
+def require_preserved_eodhd_setting(plan, enable):
+    if enable:
+        need(plan['priorRevision'] != WIKI_BASE, 'WikiSettingsChanged')
+        need(plan['priorRevision'] != SCHEMA_COMPAT_BASE, 'SchemaCompatibilitySettingsChanged')
 
 
 def eodhd_environment(env):
@@ -756,10 +832,10 @@ def latency_provenance(originals):
 
 def lineage_provenance(originals, revision=LINEAGE_BASE):
     # Reuse the same receipt validation for the one additional, fixed PR143 hop.
-    need(revision in (LINEAGE_BASE, WIKI_BASE), 'LatencyPriorRevisionChanged')
+    need(revision in (LINEAGE_BASE, WIKI_BASE, SCHEMA_COMPAT_BASE), 'LatencyPriorRevisionChanged')
     api = originals['api']
     need(api['Config']['Labels'].get('org.opencontainers.image.revision') == revision, 'LatencyRuntimeChanged')
-    if revision == WIKI_BASE:
+    if revision != LINEAGE_BASE:
         need(Deployment.standard_release_compose(originals['web']['Config']['Labels'].get(
             'com.docker.compose.project.config_files', '')), 'LatencyWebChanged')
     source = api['Config']['Labels'].get('com.docker.compose.project.config_files', '')
@@ -781,7 +857,8 @@ def lineage_provenance(originals, revision=LINEAGE_BASE):
     old_api['Image'] = previous_receipt['images']['api']
     old_api['Config']['Labels'] = dict(image_info(old_api['Image'])['Config']['Labels'])
     old_api['Config']['Labels']['com.docker.compose.project.config_files'] = str(previous / 'release.json')
-    previous_proof = latency_provenance(old) if revision == LINEAGE_BASE else lineage_provenance(old)
+    predecessor = {LINEAGE_BASE: LATENCY_RUNTIME, WIKI_BASE: LINEAGE_BASE, SCHEMA_COMPAT_BASE: WIKI_BASE}[revision]
+    previous_proof = latency_prior_provenance(old, predecessor)
     need(previous_proof == prior, 'LatencyPriorProvenanceChanged')
     expected = {**latency_source_contract(revision), 'acceptedMain': revision,
                 'priorComposition': prior['priorComposition'],
@@ -798,8 +875,8 @@ def lineage_provenance(originals, revision=LINEAGE_BASE):
          and build.get('pr129SourceComposition') is None and build.get('mediaSourceComposition') is None
          and build.get('images') == receipt.get('images') == images
          and receipt.get('previous') == previous_receipt['images']
-         and (receipt.get('eodhdEnabledOptIn') is True if revision == LINEAGE_BASE
-              else type(receipt.get('eodhdEnabledOptIn')) is bool)
+         and (type(receipt.get('eodhdEnabledOptIn')) is bool if revision == WIKI_BASE
+              else receipt.get('eodhdEnabledOptIn') is (revision == LINEAGE_BASE))
          and build.get('bases') == prior['bases'], 'LatencyBuildChanged')
     runtime = build.get('runtime', {})
     need(runtime.get('image') == images['api'] and runtime.get('revision') == revision
@@ -820,8 +897,8 @@ def lineage_provenance(originals, revision=LINEAGE_BASE):
 
 
 def latency_prior_provenance(originals, revision):
-    if revision == WIKI_BASE:
-        return lineage_provenance(originals, WIKI_BASE)
+    if revision in (WIKI_BASE, SCHEMA_COMPAT_BASE):
+        return lineage_provenance(originals, revision)
     if revision == LINEAGE_BASE:
         return lineage_provenance(originals)
     need(revision == LATENCY_RUNTIME, 'LatencyPriorRevisionChanged')
@@ -1713,7 +1790,7 @@ class Deployment:
 
     def preflight(self):
         if self.finance_latency_release and self.enable_eodhd:
-            need(latency_source_contract(self.revision)['priorRevision'] != WIKI_BASE, 'WikiSettingsChanged')
+            require_preserved_eodhd_setting(latency_source_contract(self.revision), self.enable_eodhd)
         originals = {r: self.current(r) for r in ROLES}
         self.config = self.configuration(originals)
         for role in ROLES:
@@ -1731,7 +1808,7 @@ class Deployment:
                                   and old['Image'] == OVERVIEW_API_IMAGE)
             allowed = allowed or (self.finance_operational_release
                                   and prior['Config'].get('Labels', {}).get('org.opencontainers.image.revision') in (
-                                      (LATENCY_RUNTIME, LINEAGE_BASE, WIKI_BASE) if self.finance_latency_release and role == 'api'
+                                      (LATENCY_RUNTIME, LINEAGE_BASE, WIKI_BASE, SCHEMA_COMPAT_BASE) if self.finance_latency_release and role == 'api'
                                       else (OPERATIONAL_RUNTIME,))
                                   and label == old['Config']['Labels'].get(MEDIA_COMPOSITE_LABEL))
             need(allowed or not label, 'CompositeRuntimeRequiresReview')
@@ -1836,8 +1913,7 @@ class Deployment:
                 target.write_bytes(after)
             if self.finance_latency_release:
                 contract = latency_source_contract(self.revision)
-                for path, before, after in latency_changes(self.revision, LINEAGE_PATH in contract['changes'],
-                                                         contract['priorRevision'] == WIKI_BASE):
+                for path, before, after in latency_release_changes(self.revision, contract):
                     target = source / path
                     need(not target.is_symlink() and (not target.exists() if before is None
                          else target.is_file() and target.read_bytes() == before), 'LatencyBlobPrecondition')
@@ -2554,7 +2630,7 @@ def main():
              or args.finance_pr129_release or args.finance_ingress_release), 'ReleaseModesConflict')
         plan = (latency_source_contract if args.finance_latency_release else operational_source_contract if args.finance_operational_release else overview_source_contract)(args.revision)
         if args.finance_latency_release:
-            need(not args.enable_eodhd or plan['priorRevision'] != WIKI_BASE, 'WikiSettingsChanged')
+            require_preserved_eodhd_setting(plan, args.enable_eodhd)
             plan['runtimeSettings'] = {'Finance__Eodhd__Enabled': 'true'} if args.enable_eodhd else {}
         if args.finance_operational_release:
             plan['runtimeSettings'] = DETERMINISTIC_SCHEDULER if args.enable_deterministic_scheduler else {}

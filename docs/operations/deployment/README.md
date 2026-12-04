@@ -4,6 +4,23 @@ Appliance boot/shutdown uses the [lifecycle runbook](../runbooks/bigbrain-applia
 Docker and `bigbrain.service` must be enabled. The unit performs Compose preflight/readiness
 and bounded stop without embedding secrets. External media and `/mnt/media` are noncritical.
 
+## Finance schema-100 rollback compatibility
+
+The STANDARD API-only runner can deploy the compatibility API from the verified WIKI preview
+release `d2368654baaf5db0e63055bd8cbafabb8ce9ff31`. It validates the existing WIKI release
+receipts and exactly seven API source blobs against the previous composition. The release
+keeps the Web image and EODHD settings and uses the existing STANDARD recovery and probes.
+
+Startup still installs through schema 99. The API accepts schema 100 only when the migration
+record and affected SQLite definitions match the PR #145 migration. Price acquisition decisions
+exclude corporate-action requests. Global spacing and daily budget include requests for both
+types of data. Source deletion refuses schema 100, including a deletion preview created
+under schema 99.
+
+This API can serve as the image rollback baseline for a subsequent migration. Validate its
+deployed revision and the Finance backup and recovery scope before migrating. An image rollback
+to the earlier WIKI preview API cannot read schema 100.
+
 ## Finance WIKI preview — 2026-12-03
 
 The STANDARD API-only runner pins the four Finance application files from
