@@ -285,6 +285,7 @@ internal sealed partial class EodhdMarketMemory
 
     private static LearningLedgerSnapshot ReadLearningState(SqliteConnection connection)
     {
+        _ = FinanceSchemaCompatibility.Version(connection);
         // Never run migrations, CREATE, INSERT OR IGNORE or seed on a read/reopen path.
         using (var schema = connection.CreateCommand())
         {

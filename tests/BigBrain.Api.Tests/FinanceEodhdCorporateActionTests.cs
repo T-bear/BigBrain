@@ -210,6 +210,14 @@ public sealed class FinanceEodhdCorporateActionTests
         var work = Cycle(options, f.Memory, clock).RunAsync(cancel.Token, source, clock.Delay);
         if (failure == "cancel") await Assert.ThrowsAnyAsync<OperationCanceledException>(() => work); else await work;
         Assert.Equal(0, f.Memory.RuntimeEvidence().ActionRevisions);
+        using (var c = f.Open())
+        using (var q = c.CreateCommand())
+        {
+            q.CommandText = "SELECT DISTINCT outcome FROM acquisitions WHERE endpoint<>'eod'";
+            Assert.Equal(failure is "cancel" or "revoke" ? "interrupted" : "failure", q.ExecuteScalar());
+            q.CommandText = "SELECT COUNT(*) FROM acquisitions WHERE endpoint<>'eod' AND outcome='started'";
+            Assert.Equal(0L, q.ExecuteScalar());
+        }
         var actionCalls = source.Paths.Count(x => !x.Contains("/eod/", StringComparison.Ordinal));
         Assert.Equal(failure is "cancel" or "revoke" ? 1 : 2, actionCalls);
         options.AccountActive = true;
@@ -244,9 +252,11 @@ public sealed class FinanceEodhdCorporateActionTests
     {
         using var db = new FinanceMarketObservationTests.Database(false);
         db.Execute("""
-            CREATE TABLE acquisitions(id INTEGER PRIMARY KEY AUTOINCREMENT,provider_symbol TEXT NOT NULL,
-              requested_from TEXT NOT NULL,requested_to TEXT NOT NULL,started_utc TEXT NOT NULL,completed_utc TEXT NOT NULL,
-              outcome TEXT NOT NULL,rows INTEGER NOT NULL,retries INTEGER NOT NULL,checksum TEXT,revision_id TEXT,reason TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS acquisitions(
+              id INTEGER PRIMARY KEY AUTOINCREMENT, provider_symbol TEXT NOT NULL, requested_from TEXT NOT NULL,
+              requested_to TEXT NOT NULL, started_utc TEXT NOT NULL, completed_utc TEXT NOT NULL,
+              outcome TEXT NOT NULL, rows INTEGER NOT NULL, retries INTEGER NOT NULL,
+              checksum TEXT, revision_id TEXT, reason TEXT NOT NULL);
             INSERT INTO acquisitions VALUES(1,'AAPL.US','2025-12-03','2026-12-02','2026-12-03T00:00:00.0000000+00:00',
               '2026-12-03T00:00:00.0000000+00:00','failure',0,2,NULL,NULL,'fixture');
             """);
@@ -261,8 +271,8 @@ public sealed class FinanceEodhdCorporateActionTests
         Assert.Equal(migrated.AppliedVersions, FinanceSchemaMigrator.Migrate(db.Path).AppliedVersions);
         Assert.Equal("eod", db.Scalar("SELECT endpoint FROM acquisitions WHERE id=1"));
         Assert.Equal("fixture", db.Scalar("SELECT reason FROM acquisitions WHERE id=1"));
-        // Prior runtime's named-column insert still works; its exact version guard would
-        // reject 100, however. An image-only downgrade is explicitly NOT supported.
+        // Legacy named-column inserts retain the default price endpoint; main's
+        // compatibility API accepts this exact migration identity and shape.
         db.Execute("""
             INSERT INTO acquisitions(provider_symbol,requested_from,requested_to,started_utc,completed_utc,outcome,rows,retries,reason)
             VALUES('SPY.US','2025-12-03','2026-12-02','2026-12-03T00:01:00.0000000+00:00',
@@ -293,10 +303,11 @@ public sealed class FinanceEodhdCorporateActionTests
         q.CommandText = "CREATE TRIGGER fixture_fail BEFORE INSERT ON eodhd_action_events BEGIN SELECT RAISE(ABORT,'fixture failure'); END";
         q.ExecuteNonQuery();
         Assert.Throws<SqliteException>(() => f.Memory.StoreActions(id, "div", From, To, Bytes(Dividend), at.AddMinutes(2)));
+        // Restore the exact supported schema before using compatibility-checked readers.
+        q.CommandText = "DROP TRIGGER fixture_fail"; q.ExecuteNonQuery();
         Assert.Equal(0, f.Memory.RuntimeEvidence().ActionRevisions);
         Assert.Equal(0, f.Memory.RuntimeEvidence().ActionEventVersions);
         q.CommandText = "SELECT outcome FROM acquisitions WHERE endpoint='div'"; Assert.Equal("started", q.ExecuteScalar());
-        q.CommandText = "DROP TRIGGER fixture_fail"; q.ExecuteNonQuery();
         f.Memory.StoreActions(id, "div", From, To, Bytes(Dividend), at.AddMinutes(2));
         Assert.Equal(1, f.Memory.RuntimeEvidence().ActionEventVersions);
     }

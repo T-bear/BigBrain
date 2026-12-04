@@ -231,8 +231,7 @@ internal sealed partial class EodhdMarketMemory
 
     private static void RequireObservationSchema(SqliteConnection connection)
     {
-        using var command = connection.CreateCommand(); command.CommandText = "SELECT MAX(version) FROM finance_schema_migrations";
-        if (Convert.ToInt32(command.ExecuteScalar(), System.Globalization.CultureInfo.InvariantCulture) != FinanceSchemaMigrator.LatestVersion)
+        if (FinanceSchemaCompatibility.Version(connection) is not (99 or 100))
             throw new InvalidDataException("Observation schema version unsupported.");
     }
 

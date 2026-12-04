@@ -47,6 +47,7 @@ internal static class FinanceSchemaMigrator
     {
         var directory = Path.GetDirectoryName(Path.GetFullPath(databasePath)); if (directory is not null) Directory.CreateDirectory(directory);
         using var c = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = databasePath, DefaultTimeout = 30 }.ToString()); c.Open(); Exec(c, "PRAGMA busy_timeout=30000; CREATE TABLE IF NOT EXISTS finance_schema_migrations(version INTEGER PRIMARY KEY,name TEXT NOT NULL,applied_utc TEXT NOT NULL);");
+        _ = FinanceSchemaCompatibility.Version(c);
         var applied = Applied(c); foreach (var migration in Migrations.Where(x => !applied.Contains(x.Version)).OrderBy(x => x.Version))
         {
             Exec(c, "BEGIN IMMEDIATE;"); try { if (MigrationRecorded(c, migration.Version)) { Exec(c, "COMMIT;"); continue; } Exec(c, migration.Sql); beforeRecord?.Invoke(migration.Version); using var record = c.CreateCommand(); record.CommandText = "INSERT INTO finance_schema_migrations VALUES($version,$name,$at)"; record.Parameters.AddWithValue("$version", migration.Version); record.Parameters.AddWithValue("$name", migration.Name); record.Parameters.AddWithValue("$at", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture)); record.ExecuteNonQuery(); Exec(c, "COMMIT;"); } catch { try { Exec(c, "ROLLBACK;"); } catch (SqliteException) { } throw; }

@@ -221,6 +221,15 @@ internal sealed partial class EodhdMarketMemory
     internal string Store(EodhdInstrument instrument, IReadOnlyList<EodhdDailyBar> bars, byte[] payload,
         DateOnly from, DateOnly to, DateTimeOffset startedUtc, DateTimeOffset completedUtc, int retries, long? acquisitionId = null)
     {
+        using var connection = new SqliteConnection(ConnectionString); connection.Open(); using var transaction = connection.BeginTransaction();
+        if (acquisitionId is { } reserved)
+        {
+            using var check = connection.CreateCommand(); check.Transaction = transaction;
+            check.CommandText = $"SELECT COUNT(*) FROM acquisitions WHERE id=$id AND outcome='started' AND {FinanceSchemaCompatibility.PricePredicate(connection)}";
+            check.Parameters.AddWithValue("$id", reserved);
+            if (Convert.ToInt64(check.ExecuteScalar(), CultureInfo.InvariantCulture) != 1)
+                throw new InvalidOperationException("Price acquisition reservation is unavailable.");
+        }
         var payloadHash = Sha(payload); var revisionId = $"eodhd-{payloadHash[7..23]}";
         var payloadPath = Path.Combine(_options.PayloadDirectory, payloadHash[7..] + ".json");
         if (!File.Exists(payloadPath))
@@ -229,7 +238,6 @@ internal sealed partial class EodhdMarketMemory
             File.WriteAllBytes(temporary, payload);
             File.Move(temporary, payloadPath, false);
         }
-        using var connection = new SqliteConnection(ConnectionString); connection.Open(); using var transaction = connection.BeginTransaction();
         Execute(connection, transaction, "INSERT OR IGNORE INTO payloads VALUES($h,$p,$t)", ("$h", payloadHash), ("$p", payloadPath), ("$t", completedUtc.ToString("O")));
         foreach (var bar in bars)
             Execute(connection, transaction, """
@@ -244,8 +252,8 @@ internal sealed partial class EodhdMarketMemory
         Execute(connection, transaction, "INSERT OR IGNORE INTO revision_price_capabilities VALUES($id,'RAW_ONLY_VALID','RawAndAdjustedValid','eodhd-adapter-v1',$evidence,$at)",
             ("$id", revisionId), ("$evidence", "EODHD adapter validated distinct source close and adjusted_close fields; immutable payload hash retained."), ("$at", completedUtc.ToString("O")));
         if (acquisitionId is { } id)
-            Execute(connection, transaction, """
-                UPDATE acquisitions SET completed_utc=$completed,outcome='success',rows=$rows,retries=$retries,checksum=$checksum,revision_id=$revision,reason='marketData.entitlement.allowed' WHERE id=$id AND outcome='started'
+            Execute(connection, transaction, $"""
+                UPDATE acquisitions SET completed_utc=$completed,outcome='success',rows=$rows,retries=$retries,checksum=$checksum,revision_id=$revision,reason='marketData.entitlement.allowed' WHERE id=$id AND outcome='started' AND {FinanceSchemaCompatibility.PricePredicate(connection)}
                 """, ("$completed", completedUtc.ToString("O")), ("$rows", bars.Count), ("$retries", retries), ("$checksum", payloadHash), ("$revision", revisionId), ("$id", id));
         else Execute(connection, transaction, """
                 INSERT INTO acquisitions(provider_symbol,requested_from,requested_to,started_utc,completed_utc,outcome,rows,retries,checksum,revision_id,reason)
@@ -271,7 +279,7 @@ internal sealed partial class EodhdMarketMemory
     internal bool ShouldAcquire(string providerSymbol, DateOnly utcDate)
     {
         using var connection = new SqliteConnection(ConnectionString); connection.Open(); using var command = connection.CreateCommand();
-        command.CommandText = "SELECT completed_utc FROM acquisitions WHERE endpoint='eod' AND provider_symbol=$symbol AND outcome IN ('success','started','interrupted','failure') ORDER BY started_utc DESC,id DESC LIMIT 1";
+        command.CommandText = $"SELECT completed_utc FROM acquisitions WHERE {FinanceSchemaCompatibility.PricePredicate(connection)} AND provider_symbol=$symbol AND outcome IN ('success','started','interrupted','failure') ORDER BY started_utc DESC,id DESC LIMIT 1";
         command.Parameters.AddWithValue("$symbol", providerSymbol); var value = command.ExecuteScalar() as string;
         return value is null || DateOnly.FromDateTime(DateTimeOffset.Parse(value, CultureInfo.InvariantCulture).UtcDateTime) < utcDate;
     }
@@ -327,6 +335,7 @@ internal sealed partial class EodhdMarketMemory
     internal EodhdDeletionPreview PreviewDeletion()
     {
         using var connection = new SqliteConnection(ConnectionString); connection.Open();
+        _ = FinanceSchemaCompatibility.Version(connection);
         var observations = Scalar(connection, "SELECT COUNT(*) FROM observations");
         var revisions = Scalar(connection, "SELECT COUNT(*) FROM revisions"); var payloads = Scalar(connection, "SELECT COUNT(*) FROM payloads");
         var featureValues = Scalar(connection, "SELECT COUNT(*) FROM feature_values");
@@ -349,6 +358,7 @@ internal sealed partial class EodhdMarketMemory
         if (confirmation != $"DELETE {preview.PreviewId}") throw new InvalidOperationException("Exact deletion preview confirmation is required.");
         var current = PreviewDeletion(); if (current != preview) throw new InvalidOperationException("Deletion scope changed; create a new preview.");
         using var connection = new SqliteConnection(ConnectionString); connection.Open(); using var transaction = connection.BeginTransaction();
+        _ = FinanceSchemaCompatibility.Version(connection);
         var paths = new List<string>(); using (var command = connection.CreateCommand()) { command.Transaction = transaction; command.CommandText = "SELECT path FROM payloads"; using var reader = command.ExecuteReader(); while (reader.Read()) paths.Add(reader.GetString(0)); }
         foreach (var path in paths.Where(File.Exists)) File.Delete(path);
         if (paths.Any(File.Exists)) throw new IOException("One or more covered EODHD payloads could not be deleted.");
@@ -388,8 +398,8 @@ internal sealed partial class EodhdMarketMemory
         var observations = Scalar(connection, "SELECT COUNT(*) FROM observations");
         var revisions = Scalar(connection, "SELECT COUNT(*) FROM revisions");
         var payloads = Scalar(connection, "SELECT COUNT(*) FROM payloads");
-        var successfulSymbols = Strings(connection, "SELECT DISTINCT provider_symbol FROM acquisitions WHERE outcome='success' ORDER BY provider_symbol");
-        var failedSymbols = Strings(connection, "SELECT DISTINCT provider_symbol FROM acquisitions WHERE outcome='failure' ORDER BY provider_symbol");
+        var successfulSymbols = Strings(connection, $"SELECT DISTINCT provider_symbol FROM acquisitions WHERE {FinanceSchemaCompatibility.PricePredicate(connection)} AND outcome='success' ORDER BY provider_symbol");
+        var failedSymbols = Strings(connection, $"SELECT DISTINCT provider_symbol FROM acquisitions WHERE {FinanceSchemaCompatibility.PricePredicate(connection)} AND outcome='failure' ORDER BY provider_symbol");
         var revisionIds = Strings(connection, "SELECT revision_id FROM revisions ORDER BY revision_id");
         var missingPayloadFiles = Strings(connection, "SELECT path FROM payloads ORDER BY path").Count(path => !File.Exists(path));
         var from = OptionalDate(connection, "SELECT MIN(session_date) FROM observations");
@@ -452,16 +462,17 @@ internal sealed class EodhdAcquisitionWorker(EodhdFinanceOptions options, EodhdM
         if (!options.Enabled || !options.AccountActive || string.IsNullOrWhiteSpace(options.ApiToken) ||
             !EodhdEntitlement.AllowsAcquisition(options, DateTimeOffset.UtcNow)) return;
         if (options.EntitlementEndsAtUtc is { } end && end <= DateTimeOffset.UtcNow) return;
-        using var adapter = new EodhdAdapter(options); var to = DateOnly.FromDateTime(DateTime.UtcNow); var from = to.AddYears(-1);
+        using var adapter = new EodhdAdapter(options with { MaximumRetries = 0 }); var to = DateOnly.FromDateTime(DateTime.UtcNow); var from = to.AddYears(-1);
         foreach (var instrument in EodhdCatalog.Watchlist)
         {
             if (!memory.ShouldAcquire(instrument.ProviderSymbol, to)) continue;
             var started = DateTimeOffset.UtcNow;
-            var acquisitionId = memory.RecordStarted(instrument, from, to, started);
+            var acquisitionId = memory.TryReserveEodAcquisition(instrument, from, to, started);
+            if (acquisitionId is null) continue;
             try { var result = await adapter.FetchAsync(instrument.ProviderSymbol, from, to, stoppingToken); memory.Store(instrument, result.Bars, result.Payload, from, to, started, DateTimeOffset.UtcNow, result.Retries, acquisitionId); }
             catch (Exception exception) when (exception is HttpRequestException or JsonException or InvalidDataException or TaskCanceledException)
             { memory.RecordFailure(instrument, from, to, started, exception.GetType().Name, acquisitionId); }
-            await Task.Delay(TimeSpan.FromSeconds(1), stoppingToken);
+            await Task.Delay(TimeSpan.FromMilliseconds(3100), stoppingToken);
         }
     }
 }
