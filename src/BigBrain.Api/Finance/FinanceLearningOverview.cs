@@ -6,7 +6,10 @@ namespace BigBrain.Api.Finance;
 
 // Owner-facing evidence only. Never a reasoner input, grant or execution capability.
 internal sealed record FinanceLearningOverview(DateTimeOffset GeneratedAtUtc,
-    FinanceLearningLedgerView Ledger, IReadOnlyList<FinanceLearningSessionView> Sessions);
+    FinanceLearningLedgerView Ledger, IReadOnlyList<FinanceLearningSessionView> Sessions)
+{
+    public FinanceHistoricalEvidenceView? HistoricalEvidence { get; init; }
+}
 internal sealed record FinanceLearningLedgerView(string State, string Exposure,
     string? ProposalId, string? Question, string? Rationale, FinanceLearningEvaluationView? Evaluation,
     IReadOnlyList<FinanceLearningEventView> Events, FinanceLearningSourceView? Source);
@@ -71,7 +74,8 @@ internal sealed partial class EodhdMarketMemory
             ledger.Commitment?.Draft.Question, ledger.Commitment?.Draft.Rationale, result,
             ledger.History.Select(item => new FinanceLearningEventView(item.RecordedAtUtc, item.Outcome.ToString(),
                 item.Reason?.ToString(), item.Failure?.ToString(), item.ProposalId)).ToArray(),
-            ledger.Scope is { } scope ? Source(scope.Plan) : null), sessions);
+            ledger.Scope is { } scope ? Source(scope.Plan) : null), sessions)
+        { HistoricalEvidence = ReadWikiEvidence(c) };
 
         static FinanceLearningSourceView Source(EvaluationPlan plan) => new(plan.Id, plan.Version,
             plan.MarketRevisionIds, plan.FeatureRevisionId, plan.Strategy, plan.Universe, plan.From, plan.To);
