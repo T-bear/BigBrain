@@ -1,0 +1,144 @@
+"""Git-only pilot preparation and synthetic PR146 receipt proof; no host access."""
+import copy
+import io
+import json
+import unittest
+from unittest.mock import patch
+
+from test_finance_wiki_release import d, local_git
+import test_finance_wiki_release as wiki
+
+CANDIDATE = '669696cbc756071f285a9664c3c8411c650e2033'
+
+
+class SourceTests(unittest.TestCase):
+    def test_exact_candidate_and_prior_composition(self):
+        with patch.object(d, 'command', side_effect=local_git):
+            plan = d.corporate_action_source_plan(CANDIDATE)
+            self.assertEqual(plan['priorSourcePlan'], d.latency_source_contract(d.CORPORATE_ACTION_BASE))
+            for path, spec in plan['changes'].items():
+                self.assertEqual(d.blob_id(d.git_file(CANDIDATE, path)), spec['afterBlob'])
+                if spec['beforeBlob']:
+                    self.assertEqual(d.blob_id(d.git_file(d.CORPORATE_ACTION_BASE, path)), spec['beforeBlob'])
+        self.assertEqual(len(plan['changes']), 4)
+        self.assertFalse(plan['executeSupported'])
+        self.assertEqual(plan['schemaTransition'], {'before': 99, 'after': 100})
+        self.assertEqual(plan['runtimeProof'], 'NOT_CHECKED')
+        self.assertEqual(plan['financeSnapshotRestoreProof'], 'NOT_CHECKED')
+        self.assertEqual(plan['runtimeSettings'], {})
+
+    def test_cli_has_only_local_git_reads(self):
+        with patch('sys.argv', ['deploy-standard.py', '--revision', CANDIDATE,
+                               '--finance-corporate-actions-plan', '--source-plan']), \
+             patch.object(d, 'command', side_effect=local_git), \
+             patch.object(d, 'Deployment', side_effect=AssertionError('No deployment')), \
+             patch.object(d, 'docker', side_effect=AssertionError('No Docker')), \
+             patch.object(d, 'private_release_file', side_effect=AssertionError('No receipts')), \
+             patch('sys.stdout', new_callable=io.StringIO) as out:
+            d.main()
+        self.assertEqual(json.loads(out.getvalue())['revision'], CANDIDATE)
+
+    def test_execution_and_all_other_modes_rejected_before_io(self):
+        conflicts = [[], ['--execute'], ['--source-plan', '--execute']]
+        conflicts += [['--source-plan', flag] for flag in (
+            '--enable-eodhd', '--enable-deterministic-scheduler', '--media-release', '--media-followup',
+            '--finance-ingress-release', '--finance-pr129-release', '--finance-overview-release',
+            '--finance-operational-release', '--finance-latency-release', '--accept-historical-gap')]
+        conflicts += [['--source-plan', flag, 'unused'] for flag in
+                      ('--compose', '--reconciliation', '--reconcile-run')]
+        for extra in conflicts:
+            with self.subTest(extra=extra), \
+                 patch('sys.argv', ['deploy-standard.py', '--revision', CANDIDATE,
+                                    '--finance-corporate-actions-plan', *extra]), \
+                 patch.object(d, 'command', side_effect=AssertionError('No IO')), \
+                 patch.object(d, 'Deployment', side_effect=AssertionError('No deployment')), \
+                 self.assertRaisesRegex(d.Blocked, 'CorporateActionGitOnly'):
+                d.main()
+
+    def test_extra_build_inputs_and_changed_pinned_blobs_rejected(self):
+        for extra in ('src/BigBrain.Api/Program.cs', 'src/BigBrain.Web/package.json',
+                      'Directory.Build.props', 'compose.yaml', 'infrastructure/extra', 'compose.test.yaml'):
+            def changed(args, **kw):
+                result = local_git(args, **kw)
+                if args[:2] == ['git', 'diff'] and CANDIDATE in args:
+                    result += ('\n' + extra).encode()
+                return result
+            with self.subTest(extra=extra), patch.object(d, 'command', side_effect=changed), \
+                 self.assertRaisesRegex(d.Blocked, 'CorporateActionSourceChanged'):
+                d.corporate_action_source_plan(CANDIDATE)
+        for path in d.CORPORATE_ACTION_BLOBS:
+            def changed(args, **kw):
+                if args == ['git', 'ls-tree', CANDIDATE, '--', path]:
+                    return b'100755 blob unreviewed\t' + path.encode()
+                return local_git(args, **kw)
+            with self.subTest(path=path), patch.object(d, 'command', side_effect=changed), \
+                 self.assertRaisesRegex(d.Blocked, 'CorporateActionBlobChanged'):
+                d.corporate_action_source_plan(CANDIDATE)
+
+    def test_wrong_baseline_and_revision_rejected(self):
+        for revision in ('HEAD', 'f'*40, d.SCHEMA_COMPAT_BASE, d.CORPORATE_ACTION_BASE):
+            with self.subTest(revision=revision), patch.object(d, 'command', side_effect=local_git), \
+                 self.assertRaises(d.Blocked):
+                d.corporate_action_source_plan(revision)
+        blobs = copy.deepcopy(d.CORPORATE_ACTION_BLOBS)
+        path = 'src/BigBrain.Api/Finance/EodhdFinanceMarketData.cs'
+        blobs[path]['beforeBlob'] = 'f'*40
+        with patch.object(d, 'command', side_effect=local_git), patch.object(d, 'CORPORATE_ACTION_BLOBS', blobs), \
+             self.assertRaisesRegex(d.Blocked, 'CorporateActionBaselineChanged'):
+            d.corporate_action_source_plan(CANDIDATE)
+
+    def test_existing_latency_mode_does_not_admit_pilot(self):
+        with patch.object(d, 'command', side_effect=local_git), \
+             self.assertRaisesRegex(d.Blocked, 'SchemaCompatibilitySourceChanged'):
+            d.latency_source_contract(CANDIDATE)
+
+    def test_prior_source_modes_match_pr146(self):
+        prior = {'__name__': 'pr146_standard', '__file__': str(d.ROOT / 'scripts/deploy-standard.py')}
+        exec(compile(local_git(['git', 'show', d.CORPORATE_ACTION_BASE + ':scripts/deploy-standard.py']),
+                     prior['__file__'], 'exec'), prior)
+        prior['command'] = local_git
+        with patch.object(d, 'command', side_effect=local_git):
+            for revision in (d.LINEAGE_BASE, d.WIKI_BASE, d.SCHEMA_COMPAT_BASE, d.CORPORATE_ACTION_BASE):
+                with self.subTest(revision=revision):
+                    self.assertEqual(d.latency_source_contract(revision), prior['latency_source_contract'](revision))
+
+
+class CompatibilityReceiptTests(unittest.TestCase):
+    def setUp(self):
+        self.chain = wiki.ProvenanceTests(); self.chain.setUp()
+        self.addCleanup(self.chain.doCleanups)
+        self.chain.add_hop(d.SCHEMA_COMPAT_BASE, '3', False)
+        self.chain.add_hop(d.CORPORATE_ACTION_BASE, '4', False)
+        self.f = self.chain.fixture
+
+    def test_exact_completed_pr146_chain_proves_both_images_and_bases(self):
+        proof = d.latency_prior_provenance(self.f.originals, d.CORPORATE_ACTION_BASE)
+        self.assertEqual(proof['priorRun'], self.f.folder.name)
+        self.assertEqual(proof['buildReceiptSha256'], d.backup.digest(self.f.folder / 'build.json'))
+        self.assertEqual(proof['priorComposition'], self.f.originals['api']['Config']['Labels'][d.MEDIA_COMPOSITE_LABEL])
+
+    def test_missing_tampered_and_incomplete_compatibility_receipts_block(self):
+        for name in ('build.json', 'receipt.json', 'provenance.json', 'latency-composition.json',
+                     'source.tar', 'api.Dockerfile', 'journal.jsonl', 'runtime-baseline.json'):
+            path = self.f.folder / name; original = path.read_bytes()
+            for missing in (False, True):
+                with self.subTest(name=name, missing=missing):
+                    if missing:
+                        path.unlink()
+                    else:
+                        path.write_text('{}')
+                    with self.assertRaises((d.Blocked, KeyError, OSError)):
+                        d.latency_prior_provenance(self.f.originals, d.CORPORATE_ACTION_BASE)
+                    path.write_bytes(original); path.chmod(0o600)
+
+    def test_runtime_or_settings_drift_cannot_be_label_only_proof(self):
+        for role in d.ROLES:
+            changed = copy.deepcopy(self.f.originals)
+            changed[role]['Image'] = 'sha256:' + 'f'*64
+            with self.subTest(role=role), self.assertRaises((d.Blocked, KeyError)):
+                d.latency_prior_provenance(changed, d.CORPORATE_ACTION_BASE)
+        path = self.f.folder / 'receipt.json'
+        receipt = json.loads(path.read_text()); receipt['eodhdEnabledOptIn'] = True
+        self.f.write(path, receipt)
+        with self.assertRaisesRegex(d.Blocked, 'LatencyBuildChanged'):
+            d.latency_prior_provenance(self.f.originals, d.CORPORATE_ACTION_BASE)

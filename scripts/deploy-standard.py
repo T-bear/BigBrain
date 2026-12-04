@@ -695,6 +695,48 @@ def schema_compatibility_source_plan(revision):
             'changes': copy.deepcopy(SCHEMA_COMPAT_BLOBS), 'settings': 'unchanged', 'roles': ['api']}
 
 
+CORPORATE_ACTION_BASE = '8c69b190798609b9daf6ab2e683b46456ad66b9f'
+CORPORATE_ACTION_BLOBS = {
+    'src/BigBrain.Api/Finance/EodhdCorporateActions.cs': {
+        'beforeBlob': None, 'afterBlob': '230f0c87077951fe9b1965fac89f81474971fd98'},
+    'src/BigBrain.Api/Finance/EodhdFinanceMarketData.cs': {
+        'beforeBlob': '345263d6dfbaad440a3fb8ff0d98301153d786c6',
+        'afterBlob': '11ff402baa6f2b57c8d017342a91e9e1efd1e00f'},
+    'src/BigBrain.Api/Finance/FinanceEodhdAcquisitionCycle.cs': {
+        'beforeBlob': '47debd1dae74d5ab5ad6c87fd4dfc0b4f84abe10',
+        'afterBlob': 'ce0130bc8ff6a781bfd277b4bc74dd0944583f5a'},
+    'src/BigBrain.Api/Finance/FinanceSchemaMigrations.cs': {
+        'beforeBlob': '475a8d1ed761802467d73a0dae3c4cca7357e11b',
+        'afterBlob': 'f194e15c41e0b202d17d0d31e3c2c5310ed77331'},
+}
+
+
+def corporate_action_source_plan(revision):
+    """Git-only preparation; disabled acquisition still installs schema 100 at startup."""
+    need(re.fullmatch(SHA, revision), 'InvalidRevision')
+    command(['git', 'merge-base', '--is-ancestor', CORPORATE_ACTION_BASE, revision])
+    baseline = schema_compatibility_source_plan(CORPORATE_ACTION_BASE)
+    changed = set(command(['git', 'diff', '--name-only', CORPORATE_ACTION_BASE, revision, '--',
+                           *MEDIA_INPUTS, 'infrastructure/', 'compose.test.yaml']).decode().splitlines())
+    need(changed == set(CORPORATE_ACTION_BLOBS), 'CorporateActionSourceChanged')
+    for path, spec in CORPORATE_ACTION_BLOBS.items():
+        entry = command(['git', 'ls-tree', revision, '--', path]).decode().strip()
+        need(entry == '100644 blob ' + spec['afterBlob'] + '\t' + path, 'CorporateActionBlobChanged')
+        if spec['beforeBlob'] is None:
+            need(not command(['git', 'ls-tree', CORPORATE_ACTION_BASE, '--', path]),
+                 'CorporateActionBaselineChanged')
+        else:
+            # The compatibility contract already proves these deployed overlay blobs.
+            need(baseline['changes'][path]['afterBlob'] == spec['beforeBlob'],
+                 'CorporateActionBaselineChanged')
+    return {'mode': 'finance-corporate-actions-source-only', 'revision': revision,
+            'priorRevision': CORPORATE_ACTION_BASE, 'priorSourcePlan': baseline,
+            'changes': copy.deepcopy(CORPORATE_ACTION_BLOBS), 'roles': ['api'],
+            'settings': 'unchanged', 'runtimeSettings': {}, 'executeSupported': False,
+            'schemaTransition': {'before': 99, 'after': 100},
+            'runtimeProof': 'NOT_CHECKED', 'financeSnapshotRestoreProof': 'NOT_CHECKED'}
+
+
 def latency_source_contract(revision):
     need(re.fullmatch(SHA, revision), 'InvalidRevision')
     command(['git', 'merge-base', '--is-ancestor', LATENCY_RUNTIME, revision])
@@ -831,8 +873,8 @@ def latency_provenance(originals):
 
 
 def lineage_provenance(originals, revision=LINEAGE_BASE):
-    # Reuse the same receipt validation for the one additional, fixed PR143 hop.
-    need(revision in (LINEAGE_BASE, WIKI_BASE, SCHEMA_COMPAT_BASE), 'LatencyPriorRevisionChanged')
+    # Reuse the same receipt validation for each fixed API-only release hop.
+    need(revision in (LINEAGE_BASE, WIKI_BASE, SCHEMA_COMPAT_BASE, CORPORATE_ACTION_BASE), 'LatencyPriorRevisionChanged')
     api = originals['api']
     need(api['Config']['Labels'].get('org.opencontainers.image.revision') == revision, 'LatencyRuntimeChanged')
     if revision != LINEAGE_BASE:
@@ -857,7 +899,8 @@ def lineage_provenance(originals, revision=LINEAGE_BASE):
     old_api['Image'] = previous_receipt['images']['api']
     old_api['Config']['Labels'] = dict(image_info(old_api['Image'])['Config']['Labels'])
     old_api['Config']['Labels']['com.docker.compose.project.config_files'] = str(previous / 'release.json')
-    predecessor = {LINEAGE_BASE: LATENCY_RUNTIME, WIKI_BASE: LINEAGE_BASE, SCHEMA_COMPAT_BASE: WIKI_BASE}[revision]
+    predecessor = {LINEAGE_BASE: LATENCY_RUNTIME, WIKI_BASE: LINEAGE_BASE,
+                   SCHEMA_COMPAT_BASE: WIKI_BASE, CORPORATE_ACTION_BASE: SCHEMA_COMPAT_BASE}[revision]
     previous_proof = latency_prior_provenance(old, predecessor)
     need(previous_proof == prior, 'LatencyPriorProvenanceChanged')
     expected = {**latency_source_contract(revision), 'acceptedMain': revision,
@@ -897,7 +940,7 @@ def lineage_provenance(originals, revision=LINEAGE_BASE):
 
 
 def latency_prior_provenance(originals, revision):
-    if revision in (WIKI_BASE, SCHEMA_COMPAT_BASE):
+    if revision in (WIKI_BASE, SCHEMA_COMPAT_BASE, CORPORATE_ACTION_BASE):
         return lineage_provenance(originals, revision)
     if revision == LINEAGE_BASE:
         return lineage_provenance(originals)
@@ -2616,11 +2659,21 @@ def main():
     parser.add_argument('--enable-eodhd', action='store_true', help='With latency release only: opt in using existing Free account/token/entitlement')
     parser.add_argument('--enable-deterministic-scheduler', action='store_true', help='With PR139 only: enable existing deterministic scheduler; recurring mode off, maintenance pause off')
     parser.add_argument('--source-plan', action='store_true', help='Print exact source composition; Git only, no runtime reads')
+    parser.add_argument('--finance-corporate-actions-plan', action='store_true',
+                        help='Git-only disabled pilot preparation on PR146; requires --source-plan, no execute path')
     parser.add_argument('--reconciliation', type=Path, help='Explicit forward-only record in the existing STANDARD state directory')
     parser.add_argument('--reconcile-run', help='Record a separately verified current baseline for this manual-review run')
     parser.add_argument('--accept-historical-gap', action='store_true', help='Explicitly retain UNKNOWN historical baseline/exceptions, forward only')
     parser.add_argument('--execute', action='store_true', help='Separately authorized deployment; default is read-only preflight')
     args = parser.parse_args()
+    if args.finance_corporate_actions_plan:
+        need(args.source_plan and not (args.execute or args.compose or args.reconciliation
+             or args.reconcile_run or args.accept_historical_gap or args.enable_eodhd
+             or args.enable_deterministic_scheduler or args.media_release or args.media_followup
+             or args.finance_ingress_release or args.finance_pr129_release or args.finance_overview_release
+             or args.finance_operational_release or args.finance_latency_release), 'CorporateActionGitOnly')
+        print(json.dumps(corporate_action_source_plan(args.revision), indent=2, sort_keys=True))
+        return
     need(not args.enable_eodhd or args.finance_latency_release, 'ReleaseModesConflict')
     need(not args.enable_deterministic_scheduler or args.finance_operational_release, 'ReleaseModesConflict')
     os.umask(0o077)

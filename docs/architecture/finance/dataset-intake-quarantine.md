@@ -81,6 +81,13 @@ claims such as accurate adjusted total return.
 | Macro and FX | SQLite contains nine revisions with five revised-history FRED series, three revised-history Riksbank series and three revised-history ECB series. Two causal ALFRED revisions cover CPIAUCSL and UNRATE, each with 36 vintage rows referencing January–March 2020. The regular status API shows a narrower FRED-oriented summary. Revised history remains exploratory. |
 | EODHD | The retained observation index contains 78,560 EODHD observation versions across 39 revisions and 312 registered payloads. Each of the eight watchlist instruments has 331 distinct sessions from 2025-08-11 through 2026-12-02. As of the inspection, the existing worker reported healthy with its last successful collection at 00:08 UTC, and the 02:31 UTC deterministic research cycle completed with all eight instruments and ready feature lineage. The two retained experiments were inconclusive with pinned feature lineage and a recorded hypothetical cost model. The separate Learning Ledger read model was uninitialized (zero events and sessions). |
 
+On 2026-12-04 the deployed PR #146 API confirmed healthy EODHD cadence and a completed
+research cycle with eight ready instruments. An indexed, read-only query found 80,568 retained
+EODHD observation versions (10,071 per instrument), covering 332 distinct sessions per
+instrument from 2025-08-11 through 2026-12-03. The 320 database payload entries and 320
+hash-named JSON files were counted separately. The latest successful acquisition was
+2026-12-04 at 00:05 UTC. The Finance database remained at schema 99.
+
 ### Bounded model-free WIKI replay
 
 The maintenance preview pins the exact WIKI candidate, canonical AAPL identity and artifact plus
