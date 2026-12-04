@@ -4,6 +4,17 @@ Appliance boot/shutdown uses the [lifecycle runbook](../runbooks/bigbrain-applia
 Docker and `bigbrain.service` must be enabled. The unit performs Compose preflight/readiness
 and bounded stop without embedding secrets. External media and `/mnt/media` are noncritical.
 
+## Finance scheduled WIKI evidence
+
+The STANDARD API-only composition adds a single deterministic WIKI opportunity to the PR146
+runtime. It pins the checked AAPL snapshot and as-of time, retains schema 99, and leaves the
+EODHD and Web configurations intact. The existing isolation probes disable the WIKI option.
+In production the job checks recovery and resources, records its outcome in scheduler history
+and exposes the retained results as historical evidence through the Learning API.
+
+The release settings permit one previously exposed replay per store. Acquisition, a local
+reasoner, protected holdout and prospective admission use their own contracts.
+
 ## Finance schema-100 rollback compatibility
 
 The STANDARD API-only runner can deploy the compatibility API from the verified WIKI preview
