@@ -4,6 +4,58 @@
 
 Finance ska stödja en användares egna aktieanalyser och eventuellt framtida separat godkända affärer. Håll forskning enkel: källrättsligt tillåtna data, deterministiskt versionsbundna förutsägelser, lokala tidsstämplar, append-orienterad journal, spårbar utvärdering och realistiska risk-/kostnadsmått. Intern tidsstämpel är **inte** oberoende tidsbevis; försök inte uppgradera historiska resultat eller syntetiska tester till styrkt prospektiv evidens. Inför inte enterprise-infrastruktur utan konkret skyddsbehov. Samtidigt får isolering, rättigheter, korrekthet, återställbarhet, finansiella nycklar, kapitalgränser och de accepterade evidenskontrakten aldrig kringgås. Risknivå 2 för RESEARCH är [villkorad](../policy/risk-policy.md#finance--privat-kiss-inriktning-2026-11-27), inte härmed godkänd. Ingen ny dataläsning, handelsrätt eller deployment.
 
+## Alpaca historical ETF intake — local implementation, 2026-12-04
+
+`AlpacaHistoricalResearchIntake.AcquireOnceAsync` is an internal, default-disabled one-off
+entry using the existing Finance Alpaca credential options, plain REST and exact-product
+entitlement policy. No worker, endpoint or command automatically activates it. Scope is
+SPY/QQQ/IWM daily SIP raw bars, 2016-01-04 through 2025-08-08, exact `asof=2026-12-03`.
+The source product is `Basic-SIP-Historical-ETF-Raw-1Day-asof-2026-12-03-v1`.
+Effective-dated ETF mappings, New York midnight/session dates, OHLCV, pagination, bounded
+response size and monotonic retrieval clocks are checked before returning a sealed receipt.
+Original response pages, exact URLs, mappings and retrieval times remain in the hashed artifact;
+transport fixtures are explicitly labelled. Availability is historical retrieval time.
+
+The native `HistoricalDataIngestionPipeline` normalizes provider-specific bars into a
+quarantined revision. `FinanceDatasetIntakeStore.StoreAlpacaHistoricalResearch` retains the
+artifact and writes the existing bounded research dataset tables, idempotently per receipt.
+Corporate actions are outside scope, so canonical promotion and long-horizon/total-return
+eligibility remain blocked. Missing sessions are counted, never filled; the existing US calendar
+has explicitly limited exceptional-closure coverage. Research remains raw-price, selected-ETF,
+historical analysis without prospective or execution claims or implicit source stitching.
+Copies remain restricted/provider-tagged; no backup activation follows. Rights provenance is
+the owner's 2026-12-04 Data Foundation instruction and supplied Work inspection of private
+support responses; canonical provider evidence is maintained separately. Nasdaq conditions apply.
+No live requests, production changes, research executions or deployment were performed here.
+
+Resumed 2026-12-10: the explicit `finance-alpaca-historical-import <SPY|QQQ|IWM> --acquire`
+maintenance command is implemented locally, gated by `Finance:AlpacaHistoricalResearch:Enabled`
+(default false). It uses the previously owner-verified issuer/source/rights evidence and fixed
+scope above. Command dispatch returns before application services or workers are registered.
+An existing compatible Finance database and intake tables are checked read-only before any
+claim or request. The maintenance store skips schema initialization and startup reconciliation;
+the default store constructor retains its existing recovery behavior. Unrelated acquisition,
+dataset cleanup and scheduler metadata must remain untouched.
+
+A permanent exclusive CreateNew claim per symbol is flushed before transport. Repeat calls,
+concurrent calls and even an empty claim left by interruption prohibit reacquisition; claims
+are never automatically removed or renewed. Receipt replay remains idempotent. Success output
+contains only observation count, missing-session count and artifact checksum; failures return
+a fixed sanitized uncertainty message. An interrupted or failed import requires inspection,
+not an automatic retry. This is process-interruption protection, not a power-loss durability claim.
+No runtime import, external call, deployment or STANDARD implementation is part of this task.
+
+Local verification 2026-12-10: test-project build passed with zero warnings/errors using
+`dotnet build tests/BigBrain.Api.Tests/BigBrain.Api.Tests.csproj --no-restore -m:1 -p:UseSharedCompilation=false -nodeReuse:false`.
+The xUnit in-process runner passed all 80 tests (zero failed/skipped) selected by
+`FinanceAlpacaHistoricalResearch*`, `FinanceResearchDatasetTests` and `FinanceDatasetIntakeTests`.
+These use deterministic transports and temporary fixture databases. Coverage includes all three
+symbols, sanitized output, repeat/empty-interrupted claims, request failure/cancellation,
+read-only rejection of missing/unsupported schemas, unchanged unrelated in-flight records and
+preserved default constructor recovery. Static dispatch/order checks and `git diff --check`
+passed. The initial `dotnet test` invocation was blocked by sandbox IPC permissions; the
+successful build and in-process run above avoid that IPC dependency. CI and runtime are not claimed.
+
 ## Owner learning overview — local implementation, 2026-11-30
 
 `GET /api/v1/modules/finance/research/learning` is an owner-facing, read-only projection of existing

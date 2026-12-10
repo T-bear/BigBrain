@@ -49,8 +49,33 @@ internal sealed partial class FinanceDatasetIntakeStore
     private readonly FinanceDatasetOptions _options;
     private readonly FinanceDatasetQuarantine _quarantine;
     public FinanceDatasetIntakeStore(EodhdFinanceOptions market, FinanceDatasetOptions options)
+        : this(market, options, initialize: true) { }
+
+    private FinanceDatasetIntakeStore(EodhdFinanceOptions market, FinanceDatasetOptions options, bool initialize)
     {
-        _market = market; _options = options; _quarantine = new(options); _quarantine.EnsureDirectory(); Initialize();
+        _market = market; _options = options; _quarantine = new(options);
+        if (initialize) { _quarantine.EnsureDirectory(); Initialize(); }
+    }
+
+    // Maintenance must not migrate or reconcile work owned by another process.
+    internal static FinanceDatasetIntakeStore OpenInitializedForHistoricalImport(EodhdFinanceOptions market, FinanceDatasetOptions options)
+    {
+        using var connection = new SqliteConnection(new SqliteConnectionStringBuilder
+        { DataSource = market.DatabasePath, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString());
+        connection.Open();
+        if (FinanceSchemaCompatibility.Version(connection) < FinanceSchemaMigrator.LatestVersion)
+            throw new InvalidDataException("Initialized Finance schema required.");
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT cleanup_state FROM dataset_candidates LIMIT 0;
+            SELECT candidate_id,path,size_bytes,sha256 FROM dataset_candidate_files LIMIT 0;
+            SELECT missing_sessions,suspicious_discontinuities,split_like_jumps,cross_source_comparison FROM research_dataset_revisions LIMIT 0;
+            SELECT revision_id,session_date,open,high,low,close,volume,source_row FROM research_dataset_observations LIMIT 0;
+            SELECT symbol,session_date,open,high,low,close,volume,provider,acquired_utc,revision_id FROM observations LIMIT 0;
+            """;
+        using var reader = command.ExecuteReader();
+        while (reader.NextResult()) { }
+        return new(market, options, initialize: false);
     }
     private string ConnectionString => new SqliteConnectionStringBuilder { DataSource = _market.DatabasePath }.ToString();
     private void Initialize()
@@ -262,6 +287,12 @@ internal static class FinanceDatasetMaintenanceCommand
             "finance-research-dataset-catalog" or "finance-research-backtest" or "finance-candidate-research-eligibility" or "finance-research-campaign")) return false;
         var market = configuration.GetSection(EodhdFinanceOptions.Section).Get<EodhdFinanceOptions>() ?? new();
         var options = configuration.GetSection(FinanceDatasetOptions.Section).Get<FinanceDatasetOptions>() ?? new();
+        if (args[0] == "finance-research-backtest")
+        {
+            if (args.Length != 2) throw new ArgumentException("Use finance-research-backtest <research-revision-id>.");
+            var researchStore = FinanceDatasetIntakeStore.OpenInitializedForHistoricalImport(market, options);
+            Console.WriteLine(JsonSerializer.Serialize(researchStore.RunBoundedResearchBacktest(args[1]), OutputJson)); return true;
+        }
         _ = new EodhdMarketMemory(market);
         var store = new FinanceDatasetIntakeStore(market, options);
         if (args[0] == "finance-owner-drop-scan")
@@ -273,11 +304,6 @@ internal static class FinanceDatasetMaintenanceCommand
         {
             if (args.Length != 1) throw new ArgumentException("Use finance-research-dataset-catalog.");
             Console.WriteLine(JsonSerializer.Serialize(store.ResearchCatalog(), OutputJson)); return true;
-        }
-        if (args[0] == "finance-research-backtest")
-        {
-            if (args.Length != 2) throw new ArgumentException("Use finance-research-backtest <research-revision-id>.");
-            Console.WriteLine(JsonSerializer.Serialize(store.RunBoundedResearchBacktest(args[1]), OutputJson)); return true;
         }
         if (args[0] == "finance-research-campaign")
         {

@@ -11,6 +11,43 @@
 | Alpaca Basic | Keep historical SIP daily bars as the next ETF candidate. [Basic](https://docs.alpaca.markets/us/docs/about-market-data-api) advertises 2016 onward, 200 requests/minute and a 15-minute limit. The [FAQ](https://docs.alpaca.markets/us/v1.4.2/docs/market-data-faq) confirms the historical SIP query rule. The [Alpaca terms](https://files.alpaca.markets/disclosures/library/TermsAndConditions.pdf) cover personal use and suspension of access, with no affirmative post-termination retention allowance found. Exact account access and observed coverage also remain open. The existing [support evidence](../../reports/features/finance/finance-alpaca-owner-support-evidence-20260906.md) covers private storage/research in the documented scope. If qualified, direct C# REST reuses existing authentication/transport and requires only explicit parameters and pagination ([endpoint](https://docs.alpaca.markets/us/reference/stockbars)). An official SDK adds a dependency for this bounded use case. |
 | Libraries | Qlib's [Yahoo collector](https://github.com/microsoft/qlib/tree/main/scripts/data_collector/yahoo) provides incremental and normalized workflows but inherits the Yahoo access limitation and is designed around Qlib's format. Finance already owns the calendar and revision lifecycle. [pandas-datareader 0.11.1](https://pypi.org/project/pandas-datareader/0.11.1/) is a published macro-focused release, distinct from the development branch. Existing FRED/ALFRED, Riksbank and ECB paths cover the verified archive. No new Python, R or framework dependency is needed for these steps. |
 
+### Source recheck and ETF gap measurement, 2026-12-04
+
+- **Google Finance.** Rechecked the [Sheets function restrictions](https://support.google.com/docs/answer/3093281?hl=en)
+  and its linked [data listing terms](https://www.google.com/intl/en/googlefinance/disclaimer/).
+  Nothing in those sources establishes permission to expand processing of the exported workbook.
+  The cached-value intake establishes format and catalog research eligibility by purpose.
+  The nine close-only series remain context/FX only, and the nine OHLCV series require rights and
+  an appropriate price basis before a new replay. Keep the existing immutable catalog and avoid
+  counting the duplicated GOOG CSV again.
+- **Yahoo Finance.** Read the [current Swedish terms](https://legal.yahoo.com/ie/sv/yahoo/terms/otos/index.html)
+  directly; automated collection requires prior express permission for any purpose. The private
+  scale and the absence of an SLA do not determine the decision. The [Zenodo deposit](https://zenodo.org/records/20192822)
+  independently confirms CC BY 4.0 for the deposit, with no established new grant for the underlying
+  Yahoo data. Keep the inspected archive in quarantine. Its separate adjusted close and lack of
+  corporate-action event files do not establish an as-traded execution or total-return basis.
+- **Alpaca historical SIP.** Three read-only authenticated requests with the existing market-data
+  credentials returned HTTP 200. The measured gap query for SPY, QQQ and IWM used daily bars,
+  explicit SIP and raw adjustment, and a pinned symbol as-of of 2026-12-03. The one full-gap response
+  had no continuation token. Each ETF had 2,414 unique dated bars from 2016-01-04 to 2025-08-08,
+  the same date set and zero OHLCV-bound violations. The aggregate 7,242 bars cover the ETF interval
+  immediately preceding EODHD's 2025-08-11 start. The check retained counts and dates only.
+  [Basic plan](https://docs.alpaca.markets/us/docs/about-market-data-api) ·
+  [Historical SIP rule](https://docs.alpaca.markets/us/docs/market-data-faq) ·
+  [Bars endpoint](https://docs.alpaca.markets/us/reference/stockbars)
+- **Alpaca lifecycle and implementation.** The original private support replies were checked
+  on 2026-12-04. The 2026-09-06 reply says historical Basic SIP is licensed like IEX. The
+  2026-09-09 reply confirms personal private Basic IEX API processing and retention of raw data,
+  normalized data, backups and derivatives after cancellation or closure, subject to private use.
+  Together they support this bounded historical SIP daily-bar research scope. Keep the two replies
+  distinct from the generally published exchange agreements; NASDAQ OMX sections 2 and 10
+  condition continued use on applicable requirements, and NYSE section 7 covers duration and
+  survival. There is no inferred permission for distribution, commercial use, live SIP, corporate
+  actions or a broader product. Direct REST in C# reuses existing transport and native acquisition
+  contracts without introducing an SDK. Pin feed, adjustment, identity and append-only retrieval
+  evidence. [Alpaca securities agreements](https://alpaca.markets/disclosures)
+
+
 ## BB-082 bounded follow-up — 2026-11-29
 
 **Concrete supported candidate: Alpaca Basic historical daily bars; NOT QUALIFIED for acquisition.**
