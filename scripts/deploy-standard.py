@@ -737,12 +737,12 @@ def wiki_scheduler_environment(env):
 
 ALPACA_HISTORICAL_BASE = 'f18d827b50a8be0aef952fc2186fe1e520c30309'
 ALPACA_HISTORICAL_BLOBS = {
-    'src/BigBrain.Api/Finance/AlpacaHistoricalResearchIntake.cs': {'beforeBlob': None, 'afterBlob': '1980a03178dc09d0b3eb45ce8290aa4d3d77433d'},
+    'src/BigBrain.Api/Finance/AlpacaHistoricalResearchIntake.cs': {'beforeBlob': None, 'afterBlob': '0c1c55cfde10cfc2f8d4a3070e793fc2ff339f0d'},
     'src/BigBrain.Api/Finance/FinanceAlpacaHistoricalResearch.cs': {'beforeBlob': None, 'afterBlob': 'dc089d4e3a5cb3d9ccdbbbea5575e6782a3321e5'},
     'src/BigBrain.Api/Finance/FinanceAlpacaHistoricalResearchCommand.cs': {'beforeBlob': None, 'afterBlob': 'd48e743c9e72292a9b3a472617ed73fdde576487'},
     'src/BigBrain.Api/Finance/FinanceDatasetIntake.cs': {'beforeBlob': 'e2fc629225e59998ca51b4be2527aa4f5445b878', 'afterBlob': '5d73d1f63aafa1d0c300d41e5f4e15df592ce367'},
     'src/BigBrain.Api/Finance/FinanceResearchDatasets.cs': {'beforeBlob': 'dd3dc413d3c3a8caf2e31ee79fc5b0f5335708b2', 'afterBlob': '2cd49dccc607e6b7a80e2233e0620ab4deb999a8'},
-    'src/BigBrain.Api/Program.cs': {'beforeBlob': '54bd2f78ac31ffd19a47bae91327f87212046dbf', 'afterBlob': '43be4b0f7d9bd1310298024fdb99e0be6bd99d52'},
+    'src/BigBrain.Api/Program.cs': {'beforeBlob': '54bd2f78ac31ffd19a47bae91327f87212046dbf', 'afterBlob': '52619c22e5488c9bb93e0b86ccf9e3e2a1649035'},
 }
 
 def alpaca_historical_source_plan(revision):

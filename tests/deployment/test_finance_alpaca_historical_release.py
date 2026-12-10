@@ -3,7 +3,7 @@ import unittest
 from unittest.mock import patch
 from test_finance_wiki_release import d, local_git
 
-CANDIDATE = '2630f0c9972bf9fd0aa44b7e5a5e157dcd5b8751'
+CANDIDATE = '3894d88b32bda3f13b6bf704c85def383979499d'
 
 
 class SourcePlanTests(unittest.TestCase):
