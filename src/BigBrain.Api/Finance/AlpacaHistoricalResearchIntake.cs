@@ -32,9 +32,13 @@ internal sealed class AlpacaHistoricalResearchIntake : IDisposable
         _clock = clock; _enabled = enabled; _fixture = fixtureTransport is not null;
         _client = new(fixtureTransport ?? new SocketsHttpHandler
         {
-            AllowAutoRedirect = false, UseProxy = false, UseCookies = false,
-            ConnectTimeout = TimeSpan.FromSeconds(10), MaxResponseHeadersLength = 16
-        }) { Timeout = Timeout.InfiniteTimeSpan };
+            AllowAutoRedirect = false,
+            UseProxy = false,
+            UseCookies = false,
+            ConnectTimeout = TimeSpan.FromSeconds(10),
+            MaxResponseHeadersLength = 16
+        })
+        { Timeout = Timeout.InfiniteTimeSpan };
     }
 
     internal async Task<AlpacaHistoricalResearchReceipt> AcquireOnceAsync(InstrumentMappingCatalog mappings,
@@ -147,10 +151,19 @@ internal sealed class AlpacaHistoricalResearchIntake : IDisposable
         // Transport doubles are visibly fixture evidence, even though normalization uses the provider contract.
         var artifact = JsonSerializer.SerializeToUtf8Bytes(new
         {
-            Provider = "Alpaca", Product, Version, Origin = _fixture ? "DeterministicFixture" : "AcquiredProviderHistory",
-            OwnerEvidence, Policy = policy, Mapping = mapping,
+            Provider = "Alpaca",
+            Product,
+            Version,
+            Origin = _fixture ? "DeterministicFixture" : "AcquiredProviderHistory",
+            OwnerEvidence,
+            Policy = policy,
+            Mapping = mapping,
             Instrument = mappings.Resolve(Provider, Dataset, mapping.ProviderReference, mapping.Mic, rows[0].Date).Instrument,
-            From = from, To = to, StartedAtUtc = started, RetrievedAtUtc = completed, Pages = pages
+            From = from,
+            To = to,
+            StartedAtUtc = started,
+            RetrievedAtUtc = completed,
+            Pages = pages
         });
         var hash = Hash(artifact); var id = "alpaca-sip-history-" + hash;
         var revision = new DatasetRevision(new(id), new(Product + ":" + mapping.InstrumentId.Value), null, Provider, Dataset,

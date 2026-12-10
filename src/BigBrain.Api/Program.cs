@@ -49,9 +49,12 @@ public partial class Program
                 System.Runtime.InteropServices.PosixSignal.SIGTERM, signal => { signal.Cancel = true; stop.Cancel(); }) : null;
             ConsoleCancelEventHandler cancel = (_, e) => { e.Cancel = true; stop.Cancel(); };
             Console.CancelKeyPress += cancel;
-            try { Environment.ExitCode = (alpacaHistorical
+            try
+            {
+                Environment.ExitCode = (alpacaHistorical
                 ? FinanceAlpacaHistoricalResearchCommand.RunAsync(args, builder.Configuration, TimeProvider.System, Console.Out, stop.Token)
-                : FinanceHistoricalResearchCommand.RunAsync(args, builder.Configuration, TimeProvider.System, Console.Out, composeRecurring, stop.Token)).GetAwaiter().GetResult(); }
+                : FinanceHistoricalResearchCommand.RunAsync(args, builder.Configuration, TimeProvider.System, Console.Out, composeRecurring, stop.Token)).GetAwaiter().GetResult();
+            }
             finally { Console.CancelKeyPress -= cancel; }
             return;
         }
