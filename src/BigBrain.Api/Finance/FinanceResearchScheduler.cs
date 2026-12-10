@@ -12,12 +12,14 @@ public sealed record FinanceResearchSchedulerOptions
     public const string CurrentVersion = "finance-research-scheduler-v1";
     public bool Enabled { get; set; }
     public bool RecurringProgramMode { get; set; }
+    public FinanceWikiResearchOptions WikiHistorical { get; set; } = new();
     public string SchedulerVersion { get; set; } = CurrentVersion;
     public int CheckIntervalMinutes { get; set; } = 60;
     public int ScheduledUtcHour { get; set; } = 2;
     public int MaximumExperimentsPerRun { get; set; } = 2;
     public void Validate()
     {
+        WikiHistorical.Validate();
         if (SchedulerVersion != CurrentVersion) throw new InvalidOperationException("Finance research scheduler version is invalid.");
         if (CheckIntervalMinutes is < 15 or > 360) throw new InvalidOperationException("Finance research scheduler interval must be between 15 and 360 minutes.");
         if (ScheduledUtcHour is < 0 or > 23) throw new InvalidOperationException("Finance research scheduler UTC hour must be between 0 and 23.");
@@ -135,20 +137,28 @@ internal sealed partial class EodhdMarketMemory
         return new(historicalAvailable, true, researchDate, current, features, readiness.IsReady, readiness.ReasonCode, readiness.CurrentInstruments.Count, readiness.ExpectedUniverse.Count);
     }
     internal void SupersedeDeferredResearchOpportunities(DateOnly currentResearchDate, DateTimeOffset now)
-    { using var c = new SqliteConnection(ConnectionString); c.Open(); Execute(c, null, "UPDATE research_schedule_opportunities SET state='Skipped',reason='finance.research.scheduler.superseded',completed_utc=$now,next_eligibility_utc=NULL WHERE state='Deferred' AND research_date<$date", ("$now", now.ToString("O", CultureInfo.InvariantCulture)), ("$date", currentResearchDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))); }
+    { using var c = new SqliteConnection(ConnectionString); c.Open(); Execute(c, null, "UPDATE research_schedule_opportunities SET state='Skipped',reason='finance.research.scheduler.superseded',completed_utc=$now,next_eligibility_utc=NULL WHERE state='Deferred' AND scheduler_version<>'wiki-model-free-scheduler-v1' AND research_date<$date", ("$now", now.ToString("O", CultureInfo.InvariantCulture)), ("$date", currentResearchDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))); }
     internal FinanceResearchOpportunity? ResearchOpportunity(string id) { using var c = new SqliteConnection(ConnectionString); c.Open(); return ReadResearchOpportunity(c, id); }
     internal FinanceResearchSchedulerHistory ResearchSchedulerHistory(int offset, int limit)
     {
         if (offset < 0 || limit is < 1 or > 100) throw new ArgumentException("Research scheduler history requires offset >= 0 and limit between 1 and 100."); using var c = new SqliteConnection(ConnectionString); c.Open(); using var count = c.CreateCommand(); count.CommandText = "SELECT COUNT(*) FROM research_schedule_opportunities"; var total = Convert.ToInt32(count.ExecuteScalar(), CultureInfo.InvariantCulture); using var x = c.CreateCommand(); x.CommandText = "SELECT opportunity_id FROM research_schedule_opportunities ORDER BY due_utc DESC,opportunity_id DESC LIMIT $limit OFFSET $offset"; x.Parameters.AddWithValue("$limit", limit); x.Parameters.AddWithValue("$offset", offset); using var r = x.ExecuteReader(); var ids = new List<string>(); while (r.Read()) ids.Add(r.GetString(0)); r.Close(); return new(DateTimeOffset.UtcNow, "RESEARCH", offset, limit, total, ids.Select(id => ReadResearchOpportunity(c, id)!).ToArray());
     }
-    internal FinanceResearchOpportunity? LatestResearchOpportunity() { using var c = new SqliteConnection(ConnectionString); c.Open(); var id = ResearchScalar(c, "SELECT opportunity_id FROM research_schedule_opportunities ORDER BY due_utc DESC,opportunity_id DESC LIMIT 1"); return id is null ? null : ReadResearchOpportunity(c, id); }
+    internal FinanceResearchOpportunity? LatestResearchOpportunity() { using var c = new SqliteConnection(ConnectionString); c.Open(); var id = ResearchScalar(c, "SELECT opportunity_id FROM research_schedule_opportunities WHERE scheduler_version<>'wiki-model-free-scheduler-v1' ORDER BY due_utc DESC,opportunity_id DESC LIMIT 1"); return id is null ? null : ReadResearchOpportunity(c, id); }
     private static FinanceResearchOpportunity? ReadResearchOpportunity(SqliteConnection c, string id) { using var x = c.CreateCommand(); x.CommandText = "SELECT scheduler_version,research_date,due_utc,created_utc,attempted_utc,completed_utc,state,research_run_id,reason,next_eligibility_utc,resource_decision_json FROM research_schedule_opportunities WHERE opportunity_id=$id"; x.Parameters.AddWithValue("$id", id); using var r = x.ExecuteReader(); if (!r.Read()) return null; return new(id, r.GetString(0), DateOnly.Parse(r.GetString(1), CultureInfo.InvariantCulture), DateTimeOffset.Parse(r.GetString(2), CultureInfo.InvariantCulture), DateTimeOffset.Parse(r.GetString(3), CultureInfo.InvariantCulture), r.IsDBNull(4) ? null : DateTimeOffset.Parse(r.GetString(4), CultureInfo.InvariantCulture), r.IsDBNull(5) ? null : DateTimeOffset.Parse(r.GetString(5), CultureInfo.InvariantCulture), Enum.Parse<FinanceResearchOpportunityState>(r.GetString(6)), r.IsDBNull(7) ? null : r.GetString(7), r.IsDBNull(8) ? null : r.GetString(8), r.IsDBNull(9) ? null : DateTimeOffset.Parse(r.GetString(9), CultureInfo.InvariantCulture), r.IsDBNull(10) ? null : JsonSerializer.Deserialize<FinanceResearchResourceDecision>(r.GetString(10))); }
 }
 
-internal sealed class FinanceResearchOrchestrator(FinanceResearchSchedulerOptions options, EodhdMarketMemory memory, IFinanceResearchResourceGovernor governor, FinanceResearchOperationsOptions? operations = null, FinanceRecurringReasonerBinding? recurring = null, TimeProvider? clock = null)
+internal sealed partial class FinanceResearchOrchestrator(FinanceResearchSchedulerOptions options, EodhdMarketMemory memory, IFinanceResearchResourceGovernor governor, FinanceResearchOperationsOptions? operations = null, FinanceRecurringReasonerBinding? recurring = null, TimeProvider? clock = null)
 {
     internal FinanceResearchOpportunity? CheckAndRun(DateTimeOffset nowUtc, bool mayStartTimeSensitiveWork, CancellationToken token) => CheckAndRunAsync(nowUtc, mayStartTimeSensitiveWork, token).GetAwaiter().GetResult();
     internal async Task<FinanceResearchOpportunity?> CheckAndRunAsync(DateTimeOffset nowUtc, bool mayStartTimeSensitiveWork, CancellationToken token)
+    {
+        options.Validate();
+        var current = await CheckCurrentAsync(nowUtc, mayStartTimeSensitiveWork, token);
+        var historical = await CheckWikiAsync(nowUtc, mayStartTimeSensitiveWork, token);
+        return current ?? historical;
+    }
+
+    private async Task<FinanceResearchOpportunity?> CheckCurrentAsync(DateTimeOffset nowUtc, bool mayStartTimeSensitiveWork, CancellationToken token)
     {
         options.Validate(); operations ??= new(); operations.Validate(); if (!options.Enabled) return null; if (nowUtc.Offset != TimeSpan.Zero) throw new ArgumentException("Research scheduler requires UTC time."); token.ThrowIfCancellationRequested(); memory.RecordResearchOperationsEvaluation(nowUtc, null); FinanceResearchOpportunity Finish(FinanceResearchOpportunity value) { memory.RecordResearchOperationsEvaluation(nowUtc, value); return value; }
         if (options.RecurringProgramMode) { var recurringResult = await CheckRecurring(nowUtc, mayStartTimeSensitiveWork, token); return recurringResult is null ? null : Finish(recurringResult); }
@@ -237,7 +247,7 @@ internal sealed class FinanceResearchSchedulerWorker(FinanceResearchSchedulerOpt
     private static readonly Action<ILogger, string, Exception?> OperationsTransition = LoggerMessage.Define<string>(LogLevel.Information, new EventId(9501, "FinanceResearchOperationsTransition"), "Finance research operations transitioned to {State}.");
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        if (!options.Enabled) return; await recovery.WaitUntilRecoveredAsync(stoppingToken); Started(logger, options.SchedulerVersion, null); using var timer = new PeriodicTimer(TimeSpan.FromMinutes(options.CheckIntervalMinutes), clock); string? lastLogged = null;
+        if (!options.Enabled && !options.WikiHistorical.Enabled) return; await recovery.WaitUntilRecoveredAsync(stoppingToken); Started(logger, options.SchedulerVersion, null); using var timer = new PeriodicTimer(TimeSpan.FromMinutes(options.CheckIntervalMinutes), clock); string? lastLogged = null;
         FinanceResearchOperationalState? lastOperationsState = null; while (!stoppingToken.IsCancellationRequested) { var result = await orchestrator.CheckAndRunAsync(clock.GetUtcNow(), recovery.MayStartTimeSensitiveWork, stoppingToken); var signature = result is null ? null : $"{result.OpportunityId}:{result.State}:{result.Reason}"; if (result is not null && signature != lastLogged) { Outcome(logger, result.OpportunityId, result.State.ToString(), null); lastLogged = signature; } if (operations is not null) { var state = operations.Status().State; if (state != lastOperationsState && state is FinanceResearchOperationalState.Degraded or FinanceResearchOperationalState.AttentionRequired or FinanceResearchOperationalState.Ready) OperationsTransition(logger, state.ToString(), null); lastOperationsState = state; } if (!await timer.WaitForNextTickAsync(stoppingToken)) break; }
     }
 }

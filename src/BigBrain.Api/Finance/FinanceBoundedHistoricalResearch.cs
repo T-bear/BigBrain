@@ -31,14 +31,17 @@ internal sealed partial class EodhdMarketMemory
         return EvaluateBoundedWikiResearch(connection, asOfUtc, expectedSnapshotChecksum);
     }
 
+    private static readonly DateOnly BoundedWikiFrom = new(2014, 6, 10);
+    private static readonly DateOnly BoundedWikiTo = new(2015, 12, 24);
+
     private static ImmutableArray<BacktestResult> EvaluateBoundedWikiResearch(SqliteConnection connection,
         DateTimeOffset asOfUtc, string expectedSnapshotChecksum)
     {
         FinanceTime.RequireUtc(asOfUtc, nameof(asOfUtc));
         // Stay within the already bounded first-500-session interval, after the June 2014 split.
         // This is previously exposed history, not an untouched development/holdout claim.
-        var from = new DateOnly(2014, 6, 10);
-        var to = new DateOnly(2015, 12, 24);
+        var from = BoundedWikiFrom;
+        var to = BoundedWikiTo;
         HistoricalResearchSource source;
         string sourceUrl, provenance;
         string[] sourceLimitations;

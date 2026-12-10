@@ -695,11 +695,53 @@ def schema_compatibility_source_plan(revision):
             'changes': copy.deepcopy(SCHEMA_COMPAT_BLOBS), 'settings': 'unchanged', 'roles': ['api']}
 
 
+WIKI_SCHEDULER_BASE = '8c69b190798609b9daf6ab2e683b46456ad66b9f'
+WIKI_SCHEDULER_BLOBS = {
+    'src/BigBrain.Api/Finance/FinanceBoundedHistoricalResearch.cs': {'beforeBlob': '4fa9f3afe71ff9b4b33b3ed2ca4edcb0de9a50a3', 'afterBlob': '212fb25b154ac4b8f9487f1e29b2b23c8dd95197'},
+    'src/BigBrain.Api/Finance/FinanceLearningOverview.cs': {'beforeBlob': '3ac53c2badd5993f5dce14612e918bf171d0db1d', 'afterBlob': '1c568c9d29526bbc971d74577b1c68db5a6b5bdb'},
+    'src/BigBrain.Api/Finance/FinanceResearchScheduler.cs': {'beforeBlob': '7303521ad96980a2c309a2872d3bf37702b89492', 'afterBlob': 'a265dae810b1d2976a8fbe619c73d4f1e500f8a4'},
+    'src/BigBrain.Api/Finance/FinanceWikiResearchScheduler.cs': {'beforeBlob': None, 'afterBlob': '98bf29525d12f23b367b4299d55ca4f5dc54b974'},
+}
+WIKI_SCHEDULER_SETTINGS = {
+    'Finance__ResearchScheduler__WikiHistorical__Enabled': 'true',
+    'Finance__ResearchScheduler__WikiHistorical__AsOfUtc': '2026-12-03T10:40:00.0000000+00:00',
+    'Finance__ResearchScheduler__WikiHistorical__SnapshotChecksum':
+        'sha256:ad5db63d5996463ea4ce23a9c28fe53e14aadcd137616dce6267f9bf997c405e',
+}
+
+
+def wiki_scheduler_source_plan(revision):
+    command(['git', 'merge-base', '--is-ancestor', WIKI_SCHEDULER_BASE, revision])
+    prior = schema_compatibility_source_plan(WIKI_SCHEDULER_BASE)
+    changed = set(command(['git', 'diff', '--name-only', WIKI_SCHEDULER_BASE, revision, '--',
+                           *MEDIA_INPUTS, 'infrastructure/', 'compose.test.yaml']).decode().splitlines())
+    need(changed == WIKI_SCHEDULER_BLOBS.keys(), 'WikiSchedulerSourceChanged')
+    for path, spec in WIKI_SCHEDULER_BLOBS.items():
+        before = spec['beforeBlob']
+        if before is None:
+            need(not command(['git', 'ls-tree', WIKI_SCHEDULER_BASE, '--', path]), 'WikiSchedulerBaselineChanged')
+        else:
+            need(blob_id(git_file(WIKI_SCHEDULER_BASE, path)) == before, 'WikiSchedulerBaselineChanged')
+        need(blob_id(git_file(revision, path)) == spec['afterBlob'], 'WikiSchedulerBlobChanged')
+    return {'mode': 'finance-wiki-scheduled-research-api', 'priorRevision': WIKI_SCHEDULER_BASE,
+            'changes': copy.deepcopy(WIKI_SCHEDULER_BLOBS), 'roles': ['api'],
+            'runtimeSettings': WIKI_SCHEDULER_SETTINGS.copy(), 'priorSourcePlan': prior}
+
+
+def wiki_scheduler_environment(env):
+    keys = {key.lower(): key for key in WIKI_SCHEDULER_SETTINGS}
+    need(all(key.lower() not in keys or value == WIKI_SCHEDULER_SETTINGS[keys[key.lower()]]
+             for key, value in env.items()), 'WikiSchedulerSettingsChanged')
+    return {**env, **WIKI_SCHEDULER_SETTINGS}
+
+
 def latency_source_contract(revision):
     need(re.fullmatch(SHA, revision), 'InvalidRevision')
     command(['git', 'merge-base', '--is-ancestor', LATENCY_RUNTIME, revision])
     paths = set(command(['git', 'diff', '--name-only', LATENCY_RUNTIME, revision, '--',
                          *MEDIA_INPUTS, 'infrastructure/', 'compose.test.yaml']).decode().splitlines())
+    if 'src/BigBrain.Api/Finance/FinanceWikiResearchScheduler.cs' in paths:
+        return wiki_scheduler_source_plan(revision)
     if 'src/BigBrain.Api/Finance/FinanceSchemaCompatibility.cs' in paths:
         return schema_compatibility_source_plan(revision)
     include_lineage = LINEAGE_PATH in paths
@@ -729,6 +771,12 @@ def latency_source_contract(revision):
 
 def latency_release_changes(revision, contract):
     prior = contract['priorRevision']
+    if prior == WIKI_SCHEDULER_BASE:
+        yield from latency_release_changes(prior, contract['priorSourcePlan'])
+        for path, spec in contract['changes'].items():
+            before = None if spec['beforeBlob'] is None else git_file(prior, path)
+            yield path, before, git_file(revision, path)
+        return
     if prior == SCHEMA_COMPAT_BASE:
         yield from latency_changes(prior, True, True)
         for path, spec in contract['changes'].items():
@@ -742,6 +790,7 @@ def require_preserved_eodhd_setting(plan, enable):
     if enable:
         need(plan['priorRevision'] != WIKI_BASE, 'WikiSettingsChanged')
         need(plan['priorRevision'] != SCHEMA_COMPAT_BASE, 'SchemaCompatibilitySettingsChanged')
+        need(plan['priorRevision'] != WIKI_SCHEDULER_BASE, 'WikiSchedulerSettingsChanged')
 
 
 def eodhd_environment(env):
@@ -832,7 +881,7 @@ def latency_provenance(originals):
 
 def lineage_provenance(originals, revision=LINEAGE_BASE):
     # Reuse the same receipt validation for the one additional, fixed PR143 hop.
-    need(revision in (LINEAGE_BASE, WIKI_BASE, SCHEMA_COMPAT_BASE), 'LatencyPriorRevisionChanged')
+    need(revision in (LINEAGE_BASE, WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE), 'LatencyPriorRevisionChanged')
     api = originals['api']
     need(api['Config']['Labels'].get('org.opencontainers.image.revision') == revision, 'LatencyRuntimeChanged')
     if revision != LINEAGE_BASE:
@@ -857,7 +906,8 @@ def lineage_provenance(originals, revision=LINEAGE_BASE):
     old_api['Image'] = previous_receipt['images']['api']
     old_api['Config']['Labels'] = dict(image_info(old_api['Image'])['Config']['Labels'])
     old_api['Config']['Labels']['com.docker.compose.project.config_files'] = str(previous / 'release.json')
-    predecessor = {LINEAGE_BASE: LATENCY_RUNTIME, WIKI_BASE: LINEAGE_BASE, SCHEMA_COMPAT_BASE: WIKI_BASE}[revision]
+    predecessor = {LINEAGE_BASE: LATENCY_RUNTIME, WIKI_BASE: LINEAGE_BASE,
+                   SCHEMA_COMPAT_BASE: WIKI_BASE, WIKI_SCHEDULER_BASE: SCHEMA_COMPAT_BASE}[revision]
     previous_proof = latency_prior_provenance(old, predecessor)
     need(previous_proof == prior, 'LatencyPriorProvenanceChanged')
     expected = {**latency_source_contract(revision), 'acceptedMain': revision,
@@ -897,7 +947,7 @@ def lineage_provenance(originals, revision=LINEAGE_BASE):
 
 
 def latency_prior_provenance(originals, revision):
-    if revision in (WIKI_BASE, SCHEMA_COMPAT_BASE):
+    if revision in (WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE):
         return lineage_provenance(originals, revision)
     if revision == LINEAGE_BASE:
         return lineage_provenance(originals)
@@ -1562,6 +1612,7 @@ class Deployment:
         need(not enable_eodhd or finance_latency_release, 'ReleaseModesConflict')
         self.finance_latency_release = finance_latency_release
         self.enable_eodhd = enable_eodhd
+        self.enable_wiki_scheduler = False
         self.finance_operational_release = finance_operational_release or finance_latency_release
         need(not enable_deterministic_scheduler or finance_operational_release, 'ReleaseModesConflict')
         self.enable_deterministic_scheduler = enable_deterministic_scheduler
@@ -1789,8 +1840,10 @@ class Deployment:
             need(timesync_identity(self.current('api'), self.config['services']['api']) == self.timesync, 'TimesyncIdentityMismatch')
 
     def preflight(self):
-        if self.finance_latency_release and self.enable_eodhd:
-            require_preserved_eodhd_setting(latency_source_contract(self.revision), self.enable_eodhd)
+        if self.finance_latency_release:
+            plan = latency_source_contract(self.revision)
+            require_preserved_eodhd_setting(plan, self.enable_eodhd)
+            self.enable_wiki_scheduler = plan['priorRevision'] == WIKI_SCHEDULER_BASE
         originals = {r: self.current(r) for r in ROLES}
         self.config = self.configuration(originals)
         for role in ROLES:
@@ -1808,7 +1861,7 @@ class Deployment:
                                   and old['Image'] == OVERVIEW_API_IMAGE)
             allowed = allowed or (self.finance_operational_release
                                   and prior['Config'].get('Labels', {}).get('org.opencontainers.image.revision') in (
-                                      (LATENCY_RUNTIME, LINEAGE_BASE, WIKI_BASE, SCHEMA_COMPAT_BASE) if self.finance_latency_release and role == 'api'
+                                      (LATENCY_RUNTIME, LINEAGE_BASE, WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE) if self.finance_latency_release and role == 'api'
                                       else (OPERATIONAL_RUNTIME,))
                                   and label == old['Config']['Labels'].get(MEDIA_COMPOSITE_LABEL))
             need(allowed or not label, 'CompositeRuntimeRequiresReview')
@@ -2100,6 +2153,10 @@ class Deployment:
             env = self.release['services']['api'].get('environment')
             need(isinstance(env, dict), 'RuntimeEnvironmentUnknown')
             self.release['services']['api']['environment'] = scheduler_environment(env)
+        if self.enable_wiki_scheduler:
+            env = self.release['services']['api'].get('environment')
+            need(isinstance(env, dict), 'RuntimeEnvironmentUnknown')
+            self.release['services']['api']['environment'] = wiki_scheduler_environment(env)
         if self.finance_ingress_release:
             self.apply_finance_ingress()
         for role in self.release_roles:
@@ -2399,6 +2456,8 @@ class Deployment:
             value = [k + '=' + v for k, v in eodhd_environment(dict(x.split('=', 1) for x in value)).items()]
         if role == 'api' and self.enable_deterministic_scheduler and image != self.originals[role]['Image']:
             value = [k + '=' + v for k, v in scheduler_environment(dict(x.split('=', 1) for x in value)).items()]
+        if role == 'api' and self.enable_wiki_scheduler and image != self.originals[role]['Image']:
+            value = [k + '=' + v for k, v in wiki_scheduler_environment(dict(x.split('=', 1) for x in value)).items()]
         if role == 'api' and self.finance_ingress_release and image != self.originals[role]['Image']:
             need(self.finance_ingress_token is not None, 'FinanceSecretInvalid')
             need(not any(x.startswith(('Security__FinanceAccessRequired=',
@@ -2631,7 +2690,8 @@ def main():
         plan = (latency_source_contract if args.finance_latency_release else operational_source_contract if args.finance_operational_release else overview_source_contract)(args.revision)
         if args.finance_latency_release:
             require_preserved_eodhd_setting(plan, args.enable_eodhd)
-            plan['runtimeSettings'] = {'Finance__Eodhd__Enabled': 'true'} if args.enable_eodhd else {}
+            if not plan.get('runtimeSettings'):
+                plan['runtimeSettings'] = {'Finance__Eodhd__Enabled': 'true'} if args.enable_eodhd else {}
         if args.finance_operational_release:
             plan['runtimeSettings'] = DETERMINISTIC_SCHEDULER if args.enable_deterministic_scheduler else {}
         print(json.dumps(plan, indent=2, sort_keys=True))
