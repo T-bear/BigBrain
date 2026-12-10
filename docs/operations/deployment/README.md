@@ -4,9 +4,26 @@ Appliance boot/shutdown uses the [lifecycle runbook](../runbooks/bigbrain-applia
 Docker and `bigbrain.service` must be enabled. The unit performs Compose preflight/readiness
 and bounded stop without embedding secrets. External media and `/mnt/media` are noncritical.
 
+## Finance scheduled WIKI evidence
+
+The STANDARD API-only composition adds a single deterministic WIKI opportunity to the PR146
+runtime. It pins the checked AAPL snapshot and as-of time, retains schema 99, and leaves the
+EODHD and Web configurations intact. The existing isolation probes disable the WIKI option.
+In production the job checks recovery and resources, records its outcome in scheduler history
+and exposes the retained results as historical evidence through the Learning API.
+
+The release settings permit one previously exposed replay per store. Acquisition, a local
+reasoner, protected holdout and prospective admission use their own contracts.
+
 ## Finance schema-100 rollback compatibility
 
-Corporate-action preparation (2026-12-04) is Git-only:
+Corporate-action preparation (2026-12-04) is Git-only. On 2026-12-10 the source proof
+was extended from the original PR146 checkpoint to the exact deployed WIKI successor
+`f18d827b50a8be0aef952fc2186fe1e520c30309` while retaining the original preparation test.
+The API still installs through schema 99, and the WIKI result was verified through Learning API.
+The corporate action pilot remains unexecutable; full-volume recovery is unresolved.
+
+Original Git-only source plan:
 `python3 scripts/deploy-standard.py --revision 669696cbc756071f285a9664c3c8411c650e2033 --finance-corporate-actions-plan --source-plan`.
 It pins exactly four API blobs on PR146 `8c69b190798609b9daf6ab2e683b46456ad66b9f`,
 reuses the compatibility source contract and rejects runtime/execute options before host reads.
