@@ -299,7 +299,7 @@ public sealed class FinanceEodhdCorporateActionTests
         // PR146's compatibility reader accepts the migration without a DB downgrade.
         // Query-only enforces that validation cannot mutate even SQLite metadata.
         using var c = new SqliteConnection(new SqliteConnectionStringBuilder
-            { DataSource = db.Path, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString());
+        { DataSource = db.Path, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString());
         c.Open(); using var query = c.CreateCommand();
         query.CommandText = "PRAGMA query_only=ON"; query.ExecuteNonQuery();
         Assert.Equal(100, FinanceSchemaCompatibility.Version(c));
