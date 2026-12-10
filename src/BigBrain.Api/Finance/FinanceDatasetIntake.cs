@@ -287,6 +287,12 @@ internal static class FinanceDatasetMaintenanceCommand
             "finance-research-dataset-catalog" or "finance-research-backtest" or "finance-candidate-research-eligibility" or "finance-research-campaign")) return false;
         var market = configuration.GetSection(EodhdFinanceOptions.Section).Get<EodhdFinanceOptions>() ?? new();
         var options = configuration.GetSection(FinanceDatasetOptions.Section).Get<FinanceDatasetOptions>() ?? new();
+        if (args[0] == "finance-research-backtest")
+        {
+            if (args.Length != 2) throw new ArgumentException("Use finance-research-backtest <research-revision-id>.");
+            var researchStore = FinanceDatasetIntakeStore.OpenInitializedForHistoricalImport(market, options);
+            Console.WriteLine(JsonSerializer.Serialize(researchStore.RunBoundedResearchBacktest(args[1]), OutputJson)); return true;
+        }
         _ = new EodhdMarketMemory(market);
         var store = new FinanceDatasetIntakeStore(market, options);
         if (args[0] == "finance-owner-drop-scan")
@@ -298,11 +304,6 @@ internal static class FinanceDatasetMaintenanceCommand
         {
             if (args.Length != 1) throw new ArgumentException("Use finance-research-dataset-catalog.");
             Console.WriteLine(JsonSerializer.Serialize(store.ResearchCatalog(), OutputJson)); return true;
-        }
-        if (args[0] == "finance-research-backtest")
-        {
-            if (args.Length != 2) throw new ArgumentException("Use finance-research-backtest <research-revision-id>.");
-            Console.WriteLine(JsonSerializer.Serialize(store.RunBoundedResearchBacktest(args[1]), OutputJson)); return true;
         }
         if (args[0] == "finance-research-campaign")
         {

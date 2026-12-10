@@ -109,6 +109,8 @@ public sealed class FinanceAlpacaHistoricalResearchCommandTests
         using var transport = new Transport(); using var output = new StringWriter();
         Assert.Equal(0, await Run(Args, Config(f), transport, output, TestContext.Current.CancellationToken));
         Assert.Equal(before, Snapshot(f));
+        Assert.Throws<ArgumentException>(() => FinanceDatasetMaintenanceCommand.TryRun(["finance-research-backtest", "missing-revision"], Config(f)));
+        Assert.Equal(before, Snapshot(f));
         _ = new FinanceDatasetIntakeStore(f.Market, f.Options);
         using var c = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = f.Market.DatabasePath }.ToString());
         c.Open(); using var cmd = c.CreateCommand(); cmd.CommandText = "SELECT state || ':' || cleanup_state FROM dataset_candidates WHERE candidate_id='unrelated'";
