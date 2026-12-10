@@ -110,6 +110,15 @@ On BigBrain, the PR #146 API and existing Web image were healthy, EODHD cadence 
 the EODHD research scheduler reported 8/8 instruments with ready features. The WIKI preview
 reproduced both historical simulation checksums across 391 AAPL sessions.
 
+**Active EODHD account verification, 2026-12-10.** The documented zero-cost
+[usage endpoint](https://eodhd.com/financial-apis/api-limits) returned a 20-call daily
+limit. Two bounded AAPL endpoint probes for 2025-12-10 through 2026-12-09 returned
+HTTP 200: four dividend rows with the expected fields and an empty splits array.
+The actual daily consumption became two calls; the extra-call allocation was unchanged.
+No market price/event payload was persisted or attributed to the price journal. This verifies
+account access and the observed dividend response. A nonempty production split remains
+unobserved in this interval; public-demo and fixture split evidence remain separate.
+
 **Recovery dependency verified, 2026-12-04.** The current Finance SQLite contains 18
 Google Finance research revisions with 154,345 rows whose external-rights field is Unknown.
 The owner authorized the necessary Finance migration backup. The Google portion lacks
