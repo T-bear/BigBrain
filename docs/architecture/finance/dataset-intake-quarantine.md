@@ -113,6 +113,31 @@ instruments and 352 registered payloads). The Finance database remained on schem
 18 Google Finance revisions (154,345 rows) whose external rights remained Unknown.
 Execution authority remained NONE.
 
+### Alpaca private ETF history — production verification 2026-12-10
+
+[PR #148](https://github.com/T-bear/BigBrain/pull/148) exact accepted main and API
+`4b5fd5ba5cd0b8f23c5deaa29f5c869acd89cd2d` passed CI 48552099457 and the STANDARD receipt.
+After healthy API and Web checks, the existing EODHD cadence and WIKI persisted historical
+checksums were reproduced. The one-off maintenance import recorded three provider-tagged,
+noncanonical research revisions, each with 2,414 unique raw daily observations covering
+2016-01-04 through 2025-08-08. Direct read-only database verification confirmed the counts,
+coverage, `Pass` external rights within the private scope, `Raw` basis and canonical flag 0.
+The existing calendar reports one missing session per ETF; no data were fabricated or filled.
+
+| Symbol | Immutable revision ID (suffix after `alpaca-sip-history-`) |
+| --- | --- |
+| SPY | `e03ea45598e18c12e8c972129961e6b3e321229f8a8cc158c6c1629d5759f46c` |
+| QQQ | `a0c089a77f79e88744f3db233089d7b3bb6130e16dbb055706ebf5eb56d3b33f` |
+| IWM | `db4f6dec31b284eb44676a195dcd358c0821280c931f04e83034158dc4dc426d` |
+
+The deployed bounded SPY research backtest persisted run `backtest-526f2a68545e7f0a`, checksum
+`sha256:3296235b435f856bf375540e8584c266ff11aa3a3b4fff2172b029a5cec4bd36`, status RESEARCH.
+Its raw-price simulation and conservative assumed execution costs do not establish historical
+total return, prospective observation, adaptive learning, or robust performance. This is an
+actual engine and persistence proof, with no feature revision required for buy-and-hold.
+Separate EODHD and Alpaca revisions preserve source lineage. No automatic Alpaca schedule,
+trading authority, new runtime dependency or paid service was introduced.
+
 ## Current source decisions (updated 2026-08-31)
 
 - WIKI mirror `kmfranz/trading_pairs`: public-domain evidence is first-party Nasdaq Data Link;
