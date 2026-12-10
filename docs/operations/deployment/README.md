@@ -4,6 +4,14 @@ Appliance boot/shutdown uses the [lifecycle runbook](../runbooks/bigbrain-applia
 Docker and `bigbrain.service` must be enabled. The unit performs Compose preflight/readiness
 and bounded stop without embedding secrets. External media and `/mnt/media` are noncritical.
 
+## Finance Alpaca historical ETF research
+
+The STANDARD API-only composition pins the six Alpaca research-intake files against the
+deployed PR147 WIKI release. It keeps the Web image, schema 99 and all runtime settings,
+including the existing EODHD and WIKI scheduler options. The explicit historical import command
+is a separate one-off Finance maintenance entry point and is disabled by default. No provider
+requests run during deployment or the isolated image probes.
+
 ## Finance scheduled WIKI evidence
 
 The STANDARD API-only composition adds a single deterministic WIKI opportunity to the PR146

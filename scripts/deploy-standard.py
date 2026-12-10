@@ -697,6 +697,7 @@ def schema_compatibility_source_plan(revision):
 
 CORPORATE_ACTION_BASE = '8c69b190798609b9daf6ab2e683b46456ad66b9f'
 CORPORATE_ACTION_WIKI_BASE = 'f18d827b50a8be0aef952fc2186fe1e520c30309'
+CORPORATE_ACTION_ALPACA_BASE = '4b5fd5ba5cd0b8f23c5deaa29f5c869acd89cd2d'
 CORPORATE_ACTION_BLOBS = {
     'src/BigBrain.Api/Finance/EodhdCorporateActions.cs': {
         'beforeBlob': None, 'afterBlob': '230f0c87077951fe9b1965fac89f81474971fd98'},
@@ -720,10 +721,15 @@ def corporate_action_source_plan(revision):
     paths = command(['git', 'diff', '--name-only', CORPORATE_ACTION_BASE, revision, '--',
                      *MEDIA_INPUTS, 'infrastructure/', 'compose.test.yaml']).decode().splitlines()
     with_wiki = 'src/BigBrain.Api/Finance/FinanceWikiResearchScheduler.cs' in paths
-    base = CORPORATE_ACTION_WIKI_BASE if with_wiki else CORPORATE_ACTION_BASE
+    with_alpaca = 'src/BigBrain.Api/Finance/FinanceAlpacaHistoricalResearchCommand.cs' in paths
+    base = CORPORATE_ACTION_ALPACA_BASE if with_alpaca else CORPORATE_ACTION_WIKI_BASE if with_wiki else CORPORATE_ACTION_BASE
     command(['git', 'merge-base', '--is-ancestor', base, revision])
-    baseline = wiki_scheduler_source_plan(base) if with_wiki else schema_compatibility_source_plan(base)
-    compatibility = baseline['priorSourcePlan'] if with_wiki else baseline
+    baseline = latency_source_contract(base)
+    compatibility = baseline
+    if with_alpaca:
+        compatibility = compatibility['priorSourcePlan']
+    if with_wiki:
+        compatibility = compatibility['priorSourcePlan']
     changed = set(command(['git', 'diff', '--name-only', base, revision, '--',
                            *MEDIA_INPUTS, 'infrastructure/', 'compose.test.yaml']).decode().splitlines())
     need(changed == set(CORPORATE_ACTION_BLOBS), 'CorporateActionSourceChanged')
@@ -786,11 +792,41 @@ def wiki_scheduler_environment(env):
     return {**env, **WIKI_SCHEDULER_SETTINGS}
 
 
+ALPACA_HISTORICAL_BASE = 'f18d827b50a8be0aef952fc2186fe1e520c30309'
+ALPACA_HISTORICAL_BLOBS = {
+    'src/BigBrain.Api/Finance/AlpacaHistoricalResearchIntake.cs': {'beforeBlob': None, 'afterBlob': '0c1c55cfde10cfc2f8d4a3070e793fc2ff339f0d'},
+    'src/BigBrain.Api/Finance/FinanceAlpacaHistoricalResearch.cs': {'beforeBlob': None, 'afterBlob': 'dc089d4e3a5cb3d9ccdbbbea5575e6782a3321e5'},
+    'src/BigBrain.Api/Finance/FinanceAlpacaHistoricalResearchCommand.cs': {'beforeBlob': None, 'afterBlob': 'd48e743c9e72292a9b3a472617ed73fdde576487'},
+    'src/BigBrain.Api/Finance/FinanceDatasetIntake.cs': {'beforeBlob': 'e2fc629225e59998ca51b4be2527aa4f5445b878', 'afterBlob': '5d73d1f63aafa1d0c300d41e5f4e15df592ce367'},
+    'src/BigBrain.Api/Finance/FinanceResearchDatasets.cs': {'beforeBlob': 'dd3dc413d3c3a8caf2e31ee79fc5b0f5335708b2', 'afterBlob': '2cd49dccc607e6b7a80e2233e0620ab4deb999a8'},
+    'src/BigBrain.Api/Program.cs': {'beforeBlob': '54bd2f78ac31ffd19a47bae91327f87212046dbf', 'afterBlob': '52619c22e5488c9bb93e0b86ccf9e3e2a1649035'},
+}
+
+def alpaca_historical_source_plan(revision):
+    command(['git', 'merge-base', '--is-ancestor', ALPACA_HISTORICAL_BASE, revision])
+    prior = wiki_scheduler_source_plan(ALPACA_HISTORICAL_BASE)
+    changed = set(command(['git', 'diff', '--name-only', ALPACA_HISTORICAL_BASE, revision, '--',
+                           *MEDIA_INPUTS, 'infrastructure/', 'compose.test.yaml']).decode().splitlines())
+    need(changed == ALPACA_HISTORICAL_BLOBS.keys(), 'AlpacaHistoricalSourceChanged')
+    for path, spec in ALPACA_HISTORICAL_BLOBS.items():
+        before = spec['beforeBlob']
+        if before is None:
+            need(not command(['git', 'ls-tree', ALPACA_HISTORICAL_BASE, '--', path]), 'AlpacaHistoricalBaselineChanged')
+        else:
+            need(blob_id(git_file(ALPACA_HISTORICAL_BASE, path)) == before, 'AlpacaHistoricalBaselineChanged')
+        need(blob_id(git_file(revision, path)) == spec['afterBlob'], 'AlpacaHistoricalBlobChanged')
+    return {'mode': 'finance-alpaca-historical-research-api', 'priorRevision': ALPACA_HISTORICAL_BASE,
+            'changes': copy.deepcopy(ALPACA_HISTORICAL_BLOBS), 'roles': ['api'],
+            'runtimeSettings': {}, 'priorSourcePlan': prior}
+
+
 def latency_source_contract(revision):
     need(re.fullmatch(SHA, revision), 'InvalidRevision')
     command(['git', 'merge-base', '--is-ancestor', LATENCY_RUNTIME, revision])
     paths = set(command(['git', 'diff', '--name-only', LATENCY_RUNTIME, revision, '--',
                          *MEDIA_INPUTS, 'infrastructure/', 'compose.test.yaml']).decode().splitlines())
+    if 'src/BigBrain.Api/Finance/FinanceAlpacaHistoricalResearchCommand.cs' in paths:
+        return alpaca_historical_source_plan(revision)
     if 'src/BigBrain.Api/Finance/FinanceWikiResearchScheduler.cs' in paths:
         return wiki_scheduler_source_plan(revision)
     if 'src/BigBrain.Api/Finance/FinanceSchemaCompatibility.cs' in paths:
@@ -822,7 +858,7 @@ def latency_source_contract(revision):
 
 def latency_release_changes(revision, contract):
     prior = contract['priorRevision']
-    if prior == WIKI_SCHEDULER_BASE:
+    if prior in (WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE):
         yield from latency_release_changes(prior, contract['priorSourcePlan'])
         for path, spec in contract['changes'].items():
             before = None if spec['beforeBlob'] is None else git_file(prior, path)
@@ -842,6 +878,7 @@ def require_preserved_eodhd_setting(plan, enable):
         need(plan['priorRevision'] != WIKI_BASE, 'WikiSettingsChanged')
         need(plan['priorRevision'] != SCHEMA_COMPAT_BASE, 'SchemaCompatibilitySettingsChanged')
         need(plan['priorRevision'] != WIKI_SCHEDULER_BASE, 'WikiSchedulerSettingsChanged')
+        need(plan['priorRevision'] != ALPACA_HISTORICAL_BASE, 'AlpacaHistoricalSettingsChanged')
 
 
 def eodhd_environment(env):
@@ -933,7 +970,7 @@ def latency_provenance(originals):
 def lineage_provenance(originals, revision=LINEAGE_BASE):
     # Reuse the same receipt validation for each fixed API-only release hop.
     need(revision in (LINEAGE_BASE, WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE,
-                      CORPORATE_ACTION_WIKI_BASE), 'LatencyPriorRevisionChanged')
+                      CORPORATE_ACTION_WIKI_BASE, CORPORATE_ACTION_ALPACA_BASE), 'LatencyPriorRevisionChanged')
     api = originals['api']
     need(api['Config']['Labels'].get('org.opencontainers.image.revision') == revision, 'LatencyRuntimeChanged')
     if revision != LINEAGE_BASE:
@@ -960,7 +997,8 @@ def lineage_provenance(originals, revision=LINEAGE_BASE):
     old_api['Config']['Labels']['com.docker.compose.project.config_files'] = str(previous / 'release.json')
     predecessor = {LINEAGE_BASE: LATENCY_RUNTIME, WIKI_BASE: LINEAGE_BASE,
                    SCHEMA_COMPAT_BASE: WIKI_BASE, WIKI_SCHEDULER_BASE: SCHEMA_COMPAT_BASE,
-                   CORPORATE_ACTION_WIKI_BASE: WIKI_SCHEDULER_BASE}[revision]
+                   CORPORATE_ACTION_WIKI_BASE: WIKI_SCHEDULER_BASE,
+                   CORPORATE_ACTION_ALPACA_BASE: CORPORATE_ACTION_WIKI_BASE}[revision]
     previous_proof = latency_prior_provenance(old, predecessor)
     need(previous_proof == prior, 'LatencyPriorProvenanceChanged')
     expected = {**latency_source_contract(revision), 'acceptedMain': revision,
@@ -1000,7 +1038,7 @@ def lineage_provenance(originals, revision=LINEAGE_BASE):
 
 
 def latency_prior_provenance(originals, revision):
-    if revision in (WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, CORPORATE_ACTION_WIKI_BASE):
+    if revision in (WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, CORPORATE_ACTION_WIKI_BASE, CORPORATE_ACTION_ALPACA_BASE):
         return lineage_provenance(originals, revision)
     if revision == LINEAGE_BASE:
         return lineage_provenance(originals)
@@ -1914,7 +1952,7 @@ class Deployment:
                                   and old['Image'] == OVERVIEW_API_IMAGE)
             allowed = allowed or (self.finance_operational_release
                                   and prior['Config'].get('Labels', {}).get('org.opencontainers.image.revision') in (
-                                      (LATENCY_RUNTIME, LINEAGE_BASE, WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE) if self.finance_latency_release and role == 'api'
+                                      (LATENCY_RUNTIME, LINEAGE_BASE, WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE) if self.finance_latency_release and role == 'api'
                                       else (OPERATIONAL_RUNTIME,))
                                   and label == old['Config']['Labels'].get(MEDIA_COMPOSITE_LABEL))
             need(allowed or not label, 'CompositeRuntimeRequiresReview')

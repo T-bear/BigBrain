@@ -104,7 +104,7 @@ internal sealed partial class FinanceDatasetIntakeStore
         var workbookSha = ArtifactHashFromFile(workbookPath);
         var parsed = ParseWorkbook(workbookPath, candidate.CandidateId, ArtifactHashFromFile(artifactPath), workbookSha);
         Transition(candidate.CandidateId, DatasetCandidateState.Inspecting, DatasetCandidateState.Validating);
-        PersistResearchWorkbook(candidate, parsed, workbookSha);
+        PersistResearchDatasets(candidate, parsed, workbookSha);
         Transition(candidate.CandidateId, DatasetCandidateState.Validating, DatasetCandidateState.ManualReviewRequired);
         var catalog = ResearchCatalog().Datasets.Where(x => x.CandidateId == candidate.CandidateId).ToArray();
         return Inspection(candidate.CandidateId, ArtifactHashFromFile(artifactPath), workbookSha, catalog);
@@ -416,10 +416,12 @@ internal sealed partial class FinanceDatasetIntakeStore
         return result;
     }
 
-    private void PersistResearchWorkbook(ExternalDatasetCandidate candidate, WorkbookParseResult parsed, string workbookSha)
+    private void PersistResearchDatasets(ExternalDatasetCandidate candidate, WorkbookParseResult parsed, string workbookSha,
+        AlpacaHistoricalResearchReceipt? historical = null)
     {
         using var connection = new SqliteConnection(ConnectionString); connection.Open(); using var transaction = connection.BeginTransaction();
-        var now = DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture);
+        var now = (historical?.Request.AcquiredAtUtc ?? DateTimeOffset.UtcNow).ToString("O", CultureInfo.InvariantCulture);
+        var ownerEvidence = historical is null ? OwnerWorkbookDecisionEvidence : AlpacaHistoricalResearchIntake.OwnerEvidence;
         foreach (var dataset in parsed.Datasets)
         {
             var existing = Scalar(connection, "SELECT dataset_fingerprint FROM research_dataset_revisions WHERE revision_id=$id", ("$id", dataset.RevisionId));
@@ -435,9 +437,9 @@ internal sealed partial class FinanceDatasetIntakeStore
                 ("$duplicates", dataset.Duplicates), ("$conflicts", dataset.Conflicts), ("$missing", dataset.MissingValues),
                 ("$dates", dataset.InvalidDates), ("$prices", dataset.NonPositivePrices), ("$ohlc", dataset.InconsistentOhlc),
                 ("$volume", dataset.InvalidVolume), ("$order", dataset.OutOfOrderRows), ("$technical", dataset.Technical.ToString()),
-                ("$owner", dataset.OwnerDecision.ToString()), ("$ownerEvidence", OwnerWorkbookDecisionEvidence),
-                ("$external", dataset.ExternalRights.ToString()), ("$basis", dataset.PriceBasisClaim), ("$basisEvidence", "OWNER_DECLARATION"),
-                ("$actions", "UNKNOWN"), ("$identity", "BOUNDED_EXCHANGE_QUALIFIED_OWNER_CLAIM"),
+                ("$owner", dataset.OwnerDecision.ToString()), ("$ownerEvidence", ownerEvidence),
+                ("$external", dataset.ExternalRights.ToString()), ("$basis", dataset.PriceBasisClaim), ("$basisEvidence", historical is null ? "OWNER_DECLARATION" : "PROVIDER_REQUEST_ADJUSTMENT_RAW"),
+                ("$actions", "UNKNOWN"), ("$identity", historical is null ? "BOUNDED_EXCHANGE_QUALIFIED_OWNER_CLAIM" : historical.Mapping.Evidence.Value),
                 ("$limitations", JsonSerializer.Serialize(dataset.Limitations, ResearchJson)),
                 ("$capabilities", JsonSerializer.Serialize(dataset.Eligibility.Capabilities, ResearchJson)), ("$created", now),
                 ("$missingSessions", dataset.MissingSessions), ("$suspicious", dataset.SuspiciousDiscontinuities),
@@ -454,25 +456,26 @@ internal sealed partial class FinanceDatasetIntakeStore
         var stored = new StoredValidation("Unknown", accepted, parsed.Datasets.Count,
             acceptedRows.Length == 0 ? null : acceptedRows.Min(x => x.Date).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             acceptedRows.Length == 0 ? null : acceptedRows.Max(x => x.Date).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            "Unclear", DatasetSurvivorshipBias.SurvivorshipUnknown.ToString(), [], limitations, workbookSha,
+            historical is null ? "Unclear" : "Raw", (historical is null ? DatasetSurvivorshipBias.SurvivorshipUnknown : DatasetSurvivorshipBias.CurrentConstituentsOnly).ToString(), [], limitations, workbookSha,
             parsed.Datasets.Sum(x => x.Duplicates), parsed.Datasets.Sum(x => x.Conflicts), parsed.Datasets.Sum(x => x.InconsistentOhlc),
-            DatasetComparisonClass.InsufficientOverlap.ToString(), 0, parsed.Datasets.Count, "XLSX", "OpenXML", [],
-            DatasetOwnerRightsDecision.ApprovedByOwner.ToString(), OwnerWorkbookDecisionEvidence, DatasetEvidenceResult.Unknown.ToString(),
-            "MIXED_OWNER_CLAIMS", "LIMITED", 0, parsed.Datasets.Sum(x => x.OutOfOrderRows), 0, 0, 0,
+            DatasetComparisonClass.InsufficientOverlap.ToString(), historical is null ? 0 : 1, historical is null ? parsed.Datasets.Count : 0, historical is null ? "XLSX" : "UTF-8", historical is null ? "OpenXML" : "JSON", [],
+            DatasetOwnerRightsDecision.ApprovedByOwner.ToString(), ownerEvidence, (historical is null ? DatasetEvidenceResult.Unknown : DatasetEvidenceResult.Pass).ToString(),
+            historical is null ? "MIXED_OWNER_CLAIMS" : "Raw", "LIMITED", 0, parsed.Datasets.Sum(x => x.OutOfOrderRows), historical is null ? 0 : parsed.Datasets.Sum(x => x.MissingSessions), 0, 0,
             parsed.Datasets.Sum(x => x.MissingValues), parsed.Datasets.Sum(x => x.InvalidDates),
             parsed.Datasets.Sum(x => x.NonPositivePrices), parsed.Datasets.Sum(x => x.InconsistentOhlc), parsed.Datasets.Sum(x => x.InvalidVolume));
-        Exec(connection, transaction, "UPDATE dataset_candidates SET validation_json=$validation,manifest_json=$manifest,promotion_policy=$policy,promotion_result=$result,canonical_revision_id=NULL,updated_utc=$now WHERE candidate_id=$id",
-            ("$validation", JsonSerializer.Serialize(stored, Json)), ("$manifest", JsonSerializer.Serialize(new
+        Exec(connection, transaction, "UPDATE dataset_candidates SET state=CASE WHEN $historical=1 THEN 'ManualReviewRequired' ELSE state END,validation_json=$validation,manifest_json=$manifest,promotion_policy=$policy,promotion_result=$result,canonical_revision_id=NULL,updated_utc=$now WHERE candidate_id=$id",
+            ("$historical", historical is null ? 0 : 1), ("$validation", JsonSerializer.Serialize(stored, Json)), ("$manifest", JsonSerializer.Serialize(new
             {
                 candidate.CandidateId,
                 candidate.CanonicalProduct,
                 WorkbookSha256 = workbookSha,
                 OwnerDecision = DatasetOwnerRightsDecision.ApprovedByOwner,
-                OwnerDecisionEvidence = OwnerWorkbookDecisionEvidence,
-                ExternalRights = DatasetEvidenceResult.Unknown,
+                OwnerDecisionEvidence = ownerEvidence,
+                ExternalRights = historical is null ? DatasetEvidenceResult.Unknown : DatasetEvidenceResult.Pass,
+                HistoricalReceipt = historical is null ? null : new { historical.Request, historical.Normalized.Journal, historical.Mapping, historical.ArtifactSha256, historical.RequestCount, historical.IsFixture },
                 ResearchPolicy = ResearchDatasetEligibilityPolicyV1.Id,
                 Datasets = parsed.Datasets.Select(x => new { x.DatasetId, x.RevisionId, x.SheetName, x.Fingerprint })
-            }, Json)), ("$policy", DatasetPromotionPolicyV1.Id), ("$result", "researchOnlyWorkbookCanonicalReviewBlocked"), ("$now", now), ("$id", candidate.CandidateId));
+            }, Json)), ("$policy", DatasetPromotionPolicyV1.Id), ("$result", historical is null ? "researchOnlyWorkbookCanonicalReviewBlocked" : "researchOnlyHistoricalRawCanonicalReviewBlocked"), ("$now", now), ("$id", candidate.CandidateId));
         transaction.Commit();
     }
 

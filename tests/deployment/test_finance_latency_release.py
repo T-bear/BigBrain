@@ -13,12 +13,9 @@ from test_standard_deployment import d, OLD, NEW, REV
 from test_finance_pr129_release import git
 import test_finance_operational_release as operational
 
-ROOT = Path(__file__).resolve().parents[2]
-
-
 def candidate_command(args, **kwargs):
     if args[:2] == ['git', 'show'] and args[2].startswith(REV + ':'):
-        return (ROOT / args[2].split(':', 1)[1]).read_bytes()
+        return git('show', d.WIKI_BASE + ':' + args[2].split(':', 1)[1])
     if args[:3] == ['git', 'diff', '--name-only'] and args[3:5] == [d.LATENCY_RUNTIME, REV]:
         return '\n'.join(sorted(d.LATENCY_PATHS)).encode()
     if args[:3] == ['git', 'merge-base', '--is-ancestor'] and args[-1] == REV:

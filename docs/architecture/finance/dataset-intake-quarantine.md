@@ -104,6 +104,22 @@ The preview does not write a backtest or learning event. The existing determinis
 continues to consume its EODHD lineage. This evidence supports raw-price historical simulation,
 with no demonstrated total return, holdout performance or prospective observation.
 
+### Scheduled WIKI evidence — production verification 2026-12-10
+
+PR #147, main and API revision `f18d827b50a8be0aef952fc2186fe1e520c30309`,
+was deployed on December 4 with the historical WIKI input pinned. After the initial resource
+measurement was unavailable, the scheduler completed the opportunity at 19:47 UTC the same
+day. The authenticated Learning API returned both retained 391-session historical simulations
+again on December 10. Feature revision `feature-1c7b7c095f06b697` and both earlier preview
+checksums matched (buy-and-hold and momentum). This is previously exposed historical
+simulation evidence, outside adaptive admission and prospective observation. The existing
+EODHD cadence was healthy through December 9, and its latest research run completed with
+eight ready instruments. A read-only indexed inventory found 336 unique sessions per
+instrument from 2025-08-11 to 2026-12-09 (88,616 retained observation versions across eight
+instruments and 352 registered payloads). The Finance database remained on schema 99, with
+18 Google Finance revisions (154,345 rows) whose external rights remained Unknown.
+Execution authority remained NONE.
+
 ## Current source decisions (updated 2026-08-31)
 
 - WIKI mirror `kmfranz/trading_pairs`: public-domain evidence is first-party Nasdaq Data Link;
