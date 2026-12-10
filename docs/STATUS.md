@@ -10,6 +10,17 @@ Deployment och manuell acceptans kräver separat evidens. Följande ändrar inga
 [aktiv recovery](operations/codex-recovery.md) behåller sina respektive ansvar.
 Alla tidigare statusförlopp finns i [historikarkivet](history/status-before-doc-2a-20261024.md).
 
+## Finance — Extended Market Memory runtime, 2026-12-10
+
+PR #148 merged on main/API `4b5fd5ba5cd0b8f23c5deaa29f5c869acd89cd2d` with exact CI
+48552099457 SUCCESS and completed STANDARD API deployment. API and Web were healthy after
+release. The three one-off private Alpaca SIP ETF imports succeeded, totaling 7,242 immutable
+research observations with raw-price lineage. A persisted SPY historical backtest completed;
+both earlier WIKI scheduler checksums matched after deployment, and EODHD was healthy through
+December 9. [Actual evidence and limitations](architecture/finance/dataset-intake-quarantine.md#alpaca-private-etf-history--production-verification-2026-12-10).
+PR #145 remains a tested draft; its migration and fresh rights-qualified full Finance backup and
+restore remain open. BB-045/073/082 and the complete Data Foundation DoD remain open.
+
 ## Finance — Extended Market Memory inventory, 2026-12-03
 
 The running Finance API was healthy on PR143 main `aa5d60cdbd66a78274326a7c87a8e29e7c3411d9`.
