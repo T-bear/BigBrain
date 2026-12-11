@@ -120,6 +120,60 @@ instruments and 352 registered payloads). The Finance database remained on schem
 18 Google Finance revisions (154,345 rows) whose external rights remained Unknown.
 Execution authority remained NONE.
 
+### Alpaca private ETF history — production verification 2026-12-10
+
+[PR #148](https://github.com/T-bear/BigBrain/pull/148) exact accepted main and API
+`4b5fd5ba5cd0b8f23c5deaa29f5c869acd89cd2d` passed CI 48552099457 and the STANDARD receipt.
+After healthy API and Web checks, the existing EODHD cadence and WIKI persisted historical
+checksums were reproduced. The one-off maintenance import recorded three provider-tagged,
+noncanonical research revisions, each with 2,414 unique raw daily observations covering
+2016-01-04 through 2025-08-08. Direct read-only database verification confirmed the counts,
+coverage, `Pass` external rights within the private scope, `Raw` basis and canonical flag 0.
+The existing calendar reports one missing session per ETF. Direct date-set verification found only 2025-01-09, a [Nasdaq market closure](https://ir.nasdaq.com/news-releases/news-release-details/nasdaq-announces-closure-its-us-markets-honor-national-day-0), with no extra sessions. Retain the original immutable revision and calendar version; no data were fabricated or filled.
+
+| Symbol | Immutable revision ID (suffix after `alpaca-sip-history-`) |
+| --- | --- |
+| SPY | `e03ea45598e18c12e8c972129961e6b3e321229f8a8cc158c6c1629d5759f46c` |
+| QQQ | `a0c089a77f79e88744f3db233089d7b3bb6130e16dbb055706ebf5eb56d3b33f` |
+| IWM | `db4f6dec31b284eb44676a195dcd358c0821280c931f04e83034158dc4dc426d` |
+
+The deployed bounded SPY research backtest persisted run `backtest-526f2a68545e7f0a`, checksum
+`sha256:3296235b435f856bf375540e8584c266ff11aa3a3b4fff2172b029a5cec4bd36`, status RESEARCH.
+Its raw-price simulation and conservative assumed execution costs do not establish historical
+total return, prospective observation, adaptive learning, or robust performance. This is an
+actual engine and persistence proof, with no feature revision required for buy-and-hold.
+Separate EODHD and Alpaca revisions preserve source lineage. No automatic Alpaca schedule,
+trading authority, new runtime dependency or paid service was introduced.
+
+### Alpaca equity history — production verification 2026-12-11
+
+[PR #150](https://github.com/T-bear/BigBrain/pull/150) exact main/API
+`7d7eb378f308a8e57f5c3dce20b79803750b917c`, CI 48694609993 SUCCESS, STANDARD PASS.
+API and Web were healthy afterwards. The bounded one-off import succeeded for all five equities.
+Read-only SQLite verification confirmed 10,850 additional daily raw price/volume observations,
+2,170 per symbol, 2016-12-20 through 2025-08-08, external rights Pass in private scope,
+canonical flag 0. The original three ETF revisions remain at 7,242 observations; all eight
+Alpaca revisions now total 18,092. The versioned calendar flags one missing session per
+equity. No automatic fill or adjustment was used.
+
+| Symbol | Immutable revision ID (suffix after `alpaca-sip-history-`) |
+| --- | --- |
+| AAPL | `2707f26a827df5b77e333f5c0634fe56838eb5ded59b32651f805468954d31aa` |
+| JNJ | `0ba07c70150efe2350e9bcc9cab8f10211608bc0e13c3ef498fddd74c24049e2` |
+| JPM | `c4fe78856371f83ef34b1c12266f756174086daf5f0f76c8da9716d34d8dbf18` |
+| MSFT | `ab5741a9816b1012b7972baa834c60777a003764f8f99b777e03b8e29420901c` |
+| XOM | `4de643e8dc23a978531c8d0383ce22d02076165bbbeb2669da91c55032a8195d` |
+
+Actual stored purpose decisions are EligibleWithLimitations for exploratory statistics and
+Ineligible for every other purpose on each of the five equity revisions. The three earlier ETF
+revisions retain bounded historical backtest eligibility. Equity price/volume quality research
+is available; return comparisons and backtest admission await complete action evidence.
+Both scheduled WIKI backtest checksums reproduced after the release; EODHD cadence remained
+healthy through 2026-12-10, with 337 unique sessions per instrument and 90,632 retained
+observation versions in the December 11 pre-release inventory. No new external cost or
+order authority. The scheduler reported Deferred with eight of eight instruments immediately
+after the deployment; no completion claim for that opportunity.
+
 ## Current source decisions (updated 2026-08-31)
 
 - WIKI mirror `kmfranz/trading_pairs`: public-domain evidence is first-party Nasdaq Data Link;

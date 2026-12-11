@@ -8,7 +8,7 @@
 | Nasdaq WIKI | Reuse the retained public-domain snapshot and its existing immutable revision for bounded historical replay. The remaining ticker-only cohort needs historical identity evidence before broader canonical use. The snapshot has no SPY, QQQ or IWM. |
 | Google Finance | The existing workbook has a research catalog with per-purpose limitations. The [Sheets help](https://support.google.com/docs/answer/3093281?hl=en) describes historical access restrictions and links to the [Finance Data Listing terms](https://www.google.com/intl/en/googlefinance/disclaimer/), which restrict copying, storage and reprocessing without written consent. The team found no applicable permission for this exported artifact, so expanded processing, new collection and canonical promotion stay on hold. The stored owner decision and external-rights field describe separate evidence. |
 | Yahoo Finance / Zenodo | The [current Swedish terms](https://legal.yahoo.com/ie/sv/yahoo/terms/otos/index.html) require prior express permission for automated access or collection. That is the concrete blocker for direct yfinance acquisition. The [Zenodo deposit](https://zenodo.org/records/20192822) licenses the authors' curation under CC BY 4.0. Underlying market-data reuse remains unqualified for a new research import. Its separate adjusted close, unverified as-traded basis, current-equity selection and lack of an action feed also constrain any future use. If direct access is ever qualified, pin the yfinance version and request `auto_adjust=False`, `repair=False`, and `actions=True` explicitly ([parameters](https://ranaroussi.github.io/yfinance/reference/api/yfinance.download.html)). Preserve the vendor's basis and keep cash/split events separate from adjusted prices. |
-| Alpaca Basic | Keep historical SIP daily bars as the next ETF candidate. [Basic](https://docs.alpaca.markets/us/docs/about-market-data-api) advertises 2016 onward, 200 requests/minute and a 15-minute limit. The [FAQ](https://docs.alpaca.markets/us/v1.4.2/docs/market-data-faq) confirms the historical SIP query rule. The [Alpaca terms](https://files.alpaca.markets/disclosures/library/TermsAndConditions.pdf) cover personal use and suspension of access, with no affirmative post-termination retention allowance found. Exact account access and observed coverage also remain open. The existing [support evidence](../../reports/features/finance/finance-alpaca-owner-support-evidence-20260906.md) covers private storage/research in the documented scope. If qualified, direct C# REST reuses existing authentication/transport and requires only explicit parameters and pagination ([endpoint](https://docs.alpaca.markets/us/reference/stockbars)). An official SDK adds a dependency for this bounded use case. |
+| Alpaca Basic | Use qualified historical SIP daily bars for the bounded SPY, QQQ and IWM ETF research gap. [Basic](https://docs.alpaca.markets/us/docs/about-market-data-api) advertises 2016 onward, 200 requests/minute and a 15-minute limit. The [FAQ](https://docs.alpaca.markets/us/v1.4.2/docs/market-data-faq) confirms the historical SIP query rule. The [Alpaca terms](https://files.alpaca.markets/disclosures/library/TermsAndConditions.pdf) cover personal use and suspension of access, with no affirmative post-termination retention allowance found. The December 4 recheck established exact account access and bounded coverage; the December 10 import and replay are verified below. The existing [support evidence](../../reports/features/finance/finance-alpaca-owner-support-evidence-20260906.md) covers private storage/research in the documented scope. Direct C# REST reuses existing authentication/transport and requires only explicit parameters and pagination ([endpoint](https://docs.alpaca.markets/us/reference/stockbars)). An official SDK adds a dependency for this bounded use case. |
 | Libraries | Qlib's [Yahoo collector](https://github.com/microsoft/qlib/tree/main/scripts/data_collector/yahoo) provides incremental and normalized workflows but inherits the Yahoo access limitation and is designed around Qlib's format. Finance already owns the calendar and revision lifecycle. [pandas-datareader 0.11.1](https://pypi.org/project/pandas-datareader/0.11.1/) is a published macro-focused release, distinct from the development branch. Existing FRED/ALFRED, Riksbank and ECB paths cover the verified archive. No new Python, R or framework dependency is needed for these steps. |
 
 ### Source recheck and ETF gap measurement, 2026-12-04
@@ -56,7 +56,7 @@ and unadjusted amounts and currency. The split sample used six decimal places pe
 The opt-in AAPL pilot preserves that source representation and normalizes an exact ratio.
 It uses the price cadence's durable daily allowance and request spacing. Evidence records the
 revision, response checksum and local time of acquisition alongside the historical event date.
-The running account's corporate-action access remains unverified.
+The active account was separately verified on December 10 (see below).
 
 **Local checkpoint implementation, default off.** `Finance:Eodhd:CorporateActionsEnabled`
 (default `false`) adds only `div/AAPL.US` and `splits/AAPL.US` to the existing cadence and
@@ -177,10 +177,50 @@ backlog IDs; after a sandbox `spawnSync git EPERM`, the same validator also ran 
 unchanged Git file-list input precomputed by the shell. No repository validator was edited.
 
 </details>
+## Fixed five-equity historical extension — owner evidence, 2026-12-10
+
+Work independently verified production PR148: 7,242 ETF rows,
+healthy WIKI and persisted SPY. See the deployed intake evidence below.
+Work also performed an authenticated, zero-cost, read-only probe on 2026-12-10:
+AAPL, MSFT, JPM, JNJ and XOM queried individually with `1Day`, `feed=sip`,
+`adjustment=raw`, `asof=2026-12-03`, `start=2016-12-20T00:00:00Z`,
+`end=2025-08-11T00:00:00Z`, `limit=10000`. Each returned HTTP 200, 2,170 unique
+bars covering 2016-12-20 through 2025-08-08, no OHLCV errors and no continuation.
+These are probe counts, not newly imported rows. The interval follows WIKI's 2016-12-19
+end and precedes EODHD's 2025-08-11 start; sources remain separate revisions.
+
+The existing private support evidence above applies to generic US stocks/ETFs, historical
+daily SIP/IEX bars and private storage/retention. The owner authorizes these five known
+identities under the same private zero-cost source scope. The equity lineage product is
+`Basic-SIP-Historical-Equity-Raw-1Day-asof-2026-12-03-v1`; it identifies a bounded intake,
+not a new provider offering or live/corporate-action entitlement. The ETF product is unchanged.
+
+WIKI promotion and this intake reuse the EODHD watchlist canonical IDs. The owner supplies
+these first-party fiscal-2025 issuer references to reinforce the existing identity evidence:
+
+| Symbol | Canonical identity / pinned listing MIC | Issuer filing |
+| --- | --- | --- |
+| AAPL | `US:XNAS:AAPL` / XNAS | [Apple 2025](https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm) |
+| MSFT | `US:XNAS:MSFT` / XNAS | [Microsoft 2025](https://www.sec.gov/Archives/edgar/data/789019/000095017025100235/msft-20250630.htm) |
+| JPM | `US:XNYS:JPM` / XNYS | [JPMorgan Chase 2025](https://www.sec.gov/Archives/edgar/data/19617/000162828026008131/jpm-20251231.htm) |
+| JNJ | `US:XNYS:JNJ` / XNYS | [Johnson & Johnson 2025](https://www.sec.gov/Archives/edgar/data/200406/000020040626000016/jnj-20251228.htm) |
+| XOM | `US:XNYS:XOM` / XNYS | [Exxon Mobil 2025](https://www.sec.gov/Archives/edgar/data/34088/000003408826000045/xom-20251231.htm) |
+
+Work verified the cited issuer records and the actual bounded provider probe. Listing MIC is distinct from the consolidated SIP feed.
+Raw OHLCV is preserved as traded. Complete action history, including splits and spin-offs,
+is absent: only bounded exploratory raw price/volume quality research is eligible. Return-based
+backtests, performance, training, technical signals and adaptive ledger admission remain blocked;
+there is no prospective or total-return claim. [Implementation contract](../../modules/finance.md#fixed-five-equity-extension--local-implementation-2026-12-10).
+### Deployed Alpaca bounded research intake — 2026-12-10
+
+PR #148 uses the existing C# REST transport and research intake; no new SDK or runtime is
+required. The deployed API imported all three bounded ETF revisions at zero new subscription
+cost, and the existing historical backtest engine persisted a representative SPY replay.
+[Runtime verification and limitations](dataset-intake-quarantine.md#alpaca-private-etf-history--production-verification-2026-12-10).
 
 ## BB-082 bounded follow-up — 2026-11-29
 
-**Concrete supported candidate: Alpaca Basic historical daily bars; NOT QUALIFIED for acquisition.**
+**Historical assessment on 2026-11-29: Alpaca Basic historical daily bars, pending qualification at that date.**
 Public documentation was read without credentials or market-data requests. This follow-up
 reuses the [received support evidence](../../reports/features/finance/finance-alpaca-owner-support-evidence-20260906.md)
 and does not repeat the earlier Stooq challenge probes or reopen the six answered questions.

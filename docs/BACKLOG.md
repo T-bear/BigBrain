@@ -187,6 +187,17 @@ bevisad och inga runtimeinställningar ändrades. [Mätningar, begränsningar oc
 
 ### BB-045 / BB-073 — öppna fullständiga data- och forward-evidenskrav
 
+2026-12-11: PR #150 är mergad, driftsatt och verifierad. Fem aktier kompletterades med
+10 850 Alpaca-observationer; totalt 18 092 i åtta forskningsrevisioner. Aktierna är
+begränsade till explorativ råpris-/volymforskning tills bolagshändelserna är fullständiga.
+[Driftevidens](architecture/finance/dataset-intake-quarantine.md#alpaca-equity-history--production-verification-2026-12-11).
+
+2026-12-10: PR #148 är mergad, driftsatt och verifierad. 7 242 Alpaca ETF-observationer
+2016–2025 har importerats till oföränderliga forskningsrevisioner och SPY har testats i den
+befintliga backtestmotorn. WIKI-historiken och EODHD-insamlingen verifierades efter releasen.
+[Driftevidens](architecture/finance/dataset-intake-quarantine.md#alpaca-private-etf-history--production-verification-2026-12-10).
+Full DoD för BB-045/073/082 kvarstår.
+
 Inventeringen 2026-12-03 verifierade WIKI-revisionen, Google-arbetsbokens 18 forskningsrevisioner, den befintliga Zenodo-kandidaten och faktisk EODHD-insamling. Se [datainventeringen](architecture/finance/dataset-intake-quarantine.md#extended-market-memory--archived-data-verified-2026-12-03) för täckning och [källbesluten](architecture/finance/market-data-provider-selection.md#extended-market-memory--source-decision-2026-12-03) för BB-082:s öppna frågor.
 
 2026-11-20, Linux-operatörsisolering efter accepterad PR #113:

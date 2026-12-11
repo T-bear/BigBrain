@@ -33,6 +33,9 @@ public sealed class FinanceAlpacaHistoricalResearchCommandTests
             Assert.Equal("data.alpaca.markets", request.RequestUri!.Host);
             Assert.Contains("/" + symbol + "/bars?", request.RequestUri.AbsoluteUri);
             Assert.Contains("feed=sip&adjustment=raw&asof=2026-12-03", request.RequestUri.Query);
+            var from = symbol is "SPY" or "QQQ" or "IWM" ? "2016-01-04" : "2016-12-20";
+            Assert.Contains("start=" + from + "T00%3A00%3A00Z", request.RequestUri.Query);
+            Assert.Contains("end=2025-08-11T00%3A00%3A00Z", request.RequestUri.Query);
             if (cancel) throw new OperationCanceledException("fixtureSecret /private/fixture");
             if (fail) throw new HttpRequestException("fixtureSecret /private/fixture");
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
@@ -71,6 +74,11 @@ public sealed class FinanceAlpacaHistoricalResearchCommandTests
     [InlineData("SPY")]
     [InlineData("QQQ")]
     [InlineData("IWM")]
+    [InlineData("AAPL")]
+    [InlineData("MSFT")]
+    [InlineData("JPM")]
+    [InlineData("JNJ")]
+    [InlineData("XOM")]
     public async Task SuccessfulCommandIsResearchOnlyAndDurablyRejectsRepeat(string symbol)
     {
         using var f = new FinanceResearchDatasetTests.Fixture();
@@ -85,6 +93,8 @@ public sealed class FinanceAlpacaHistoricalResearchCommandTests
         Assert.Equal(3, result.RootElement.EnumerateObject().Count());
         Assert.Equal(1, result.RootElement.GetProperty("ObservationCount").GetInt32());
         var claim = File.ReadAllBytes(Claim(f, symbol));
+        Assert.Equal("{\"Product\":\"" + AlpacaHistoricalResearchScope.ForSymbol(symbol).Product +
+            "\",\"ProviderReference\":\"" + symbol + "\"}", Encoding.UTF8.GetString(claim));
         using var retry = new Transport(symbol); using var rejected = new StringWriter();
         Assert.Equal(1, await Run([Args[0], symbol, Args[2]], Config(f), retry, rejected, TestContext.Current.CancellationToken));
         Assert.Equal(0, retry.Calls); Assert.Equal(claim, File.ReadAllBytes(Claim(f, symbol)));
@@ -118,27 +128,50 @@ public sealed class FinanceAlpacaHistoricalResearchCommandTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task TransportFailureOrInterruptionRetainsClaimAndNeverRetries(bool cancel)
+    [InlineData("SPY", false)]
+    [InlineData("SPY", true)]
+    [InlineData("AAPL", false)]
+    [InlineData("AAPL", true)]
+    public async Task TransportFailureOrInterruptionRetainsClaimAndNeverRetries(string symbol, bool cancel)
     {
         using var f = new FinanceResearchDatasetTests.Fixture(); var before = Snapshot(f);
-        using var transport = new Transport(fail: !cancel, cancel: cancel); using var output = new StringWriter();
-        Assert.Equal(1, await Run(Args, Config(f), transport, output, TestContext.Current.CancellationToken)); Assert.Equal(1, transport.Calls);
-        Assert.True(File.Exists(Claim(f))); Assert.Empty(f.Store.ResearchCatalog().Datasets);
-        using var retry = new Transport();
-        Assert.Equal(1, await Run(Args, Config(f), retry, output, TestContext.Current.CancellationToken)); Assert.Equal(0, retry.Calls);
+        string[] args = [Args[0], symbol, Args[2]];
+        using var transport = new Transport(symbol, fail: !cancel, cancel: cancel); using var output = new StringWriter();
+        Assert.Equal(1, await Run(args, Config(f), transport, output, TestContext.Current.CancellationToken)); Assert.Equal(1, transport.Calls);
+        Assert.True(File.Exists(Claim(f, symbol))); Assert.Empty(f.Store.ResearchCatalog().Datasets);
+        using var retry = new Transport(symbol);
+        Assert.Equal(1, await Run(args, Config(f), retry, output, TestContext.Current.CancellationToken)); Assert.Equal(0, retry.Calls);
         Assert.Equal(before, Snapshot(f));
         Assert.DoesNotContain("fixtureSecret", output.ToString()); Assert.DoesNotContain("/private/fixture", output.ToString());
     }
 
-    [Fact]
-    public async Task EmptyInterruptedClaimBlocksBeforeTransport()
+    [Theory]
+    [InlineData("SPY")]
+    [InlineData("AAPL")]
+    public async Task EmptyInterruptedClaimBlocksBeforeTransport(string symbol)
     {
-        using var f = new FinanceResearchDatasetTests.Fixture(); File.WriteAllBytes(Claim(f), []);
-        using var transport = new Transport(); using var output = new StringWriter();
-        Assert.Equal(1, await Run(Args, Config(f), transport, output, TestContext.Current.CancellationToken)); Assert.Equal(0, transport.Calls);
-        Assert.Empty(File.ReadAllBytes(Claim(f))); Assert.Empty(f.Store.ResearchCatalog().Datasets);
+        using var f = new FinanceResearchDatasetTests.Fixture(); File.WriteAllBytes(Claim(f, symbol), []);
+        using var transport = new Transport(symbol); using var output = new StringWriter();
+        Assert.Equal(1, await Run([Args[0], symbol, Args[2]], Config(f), transport, output, TestContext.Current.CancellationToken)); Assert.Equal(0, transport.Calls);
+        Assert.Empty(File.ReadAllBytes(Claim(f, symbol))); Assert.Empty(f.Store.ResearchCatalog().Datasets);
+    }
+
+    [Fact]
+    public async Task ClaimsAndRevisionsAreIndependentAcrossEtfAndFiveEquities()
+    {
+        using var f = new FinanceResearchDatasetTests.Fixture();
+        var before = Snapshot(f);
+        foreach (var symbol in new[] { "SPY", "AAPL", "MSFT", "JPM", "JNJ", "XOM" })
+        {
+            using var transport = new Transport(symbol); using var output = new StringWriter();
+            Assert.Equal(0, await Run([Args[0], symbol, Args[2]], Config(f), transport, output, TestContext.Current.CancellationToken));
+            Assert.Equal(1, transport.Calls); Assert.True(File.Exists(Claim(f, symbol)));
+        }
+        var items = f.Store.ResearchCatalog().Datasets;
+        Assert.Equal(6, items.Count);
+        Assert.Equal(6, items.Select(x => x.RevisionId).Distinct().Count());
+        Assert.Equal(6, items.Select(x => x.DatasetId).Distinct().Count());
+        Assert.Equal(before, Snapshot(f));
     }
 
     [Theory]
@@ -173,7 +206,7 @@ public sealed class FinanceAlpacaHistoricalResearchCommandTests
         using var f = new FinanceResearchDatasetTests.Fixture();
         var args = kind switch
         {
-            "symbol" => new[] { Args[0], "AAPL", Args[2] },
+            "symbol" => new[] { Args[0], "TSLA", Args[2] },
             "extra" => [.. Args, "--feed=iex"],
             "mode" => [Args[0], Args[1], "--preview"],
             "typo" => ["finance-alpaca-historical-typo", Args[1], Args[2]],
