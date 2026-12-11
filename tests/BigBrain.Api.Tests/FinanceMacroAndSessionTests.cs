@@ -61,6 +61,36 @@ public sealed class FinanceMacroAndSessionTests : IDisposable
     }
 
     [Fact]
+    public void HistoricalRegimeUsesSessionCloseAndLatestKnownReferencePeriod()
+    {
+        var session = new DateOnly(2024, 4, 15);
+        var snapshot = At(new(2024, 6, 1));
+        MacroObservation Row(string series, DateOnly period, decimal value, DateOnly known)
+            => new(series, period, value, At(known), snapshot, known, new(9999, 12, 31), "sha256:fixture", MacroEvidenceClass.PointInTimeCausal);
+        MacroObservation[] rows =
+        [
+            Row("CPIAUCSL", new(2023, 3, 1), 100m, new(2023, 4, 12)),
+            Row("CPIAUCSL", new(2024, 3, 1), 102m, new(2024, 4, 10)),
+            Row("CPIAUCSL", new(2024, 3, 1), 110m, new(2024, 5, 15)),
+            Row("CPIAUCSL", new(2024, 4, 1), 120m, new(2024, 5, 15)),
+            Row("CPIAUCSL", new(2024, 5, 1), 90m, new(2024, 5, 30)),
+            Row("UNRATE", new(2023, 12, 1), 4m, new(2024, 1, 5)),
+            Row("UNRATE", new(2024, 3, 1), 3.7m, new(2024, 4, 5)),
+            Row("UNRATE", new(2023, 12, 1), 3.8m, new(2024, 4, 12))
+        ];
+        var regime = FinanceMacroMemory.RegimeForHistoricalSession(session, snapshot, rows, "fixture", MacroEvidenceClass.PointInTimeCausal);
+        Assert.Equal(UsMarketCalendar.Session(session)!.CloseUtc, regime.CausalCutoffUtc);
+        Assert.Equal("MODERATE", regime.Inflation);
+        Assert.Equal("STABLE", regime.Labor);
+        var revised = rows.Select(x => x with { EvidenceClass = MacroEvidenceClass.RevisedHistoryExploratory }).ToArray();
+        var retrospective = FinanceMacroMemory.RegimeForHistoricalSession(session, snapshot, revised, "fixture", MacroEvidenceClass.RevisedHistoryExploratory);
+        Assert.Equal("HIGH", retrospective.Inflation);
+        Assert.Equal(20m, MacroFeatureEngine.At(session, snapshot, revised, "fixture", MacroEvidenceClass.RevisedHistoryExploratory)
+            .Single(x => x.Id == "inflation.cpi-yoy").Value);
+        Assert.Equal(MacroEvidenceClass.RevisedHistoryExploratory, retrospective.EvidenceClass);
+    }
+
+    [Fact]
     public void PointInTimeSelectionNeverFallsBackToRevisedHistory()
     {
         var revised = new MacroObservation("CPIAUCSL", new(2026, 7, 1), 331m, At(new(2026, 8, 12)), At(new(2026, 8, 13)), new(2026, 8, 12), new(9999, 12, 31), "sha256:revised", MacroEvidenceClass.RevisedHistoryExploratory);
