@@ -122,6 +122,8 @@ public sealed class FinanceMacroAndSessionTests : IDisposable
         Assert.Equal(vintage, memory.Snapshot(MacroEvidenceClass.PointInTimeCausal).Status.LatestRevision);
         Assert.Equal(1, memory.Snapshot(MacroEvidenceClass.PointInTimeCausal).Status.SeriesCount);
         Assert.Single(memory.AsOf(MacroRegion.EuroArea, acquired, MacroEvidenceClass.RevisedHistoryExploratory));
+        var market = new EodhdMarketMemory(options);
+        Assert.Empty(memory.Analyze(market, MacroEvidenceClass.RevisedHistoryExploratory, "missing-run").Runs);
     }
 
     [Fact]

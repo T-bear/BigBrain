@@ -34,3 +34,6 @@ status. Historical US regime analysis defaults explicitly to revised-history exp
 and supports a requested point-in-time class; if the requested class is absent it returns
 unavailable. Point-in-time single-revision research leaves unavailable series unknown.
 European macro and FX remain separately exposed through the region/class/as-of context.
+
+The existing regime-analysis endpoint accepts an optional runId for a bounded indexed replay
+without scanning the entire historical backtest catalog.
