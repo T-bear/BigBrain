@@ -131,8 +131,14 @@ internal sealed partial class FinanceDatasetIntakeStore
     internal FinanceResearchDatasetCatalog ResearchCatalog()
     {
         using var connection = new SqliteConnection(ConnectionString); connection.Open();
+        return new(DateTimeOffset.UtcNow, "RESEARCH", ReadResearchDatasets(connection));
+    }
+
+    internal static IReadOnlyList<FinanceResearchDatasetItem> ReadResearchDatasets(SqliteConnection connection, string? revisionId = null)
+    {
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT revision_id,candidate_id,dataset_id,sheet_name,source_claim,instrument_type,symbol,venue_claim,schema_class,artifact_sha256,workbook_sha256,dataset_fingerprint,observation_count,coverage_from,coverage_to,duplicate_keys,conflicting_keys,missing_values,invalid_dates,non_positive_prices,inconsistent_ohlc,invalid_volume,out_of_order_rows,technical_quality,missing_sessions,suspicious_discontinuities,split_like_jumps,cross_source_comparison,owner_rights_decision,owner_decision_evidence,external_rights,price_basis_claim,price_basis_evidence,corporate_action_evidence,historical_identity_evidence,limitations_json,capabilities_json,canonical_promoted FROM research_dataset_revisions ORDER BY candidate_id,dataset_id";
+        command.CommandText = "SELECT revision_id,candidate_id,dataset_id,sheet_name,source_claim,instrument_type,symbol,venue_claim,schema_class,artifact_sha256,workbook_sha256,dataset_fingerprint,observation_count,coverage_from,coverage_to,duplicate_keys,conflicting_keys,missing_values,invalid_dates,non_positive_prices,inconsistent_ohlc,invalid_volume,out_of_order_rows,technical_quality,missing_sessions,suspicious_discontinuities,split_like_jumps,cross_source_comparison,owner_rights_decision,owner_decision_evidence,external_rights,price_basis_claim,price_basis_evidence,corporate_action_evidence,historical_identity_evidence,limitations_json,capabilities_json,canonical_promoted FROM research_dataset_revisions WHERE ($id IS NULL OR revision_id=$id) ORDER BY candidate_id,dataset_id";
+        command.Parameters.AddWithValue("$id", revisionId ?? (object)DBNull.Value);
         using var reader = command.ExecuteReader(); var rows = new List<FinanceResearchDatasetItem>();
         while (reader.Read()) rows.Add(new(reader.GetString(0), reader.GetString(1), reader.GetString(2), reader.GetString(3),
             reader.GetString(4), reader.GetString(5), reader.GetString(6), reader.GetString(7), reader.GetString(8),
@@ -143,7 +149,7 @@ internal sealed partial class FinanceDatasetIntakeStore
             reader.GetString(30), reader.GetString(31), reader.GetString(32), reader.GetString(33), reader.GetString(34),
             JsonSerializer.Deserialize<string[]>(reader.GetString(35), ResearchJson) ?? [],
             JsonSerializer.Deserialize<ResearchCapabilityDecision[]>(reader.GetString(36), ResearchJson) ?? [], reader.GetInt64(37) != 0));
-        return new(DateTimeOffset.UtcNow, "RESEARCH", rows);
+        return rows;
     }
 
     internal BacktestResult RunBoundedResearchBacktest(string revisionId)

@@ -84,6 +84,9 @@ public sealed record BacktestRunConfiguration(IReadOnlyList<string> MarketRevisi
     // Omit absent lineage so every existing configuration/run/checksum keeps its identity.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public BoundedHistoricalBacktestLineage? HistoricalLineage { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SessionCalendar { get; init; }
+
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public BacktestCashDividendLineage? CashDividendLineage { get; init; }
@@ -127,7 +130,7 @@ public static class DeterministicBacktestEngine
         Validate(configuration, strategy);
         var bars = market.Where(x => configuration.Universe.Contains(x.InstrumentId.Value, StringComparer.Ordinal) &&
             x.SessionDate >= configuration.From && x.SessionDate <= configuration.To &&
-            configuration.MarketRevisionIds.Contains(x.MarketRevisionId, StringComparer.Ordinal) && UsMarketCalendar.IsSession(x.SessionDate))
+            configuration.MarketRevisionIds.Contains(x.MarketRevisionId, StringComparer.Ordinal) && IsSession(x.SessionDate, configuration.SessionCalendar))
             .OrderBy(x => x.SessionDate).ThenBy(x => x.InstrumentId.Value, StringComparer.Ordinal).ToArray();
         if (bars.Length == 0) throw new ArgumentException("The exact pinned market revisions contain no bars in scope.", nameof(market));
         configuration.CashDividendLineage?.Validate(configuration, bars);
@@ -230,7 +233,7 @@ public static class DeterministicBacktestEngine
                 var intent = strategy.Evaluate(new(bar.InstrumentId, bar.SessionDate, bar.KnowledgeTimeUtc, bar.Close, featureMap,
                     new(cash, positions[id], bar.Close, equityNow)));
                 var transition = intent.Kind == ResearchIntentKind.TargetLong && positions[id] == 0 || intent.Kind == ResearchIntentKind.TargetFlat && positions[id] > 0;
-                if (transition) pending[id] = (intent.Kind, bar.SessionDate, NextSession(bar.SessionDate), bar.KnowledgeTimeUtc);
+                if (transition) pending[id] = (intent.Kind, bar.SessionDate, NextSession(bar.SessionDate, configuration.SessionCalendar), bar.KnowledgeTimeUtc);
                 events.Add(new(++sequence, bar.SessionDate, id, "STRATEGY_INTENT", bar.KnowledgeTimeUtc, bar.KnowledgeTimeUtc,
                     configuration.FeatureRevisionId, bar.MarketRevisionId, intent.Kind, string.Join(',', intent.ReasonCodes), cash,
                     positions[id], bar.Close, equityNow));
@@ -315,6 +318,9 @@ public static class DeterministicBacktestEngine
             throw new ArgumentException("Backtest configuration is invalid or does not match the strategy.");
         if (c.SimulationModel != SimulationModel || c.SizingPolicy != SizingPolicy || c.FillModel != BacktestFillModel.NextSessionOpen)
             throw new ArgumentException("Unsupported versioned simulation, fill or sizing model.");
+        if (c.SessionCalendar is not null && (c.SessionCalendar != EtfHistoricalReplayCalendar.Version ||
+            c.HistoricalLineage?.Contract != EtfHistoricalReplayCalendar.Contract))
+            throw new ArgumentException("Unsupported historical session calendar.");
         var cost = c.CostModel;
         if (cost.CommissionPerShare < 0 || cost.MinimumCommission < 0 || cost.SlippageBasisPoints < 0 || cost.FixedCommissionPerFill < 0 ||
             cost.ProportionalCommissionBasisPoints < 0 || cost.AssumedFullSpreadBasisPoints < 0 || cost.SlippageBasisPoints + cost.AssumedFullSpreadBasisPoints / 2m >= 10_000m)
@@ -333,7 +339,9 @@ public static class DeterministicBacktestEngine
     private static decimal Round(decimal value, int places = 2) => Math.Round(value, places, MidpointRounding.AwayFromZero);
     private static DateTimeOffset AtOpen(DateOnly date) => UsMarketCalendar.Session(date)?.OpenUtc ?? throw new InvalidOperationException($"{date} is not a {UsMarketCalendar.Version} session.");
     private static DateTimeOffset AtClose(DateOnly date) => UsMarketCalendar.Session(date)?.CloseUtc ?? throw new InvalidOperationException($"{date} is not a {UsMarketCalendar.Version} session.");
-    private static DateOnly NextSession(DateOnly date) { do { date = date.AddDays(1); } while (!UsMarketCalendar.IsSession(date)); return date; }
+    private static bool IsSession(DateOnly date, string? calendar) => calendar == EtfHistoricalReplayCalendar.Version
+        ? EtfHistoricalReplayCalendar.IsSession(date) : UsMarketCalendar.IsSession(date);
+    private static DateOnly NextSession(DateOnly date, string? calendar) { do { date = date.AddDays(1); } while (!IsSession(date, calendar)); return date; }
     private static string AttemptId(string instrumentId, DateOnly intent, DateOnly expected, string side) => "attempt-" + Hash($"{instrumentId}|{intent:yyyy-MM-dd}|{expected:yyyy-MM-dd}|{side}")[7..23];
     private static string Canonical(BacktestRunConfiguration c) => JsonSerializer.Serialize(c with { MarketRevisionIds = c.MarketRevisionIds.Order(StringComparer.Ordinal).ToArray(), Universe = c.Universe.Order(StringComparer.Ordinal).ToArray(), StrategyParameters = c.StrategyParameters.OrderBy(x => x.Key).ToDictionary() }, JsonOptions);
     private static string Hash(string value) => "sha256:" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value))).ToLowerInvariant();

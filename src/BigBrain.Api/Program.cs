@@ -293,7 +293,7 @@ public partial class Program
                 researchSchedulerOptions, services.GetRequiredService<EodhdMarketMemory>(),
                 services.GetRequiredService<IFinanceResearchResourceGovernor>(), researchOperationsOptions,
                 composeRecurring(builder.Configuration, services.GetRequiredService<EodhdMarketMemory>()),
-                services.GetRequiredService<TimeProvider>()));
+                services.GetRequiredService<TimeProvider>(), datasetOptions));
         else builder.Services.AddSingleton<FinanceResearchOrchestrator>();
         builder.Services.AddSingleton(TimeProvider.System);
         var observationOptions = FinanceObservationRuntimeOptions.FromConfiguration(builder.Configuration);
