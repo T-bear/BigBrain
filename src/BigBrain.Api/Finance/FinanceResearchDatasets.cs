@@ -35,8 +35,11 @@ public sealed record FinanceResearchDatasetItem(string RevisionId, string Candid
     {
         var recorded = Capabilities.Single(x => x.Purpose == purpose);
         return CurrentSourceUseBlocked
-            ? recorded with { State = ResearchEligibilityState.Ineligible,
-                ReasonCodes = recorded.ReasonCodes.Append("externalRights.googleFinanceStorageAndReprocessingUnqualified").Distinct(StringComparer.Ordinal).ToArray() }
+            ? recorded with
+            {
+                State = ResearchEligibilityState.Ineligible,
+                ReasonCodes = recorded.ReasonCodes.Append("externalRights.googleFinanceStorageAndReprocessingUnqualified").Distinct(StringComparer.Ordinal).ToArray()
+            }
             : recorded;
     }
 }
