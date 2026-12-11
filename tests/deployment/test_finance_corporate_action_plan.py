@@ -12,6 +12,15 @@ CANDIDATE = '669696cbc756071f285a9664c3c8411c650e2033'
 
 
 class SourceTests(unittest.TestCase):
+    def test_current_equity_main_composition(self):
+        candidate = "8443da4ce166feb74303079201d8c8dbe82a9003"
+        with patch.object(d, 'command', side_effect=local_git):
+            plan = d.corporate_action_source_plan(candidate)
+            self.assertEqual(plan['priorRevision'], d.CORPORATE_ACTION_EQUITY_BASE)
+            self.assertEqual(plan['priorSourcePlan'], d.latency_source_contract(d.CORPORATE_ACTION_EQUITY_BASE))
+            self.assertEqual(plan['changes'], d.CORPORATE_ACTION_BLOBS)
+        self.assertFalse(plan['executeSupported'])
+
     def test_current_alpaca_main_composition(self):
         candidate = '76fd7b115c0d780207fd9a18a39f6ac727c433e8'
         with patch.object(d, 'command', side_effect=local_git):
