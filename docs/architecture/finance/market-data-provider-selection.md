@@ -44,7 +44,8 @@ qualify other third-party action feeds or a generic total-return claim.
   counting the duplicated GOOG CSV again.
   The current source-use hold is applied at the bounded backtest and candidate eligibility
   entry points before observation reads. The catalog retains its original capabilities and
-  external-rights field and exposes a separate current hold. New campaign definitions identify
+  external-rights field and exposes a separate current hold. A workbook claim of PASS cannot
+  establish the external permission needed to release this source hold. New campaign definitions identify
   the hold evaluation version; prior campaign evidence remains immutable.
 - **Yahoo Finance.** Read the [current Swedish terms](https://legal.yahoo.com/ie/sv/yahoo/terms/otos/index.html)
   directly; automated collection requires prior express permission for any purpose. The private

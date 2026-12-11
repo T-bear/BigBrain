@@ -100,15 +100,19 @@ public sealed class FinanceResearchDatasetTests
         Assert.Equal(0, fixture.Count("observations", "revision_id='" + item.RevisionId + "'"));
     }
 
-    [Fact]
-    public void GoogleSourceHoldPreservesRecordedCapabilitiesAndRejectsNewResearch()
+    [Theory]
+    [InlineData("UNKNOWN", "Google Finance / GOOGLEFINANCE")]
+    [InlineData("PASS", "Google Finance / GOOGLEFINANCE")]
+    [InlineData("PASS", "Google Finance")]
+    [InlineData("PASS", "GOOGLEFINANCE")]
+    public void GoogleSourceHoldPreservesRecordedCapabilitiesAndRejectsNewResearch(string rightsClaim, string provider)
     {
         using var fixture = new Fixture();
-        fixture.WriteReadyPackage("google.zip");
+        fixture.WriteReadyPackage("google.zip", provider: provider, externalRights: rightsClaim);
         _ = fixture.Scanner.ScanOnce();
         var item = Assert.Single(fixture.Store.ResearchCatalog().Datasets, x => x.Symbol == "GOOG");
         Assert.True(item.CurrentSourceUseBlocked);
-        Assert.Equal("Unknown", item.ExternalRights);
+        Assert.Equal(rightsClaim == "PASS" ? "Pass" : "Unknown", item.ExternalRights);
         Assert.Equal(ResearchEligibilityState.EligibleWithLimitations,
             item.Capabilities.Single(x => x.Purpose == ResearchDatasetPurpose.BoundedHistoricalBacktest).State);
         Assert.Equal(ResearchEligibilityState.Ineligible,
@@ -174,7 +178,7 @@ public sealed class FinanceResearchDatasetTests
         internal FinanceOwnerDatasetDropScanner Scanner { get; }
 
         internal void WriteReadyPackage(string name, bool includeAnomalies = false, bool manifestCountMismatch = false,
-            string? unsafeEntry = null, string changedNote = "", string provider = "Google Finance / GOOGLEFINANCE")
+            string? unsafeEntry = null, string changedNote = "", string provider = "Google Finance / GOOGLEFINANCE", string externalRights = "UNKNOWN")
         {
             Directory.CreateDirectory(Options.OwnerDropDirectory);
             var workbookPath = Path.Combine(_root, Guid.NewGuid().ToString("N") + ".xlsx");
@@ -199,8 +203,8 @@ public sealed class FinanceResearchDatasetTests
                 for (var i = 0; i < headers.Length; i++) manifest.Cell(1, i + 1).Value = headers[i];
                 string[][] claims =
                 [
-                    ["googlefinance-nasdaq-goog-test", "GOOG", provider, "EQUITY", "GOOG", "NASDAQ", "OHLCV", "RAW", "APPROVED_BY_OWNER", "UNKNOWN", manifestCountMismatch ? "99" : "120", changedNote],
-                    ["googlefinance-vix-test", "VIX", provider, "INDEX", "VIX", "INDEXCBOE", "CLOSE_ONLY", "N/A", "APPROVED_BY_OWNER", "UNKNOWN", "4", "context"]
+                    ["googlefinance-nasdaq-goog-test", "GOOG", provider, "EQUITY", "GOOG", "NASDAQ", "OHLCV", "RAW", "APPROVED_BY_OWNER", externalRights, manifestCountMismatch ? "99" : "120", changedNote],
+                    ["googlefinance-vix-test", "VIX", provider, "INDEX", "VIX", "INDEXCBOE", "CLOSE_ONLY", "N/A", "APPROVED_BY_OWNER", externalRights, "4", "context"]
                 ];
                 for (var row = 0; row < claims.Length; row++) for (var column = 0; column < claims[row].Length; column++)
                     manifest.Cell(row + 2, column + 1).Value = claims[row][column];

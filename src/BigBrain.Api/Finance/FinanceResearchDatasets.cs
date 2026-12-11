@@ -27,8 +27,9 @@ public sealed record FinanceResearchDatasetItem(string RevisionId, string Candid
     IReadOnlyList<ResearchCapabilityDecision> Capabilities, bool CanonicalPromoted)
 {
     // Preserve the original catalog decision; apply the later provider-specific restriction to new research.
-    public bool CurrentSourceUseBlocked => SourceClaim.Equals("Google Finance / GOOGLEFINANCE", StringComparison.OrdinalIgnoreCase)
-        && ExternalRights != DatasetEvidenceResult.Pass.ToString();
+    public bool CurrentSourceUseBlocked => SourceClaim.Trim().Equals("Google Finance / GOOGLEFINANCE", StringComparison.OrdinalIgnoreCase)
+        || SourceClaim.Trim().Equals("Google Finance", StringComparison.OrdinalIgnoreCase)
+        || SourceClaim.Trim().Equals("GOOGLEFINANCE", StringComparison.OrdinalIgnoreCase);
 
     internal ResearchCapabilityDecision CurrentCapability(ResearchDatasetPurpose purpose)
     {
