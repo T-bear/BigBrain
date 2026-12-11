@@ -167,6 +167,107 @@ observation versions in the December 11 pre-release inventory. No new external c
 order authority. The scheduler reported Deferred with eight of eight instruments immediately
 after the deployment; no completion claim for that opportunity.
 
+### MSFT issuer cash-dividend pilot — local implementation, 2026-12-11
+
+This bounded implementation starts from accepted main
+`3de717a1b6b8791f4100ee294787c7b464fbb289`. It has no production execution evidence.
+The owner's supplied Work findings are reused without a new source investigation or source
+artifact read by Codex. Microsoft [Investor Relations](https://www.microsoft.com/en-us/investor/dividends-and-stock-history)
+explicitly offers its own [dividend workbook](https://cdn-dynmedia-1.microsoft.com/is/content/microsoftcorp/Microsofts-Dividend-History):
+19,977 bytes, SHA-256 `b2aae1dc29d7fc2b69c39ce84bb37e78e250461eabfa5af699540ac6074c4eaf`.
+The quarterly table is bounded to 92 occupied rows (91 events plus its six-column header); two
+additional historical annual/special sheets are retained but supply no pilot events.
+The selected 34 cash events have ex-dates 2017-02-14–2025-05-15 and payable dates
+2017-03-09–2025-06-12. Header, date order, positive amount, uniqueness and interval checks
+fail closed. The existing hostile-OOXML validator runs before ClosedXML reads cached values;
+formulas anywhere, macros, external links and unsafe packages are rejected. Only the exact
+hash-pinned issuer artifact may contain its three inert printer-settings binary parts;
+generic workbook validation retains the original binary-part rejection.
+Work independently invoked the actual compiled parser against the exact retained source bytes
+and verified the hash and all 34 selected events, without opening the production database.
+
+The [issuer FAQ](https://www.microsoft.com/en-us/investor/faq) reportedly lists nine splits,
+last effective 2003-02-18. Work separately observed HTTP 200 from the existing private Basic
+SIP source with explicit `adjustment=split,spin-off`, `asof=2026-12-03`, exact historical
+interval and limit: 2,170 identical dates and O/H/L/C/volume values, no continuation.
+This is provider-observed continuity for this source/interval, not independent proof of every
+corporate action or a guarantee about future events. There is no split accounting in this pilot.
+
+The exact raw revision is
+`alpaca-sip-history-ab5741a9816b1012b7972baa834c60777a003764f8f99b777e03b8e29420901c`,
+2,170 observations from 2016-12-20 through 2025-08-08, instrument `US:XNAS:MSFT`.
+Before replay, the implementation verifies the retained raw receipt hash, source identity and
+every stored OHLCV value/date against its original response pages. It requires the complete
+existing session set, allowing only the documented 2025-01-09 exceptional closure. It never
+fills gaps. Other symbols, revisions, source identities and eligibility states are refused.
+All five raw-equity capability sets remain immutable and exploratory-only; this combined
+source context is admitted solely to the explicit pilot, without generic backtest eligibility,
+campaign/scheduler integration, adaptive ledger admission or trading authority.
+
+The explicit local command is
+`finance-msft-dividend-replay <issuer-workbook-path> --acquired-utc <UTC-in-O-format>`.
+The supplied timestamp must be the actual retained issuer acquisition time, on/after
+2026-12-11, no later than the operator clock; it must be reused unchanged on repeat execution.
+Dispatch returns before application services/workers are registered. Existing configured Finance
+storage must already be initialized and compatible; no initialization, migration or unrelated
+recovery runs. Native backtest tables are preflighted. PR145/schema100 and complete current
+mixed-source backup rights remain separately blocked and unchanged.
+
+The source bytes are retained through Finance's existing quarantine, with content hash,
+issuer attribution and candidate metadata in `ManualReviewRequired`, never canonical promotion.
+Exact normalized event dates/amounts, source hash/URL, acquisition time, price snapshot hash and
+qualification evidence are serialized in native result configuration and candidate provenance.
+An identical invocation reproduces the same run/checksum; changed custody bytes, acquisition
+lineage or existing result identity fail closed. An interrupted unpublished staging artifact can be rebuilt from the same verified input.
+A conflicting published artifact is preserved and rejected. No new central store, schema, provider setting,
+external authentication, backup or deployment scaffolding is introduced.
+
+`single-instrument-cash-dividends-v1` extends `DeterministicBacktestEngine` optionally.
+The pilot fixes buy-and-hold, USD 100,000 hypothetical initial capital, whole shares, existing
+conservative costs and next-session-open fills. Entitlement uses the carried position before
+ex-date open fills: buying at that open receives nothing, selling there retains entitlement.
+Receivables count in daily equity until payable-date open and cannot fund purchases; payment
+transfers the receivable to cash once. Gross accounting follows the same filled quantities
+before costs, consistently with the existing engine. There is no automatic reinvestment.
+Ex-date, payable-date and preceding position sessions must exist; date-only announcements
+must precede the ex-date. Announcement knowledge uses retrospective end-of-announcement-day,
+separately from actual acquisition. No result is prospective, adjusted total return, complete
+action coverage, holdout or robustness evidence. Absent action lineage and receivables are
+omitted from serialization, preserving legacy configuration/result identities and checksums.
+
+Local validation uses synthetic workbooks, response doubles and temporary databases only.
+The pre-change native ETF checksum was measured as
+`sha256:ab980276e545f148bd151bdd178053ea44ae8c57343f4a4a549421b79c09ecfb`;
+WIKI buy-and-hold/momentum were
+`sha256:8d763c74dc3651809b14dc04b11b28a01e55fa9768a3e73981e81c4d3185e81a` and
+`sha256:8d5ad60e251fe2d0f3dc93ba14b68c9dfe657929a34f2ef35e38586e70591b28`.
+These replace interrupted `BASELINE` test placeholders and pin synthetic compatibility;
+they are not the deployed datasets' result hashes. Work must independently review, pin the
+existing STANDARD release and verify the actual artifact/run and deployed legacy checksums.
+No external requests, actual artifact/production reads, credentials, Docker, runtime changes,
+commits, pushes, merges or deployments were performed by this implementation task.
+
+Validation on 2026-12-11: test-project build with `--no-restore -m:1
+-p:UseSharedCompilation=false -nodeReuse:false` PASS, zero warnings/errors. The xUnit in-process
+runner passed **222 tests, zero failed/skipped**, selecting `FinanceCashDividendBacktestTests`,
+`FinanceMsftDividendReplayTests`, `FinanceDeterministicBacktestTests`,
+`FinanceBoundedHistoricalResearchTests`, `FinanceAlpacaHistoricalResearch*`,
+`FinanceResearchDatasetTests`, `FinanceDatasetIntakeTests`, `FinanceBacktestPersistenceTests`,
+`FinanceSchemaCompatibilityTests` and `FinanceWikiResearchSchedulerTests`. Coverage includes
+entitlement timing/sale, unpaid cash exclusion, costs, no future effect on earlier decisions,
+invalid/missing/duplicate evidence, exact source restrictions, unsafe workbooks, checksummed
+quarantine idempotence/conflict preservation, every raw OHLCV field/date, native replay and
+unchanged unrelated in-flight records. The success path for the real hash is deliberately not
+exercised with real bytes; synthetic fixtures cannot pass that production hash gate.
+`dotnet format whitespace . --folder --verify-no-changes --include <changed C# files>` and
+`git diff --check` PASS. Full solution `dotnet format` is **environment-blocked** by MSBuild
+build-host IPC; ordinary `dotnet test` is similarly blocked by named-pipe permissions.
+The canonical documentation command is **environment-blocked** by `spawnSync git EPERM`;
+the unchanged validator logic with a separately captured Git file list **passed** (298 Markdown
+files, 62 unique backlog IDs) as the local fallback.
+CI and full solution formatting remain pending in Work's delivery environment.
+
+
 ## Current source decisions (updated 2026-08-31)
 
 - WIKI mirror `kmfranz/trading_pairs`: public-domain evidence is first-party Nasdaq Data Link;

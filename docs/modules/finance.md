@@ -61,6 +61,16 @@ checksums or deployment state have been re-read in this task.
 
 Finance ska stödja en användares egna aktieanalyser och eventuellt framtida separat godkända affärer. Håll forskning enkel: källrättsligt tillåtna data, deterministiskt versionsbundna förutsägelser, lokala tidsstämplar, append-orienterad journal, spårbar utvärdering och realistiska risk-/kostnadsmått. Intern tidsstämpel är **inte** oberoende tidsbevis; försök inte uppgradera historiska resultat eller syntetiska tester till styrkt prospektiv evidens. Inför inte enterprise-infrastruktur utan konkret skyddsbehov. Samtidigt får isolering, rättigheter, korrekthet, återställbarhet, finansiella nycklar, kapitalgränser och de accepterade evidenskontrakten aldrig kringgås. Risknivå 2 för RESEARCH är [villkorad](../policy/risk-policy.md#finance--privat-kiss-inriktning-2026-11-27), inte härmed godkänd. Ingen ny dataläsning, handelsrätt eller deployment.
 
+## MSFT cash-dividend research pilot — local implementation, 2026-12-11
+
+The explicit initialized-store `finance-msft-dividend-replay` path combines only the pinned
+Microsoft issuer workbook and existing MSFT raw revision. Native deterministic accounting
+adds ex-date receivables and payable-date cash, with exact events/provenance retained in native
+backtest persistence. Raw-equity eligibility and legacy identities remain unchanged.
+[Scope, source evidence, maintenance contract and limitations](../architecture/finance/dataset-intake-quarantine.md#msft-issuer-cash-dividend-pilot--local-implementation-2026-12-11).
+Local synthetic validation is distinct from Work's pending actual-artifact/release verification.
+PR145/schema100 and mixed-source backup qualification remain separate.
+
 ## Alpaca historical ETF intake — local implementation, 2026-12-04
 
 `AlpacaHistoricalResearchIntake.AcquireOnceAsync` is an internal, default-disabled one-off
