@@ -10,6 +10,18 @@ Deployment och manuell acceptans kräver separat evidens. Följande ändrar inga
 [aktiv recovery](operations/codex-recovery.md) behåller sina respektive ansvar.
 Alla tidigare statusförlopp finns i [historikarkivet](history/status-before-doc-2a-20261024.md).
 
+## Finance — Extended Market Memory runtime, 2026-12-11
+
+PR #150 main/API `7d7eb378f308a8e57f5c3dce20b79803750b917c` passed exact CI 48694609993
+and STANDARD deployment. Actual import and catalog verification: five further immutable
+equity revisions, 10,850 daily raw observations, 18,092 Alpaca observations across eight
+instruments. Equities are limited to raw price/volume exploratory research pending complete
+corporate actions; ETF historical backtest eligibility survives, and both prior WIKI checksums
+match. EODHD cadence healthy through December 10.
+[Actual evidence](architecture/finance/dataset-intake-quarantine.md#alpaca-equity-history--production-verification-2026-12-11).
+PR #145 schema 100 and the rights-qualified fresh complete Finance backup/restore remain open.
+BB-045/073/082 and the Data Foundation DoD remain open.
+
 ## Finance — Extended Market Memory runtime, 2026-12-10
 
 PR #148 merged on main/API `4b5fd5ba5cd0b8f23c5deaa29f5c869acd89cd2d` with exact CI
