@@ -48,6 +48,42 @@
   evidence. [Alpaca securities agreements](https://alpaca.markets/disclosures)
 
 
+## Fixed five-equity historical extension — owner evidence, 2026-12-10
+
+The owner reports that Work independently verified production PR148: 7,242 ETF rows,
+healthy WIKI and persisted SPY. This is supplied evidence, not a runtime check by this change.
+The owner also supplies an authenticated, zero-cost, read-only probe on 2026-12-10:
+AAPL, MSFT, JPM, JNJ and XOM queried individually with `1Day`, `feed=sip`,
+`adjustment=raw`, `asof=2026-12-03`, `start=2016-12-20T00:00:00Z`,
+`end=2025-08-11T00:00:00Z`, `limit=10000`. Each returned HTTP 200, 2,170 unique
+bars covering 2016-12-20 through 2025-08-08, no OHLCV errors and no continuation.
+These are probe counts, not newly imported rows. The interval follows WIKI's 2016-12-19
+end and precedes EODHD's 2025-08-11 start; sources remain separate revisions.
+
+The existing private support evidence above applies to generic US stocks/ETFs, historical
+daily SIP/IEX bars and private storage/retention. The owner authorizes these five known
+identities under the same private zero-cost source scope. The equity lineage product is
+`Basic-SIP-Historical-Equity-Raw-1Day-asof-2026-12-03-v1`; it identifies a bounded intake,
+not a new provider offering or live/corporate-action entitlement. The ETF product is unchanged.
+
+WIKI promotion and this intake reuse the EODHD watchlist canonical IDs. The owner supplies
+these first-party fiscal-2025 issuer references to reinforce the existing identity evidence:
+
+| Symbol | Canonical identity / pinned listing MIC | Issuer filing |
+| --- | --- | --- |
+| AAPL | `US:XNAS:AAPL` / XNAS | [Apple 2025](https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm) |
+| MSFT | `US:XNAS:MSFT` / XNAS | [Microsoft 2025](https://www.sec.gov/Archives/edgar/data/789019/000095017025100235/msft-20250630.htm) |
+| JPM | `US:XNYS:JPM` / XNYS | [JPMorgan Chase 2025](https://www.sec.gov/Archives/edgar/data/19617/000162828026008131/jpm-20251231.htm) |
+| JNJ | `US:XNYS:JNJ` / XNYS | [Johnson & Johnson 2025](https://www.sec.gov/Archives/edgar/data/200406/000020040626000016/jnj-20251228.htm) |
+| XOM | `US:XNYS:XOM` / XNYS | [Exxon Mobil 2025](https://www.sec.gov/Archives/edgar/data/34088/000003408826000045/xom-20251231.htm) |
+
+References and probe evidence were supplied by the owner; no network inspection was performed
+in this implementation task. Listing MIC is distinct from the consolidated SIP feed.
+Raw OHLCV is preserved as traded. Complete action history, including splits and spin-offs,
+is absent: only bounded exploratory raw price/volume quality research is eligible. Return-based
+backtests, performance, training, technical signals and adaptive ledger admission remain blocked;
+there is no prospective or total-return claim. [Implementation contract](../../modules/finance.md#fixed-five-equity-extension--local-implementation-2026-12-10).
+
 ## BB-082 bounded follow-up — 2026-11-29
 
 **Concrete supported candidate: Alpaca Basic historical daily bars; NOT QUALIFIED for acquisition.**

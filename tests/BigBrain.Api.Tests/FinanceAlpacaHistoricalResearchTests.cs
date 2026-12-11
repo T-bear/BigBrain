@@ -33,6 +33,30 @@ public sealed class FinanceAlpacaHistoricalResearchTests
     private static AlpacaHistoricalResearchIntake Source(Transport transport, bool enabled = true, TimeProvider? clock = null) =>
         new(new() { ApiKey = "fixtureKey", ApiSecret = "fixtureSecret" }, clock ?? new Clock(), enabled, transport);
 
+    [Theory]
+    [InlineData("SPY", "defd2082043e522beebdc59511bcfbab1cba8a81b01fae0cb9241b962ec4db26")]
+    [InlineData("QQQ", "e749be65d308fe60a3c8cdc397e1d5e37bb78b8092ea3e7be585cf48cce79ce0")]
+    [InlineData("IWM", "f31f43d5f0f20864bac104845d6b6db85390f30b7c682ffcece9fa8bcf530088")]
+    public async Task AcceptedEtfArtifactIdentityIsStable(string symbol, string expectedHash)
+    {
+        var (catalog, mapping) = FinanceAlpacaHistoricalResearchCommand.Identity(symbol);
+        using var transport = new Transport(Page(Bar()).Replace("SPY", symbol, StringComparison.Ordinal));
+        using var source = Source(transport);
+        var receipt = await source.AcquireOnceAsync(catalog, mapping, AlpacaHistoricalResearchIntake.Earliest,
+            AlpacaHistoricalResearchIntake.Latest, FinanceAlpacaHistoricalResearchCommand.Policy(), TestContext.Current.CancellationToken);
+        Assert.Equal(expectedHash, receipt.ArtifactSha256);
+        Assert.Equal("alpaca-sip-history-" + expectedHash, receipt.Request.DestinationRevision.Id.Value);
+        using var fixture = new FinanceResearchDatasetTests.Fixture();
+        var stored = fixture.Store.StoreAlpacaHistoricalResearch(receipt);
+        Assert.Equal("ETF", stored.InstrumentType);
+        Assert.Equal(AlpacaHistoricalResearchIntake.OwnerEvidence, stored.OwnerDecisionEvidence);
+        Assert.All(stored.Capabilities, decision => Assert.Equal(
+            decision.Purpose == ResearchDatasetPurpose.LongHorizonPerformance
+                ? ResearchEligibilityState.Ineligible : ResearchEligibilityState.EligibleWithLimitations, decision.State));
+        Assert.Equal(ResearchEligibilityState.EligibleWithLimitations,
+            fixture.Store.EnsureExistingCandidateResearchEligibility(stored.CandidateId).State);
+    }
+
     [Fact]
     public async Task PaginationPreservesRawSourceInstantsAndHistoricalKnowledgeAndPersistsResearchOnly()
     {
@@ -194,6 +218,141 @@ public sealed class FinanceAlpacaHistoricalResearchTests
         }
     }
 
+    [Theory]
+    [InlineData("AAPL", "XNAS", "aapl-20250927.htm")]
+    [InlineData("MSFT", "XNAS", "msft-20250630.htm")]
+    [InlineData("JPM", "XNYS", "jpm-20251231.htm")]
+    [InlineData("JNJ", "XNYS", "jnj-20251228.htm")]
+    [InlineData("XOM", "XNYS", "xom-20251231.htm")]
+    public async Task EquitiesPreserveIdentityRawPricesAndRestrictedPurposeDecisions(string symbol, string mic, string issuer)
+    {
+        var scope = AlpacaHistoricalResearchScope.Equity;
+        var (catalog, mapping) = FinanceAlpacaHistoricalResearchCommand.Identity(symbol);
+        var instrument = catalog.Resolve(mapping.Provider, mapping.ProviderDataset, symbol, mic, scope.Earliest).Instrument;
+        Assert.Equal(EodhdCatalog.Watchlist.Single(x => x.Symbol == symbol).InstrumentId, instrument.Id.Value);
+        Assert.Equal("US:" + mic + ":" + symbol, instrument.Id.Value);
+        Assert.Equal(InstrumentType.Equity, instrument.Type);
+        Assert.Equal(scope.Earliest, instrument.ValidFrom); Assert.Equal(scope.Latest, instrument.ValidTo);
+        Assert.Contains(issuer, mapping.Evidence.Value);
+        // A synthetic split-like discontinuity must remain raw, not be repaired or admitted to returns research.
+        var payload = Page(Bar("2016-12-20T05:00:00Z") + "," +
+            "{\"t\":\"2020-08-28T04:00:00Z\",\"o\":500,\"h\":504,\"l\":498,\"c\":502,\"v\":1000}," +
+            "{\"t\":\"2020-08-31T04:00:00Z\",\"o\":125,\"h\":126,\"l\":124,\"c\":125.5,\"v\":4000}," +
+            Bar("2025-08-08T04:00:00Z")).Replace("SPY", symbol, StringComparison.Ordinal);
+        using var transport = new Transport(payload); using var source = Source(transport, clock: new EquityClock());
+        var receipt = await source.AcquireOnceAsync(catalog, mapping, scope.Earliest, scope.Latest,
+            FinanceAlpacaHistoricalResearchCommand.Policy(symbol), TestContext.Current.CancellationToken);
+        var url = Assert.Single(transport.Urls);
+        Assert.Contains("start=2016-12-20T00%3A00%3A00Z", url);
+        Assert.Contains("end=2025-08-11T00%3A00%3A00Z", url);
+        Assert.Equal(502m, receipt.Rows[1].Close); Assert.Equal(125.5m, receipt.Rows[2].Close);
+        Assert.Equal(1000, receipt.Rows[1].Volume); Assert.Equal(4000, receipt.Rows[2].Volume);
+        Assert.All(receipt.Normalized.Bars, bar =>
+        {
+            Assert.Equal(PriceAdjustment.Raw, bar.Adjustment);
+            Assert.Equal(scope.Dataset, bar.Provenance.ProviderDataset);
+            Assert.Equal(instrument.Id, bar.InstrumentId);
+            Assert.Equal(new EquityClock().GetUtcNow(), bar.Provenance.RetrievedAtUtc);
+        });
+        Assert.Empty(receipt.Normalized.CorporateActions);
+        using var artifact = JsonDocument.Parse(receipt.Artifact.ToArray());
+        Assert.Equal(scope.Product, artifact.RootElement.GetProperty("Product").GetString());
+        Assert.Equal(scope.Version, artifact.RootElement.GetProperty("Version").GetString());
+        Assert.Equal(scope.OwnerEvidence, artifact.RootElement.GetProperty("OwnerEvidence").GetString());
+        Assert.Equal(payload, Encoding.UTF8.GetString(Convert.FromBase64String(artifact.RootElement.GetProperty("Pages")[0].GetProperty("PayloadBase64").GetString()!)));
+        using var fixture = new FinanceResearchDatasetTests.Fixture();
+        var stored = fixture.Store.StoreAlpacaHistoricalResearch(receipt);
+        Assert.Equal("Equity", stored.InstrumentType); Assert.Equal(mic, stored.VenueClaim);
+        Assert.Equal(scope.Product + ":" + instrument.Id.Value, stored.DatasetId);
+        Assert.Equal(scope.OwnerEvidence, stored.OwnerDecisionEvidence);
+        Assert.Equal("Raw", stored.PriceBasisClaim); Assert.Equal("UNKNOWN", stored.CorporateActionEvidence);
+        Assert.Equal(1, fixture.Count("research_dataset_observations", "session_date='2020-08-28' AND open='500' AND high='504' AND low='498' AND close='502' AND volume=1000"));
+        Assert.Equal(1, fixture.Count("research_dataset_observations", "session_date='2020-08-31' AND open='125' AND high='126' AND low='124' AND close='125.5' AND volume=4000"));
+        Assert.Equal("2016-12-20", stored.CoverageFrom); Assert.Equal("2025-08-08", stored.CoverageTo);
+        Assert.Contains("ExploratoryRawPriceVolumeQualityOnly", stored.Limitations);
+        Assert.Contains("NoAdaptiveLedgerAdmission", stored.Limitations);
+        Assert.False(stored.CanonicalPromoted);
+        Assert.Equal(Enum.GetValues<ResearchDatasetPurpose>().Length, stored.Capabilities.Count);
+        Assert.All(stored.Capabilities, decision => Assert.Equal(
+            decision.Purpose == ResearchDatasetPurpose.ExploratoryStatistics
+                ? ResearchEligibilityState.EligibleWithLimitations : ResearchEligibilityState.Ineligible, decision.State));
+        Assert.All(stored.Capabilities.Where(x => x.State == ResearchEligibilityState.Ineligible),
+            decision => Assert.Contains("corporateActions.incompleteSplitsAndSpinoffs", decision.ReasonCodes));
+        var reopened = FinanceDatasetIntakeStore.OpenInitializedForHistoricalImport(fixture.Market, fixture.Options);
+        Assert.Equal(stored.RevisionId, reopened.StoreAlpacaHistoricalResearch(receipt).RevisionId);
+        Assert.Equal(JsonSerializer.Serialize(stored.Capabilities), JsonSerializer.Serialize(Assert.Single(reopened.ResearchCatalog().Datasets).Capabilities));
+        Assert.Equal(ResearchEligibilityState.Ineligible, reopened.EnsureExistingCandidateResearchEligibility(stored.CandidateId).State);
+        Assert.Throws<InvalidOperationException>(() => reopened.RunBoundedResearchBacktest(stored.RevisionId));
+        Assert.Equal(0, fixture.Count("backtest_runs")); Assert.Equal(0, fixture.Count("observations"));
+        Assert.All(reopened.RunResearchCampaign(new EquityClock().GetUtcNow()).Results,
+            result => Assert.Contains("DATASET_INELIGIBLE", result.ReasonCodes));
+        // The existing adaptive admission also rejects these facts, without any generic policy change.
+        var synthetic = ResearchLearningFixture.Scope();
+        var facts = ResearchLearningFixture.Facts with
+        { OwnerDecisionEvidence = stored.OwnerDecisionEvidence, CorporateActions = DatasetEvidenceResult.Unknown, Limitations = stored.Limitations };
+        var rejected = SyntheticLearningScope.Create(synthetic.Plan, synthetic.Bars, synthetic.Features,
+            facts, ResearchDatasetPurpose.TrainValidationHoldout, LearningIdentity.Hash(Array.Empty<string>()));
+        Assert.Equal(LearningAdmissionReason.IneligibleDataset, rejected.ValidationReason);
+        var memory = new EodhdMarketMemory(fixture.Market);
+        Assert.Throws<InvalidOperationException>(() => memory.EnrollSyntheticLearning(rejected, LearningExposure.Unexposed));
+    }
+
+    [Theory]
+    [InlineData("product")]
+    [InlineData("mic")]
+    [InlineData("identity")]
+    [InlineData("type")]
+    [InlineData("currency")]
+    [InlineData("before")]
+    [InlineData("after")]
+    [InlineData("rights")]
+    [InlineData("clock")]
+    public async Task EquityScopeRejectsBeforeTransport(string kind)
+    {
+        var scope = AlpacaHistoricalResearchScope.Equity;
+        var (_, original) = FinanceAlpacaHistoricalResearchCommand.Identity("AAPL");
+        var mapping = new ProviderInstrumentMapping(kind == "identity" ? new("US:XNAS:MSFT") : original.InstrumentId,
+            original.Provider, kind == "product" ? AlpacaHistoricalResearchIntake.Dataset : scope.Dataset,
+            original.ProviderReference, original.Venue, kind == "mic" ? "XNYS" : "XNAS",
+            original.ValidFrom, original.ValidTo, original.Evidence);
+        var instrument = new CanonicalInstrument(mapping.InstrumentId, kind == "type" ? InstrumentType.Etf : InstrumentType.Equity,
+            "Apple", new(kind == "currency" ? "SEK" : "USD"), mapping.Venue, mapping.Mic,
+            InstrumentLifecycle.Active, mapping.ValidFrom, mapping.ValidTo);
+        var catalog = new InstrumentMappingCatalog([instrument], [mapping]);
+        using var transport = new Transport();
+        using var source = Source(transport, clock: kind == "clock" ? new Clock() : new EquityClock());
+        await Assert.ThrowsAsync<InvalidDataException>(() => source.AcquireOnceAsync(catalog, mapping,
+            kind == "before" ? new(2016, 12, 19) : scope.Earliest,
+            kind == "after" ? new(2025, 8, 11) : scope.Latest,
+            FinanceAlpacaHistoricalResearchCommand.Policy(kind == "rights" ? "SPY" : "AAPL"), TestContext.Current.CancellationToken));
+        Assert.Equal(0, transport.Calls);
+    }
+
+    [Fact]
+    public async Task EquityReplayIsDeterministicAndCorrectionRemainsSeparate()
+    {
+        var scope = AlpacaHistoricalResearchScope.Equity;
+        var (catalog, mapping) = FinanceAlpacaHistoricalResearchCommand.Identity("AAPL");
+        using var fixture = new FinanceResearchDatasetTests.Fixture();
+        var receipts = new List<AlpacaHistoricalResearchReceipt>();
+        foreach (var close in new[] { 100m, 100m, 101m })
+        {
+            using var transport = new Transport(Page(Bar(close: close)).Replace("SPY", "AAPL", StringComparison.Ordinal));
+            using var source = Source(transport, clock: new EquityClock());
+            var receipt = await source.AcquireOnceAsync(catalog, mapping, From, To,
+                FinanceAlpacaHistoricalResearchCommand.Policy("AAPL"), TestContext.Current.CancellationToken);
+            receipts.Add(receipt);
+            var stored = fixture.Store.StoreAlpacaHistoricalResearch(receipt);
+            Assert.Equal(1, stored.ObservationCount); Assert.Equal(1, stored.MissingSessions);
+        }
+        Assert.Equal(receipts[0].ArtifactSha256, receipts[1].ArtifactSha256);
+        Assert.NotEqual(receipts[0].ArtifactSha256, receipts[2].ArtifactSha256);
+        Assert.Equal(2, fixture.Store.ResearchCatalog().Datasets.Count);
+        Assert.All(fixture.Store.ResearchCatalog().Datasets, x => Assert.StartsWith(scope.Product, x.DatasetId));
+    }
+
+    private sealed class EquityClock : TimeProvider
+    { public override DateTimeOffset GetUtcNow() => new(2026, 12, 10, 12, 0, 0, TimeSpan.Zero); }
     private sealed class Clock : TimeProvider { public override DateTimeOffset GetUtcNow() => Retrieved; }
     private sealed class RegressingClock : TimeProvider
     {

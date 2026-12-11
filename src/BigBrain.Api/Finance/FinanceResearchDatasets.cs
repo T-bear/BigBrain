@@ -179,7 +179,10 @@ internal sealed partial class FinanceDatasetIntakeStore
             candidate.UnmappedInstruments == 0 ? DatasetEvidenceResult.Pass : DatasetEvidenceResult.Unknown,
             candidate.PriceBasis == DatasetPriceBasis.Unclear.ToString() ? DatasetEvidenceResult.Unknown : DatasetEvidenceResult.Pass,
             DatasetEvidenceResult.Unknown, candidate.Limitations);
-        return ResearchDatasetEligibilityPolicyV1.Evaluate(facts).For(ResearchDatasetPurpose.BoundedHistoricalBacktest);
+        var eligibility = ResearchDatasetEligibilityPolicyV1.Evaluate(facts);
+        if (candidate.Source == "Alpaca" && candidate.OwnerRightsEvidence == AlpacaHistoricalResearchScope.Equity.OwnerEvidence)
+            eligibility = AlpacaHistoricalResearchScope.Equity.RestrictEligibility(eligibility);
+        return eligibility.For(ResearchDatasetPurpose.BoundedHistoricalBacktest);
     }
 
     private string PrepareWorkbook(string candidateId, string artifactPath)
@@ -421,7 +424,7 @@ internal sealed partial class FinanceDatasetIntakeStore
     {
         using var connection = new SqliteConnection(ConnectionString); connection.Open(); using var transaction = connection.BeginTransaction();
         var now = (historical?.Request.AcquiredAtUtc ?? DateTimeOffset.UtcNow).ToString("O", CultureInfo.InvariantCulture);
-        var ownerEvidence = historical is null ? OwnerWorkbookDecisionEvidence : AlpacaHistoricalResearchIntake.OwnerEvidence;
+        var ownerEvidence = historical is null ? OwnerWorkbookDecisionEvidence : AlpacaHistoricalResearchScope.ForMapping(historical.Mapping).OwnerEvidence;
         foreach (var dataset in parsed.Datasets)
         {
             var existing = Scalar(connection, "SELECT dataset_fingerprint FROM research_dataset_revisions WHERE revision_id=$id", ("$id", dataset.RevisionId));

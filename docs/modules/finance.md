@@ -56,6 +56,66 @@ preserved default constructor recovery. Static dispatch/order checks and `git di
 passed. The initial `dotnet test` invocation was blocked by sandbox IPC permissions; the
 successful build and in-process run above avoid that IPC dependency. CI and runtime are not claimed.
 
+## Fixed five-equity extension — local implementation, 2026-12-10
+
+The existing one-off command additionally accepts exactly AAPL/MSFT/JPM/JNJ/XOM. It uses
+`AlpacaHistoricalResearchScope.Equity`: daily SIP raw bars, `asof=2026-12-03`, inclusive
+2016-12-20–2025-08-08 (exclusive request end 2025-08-11 UTC), lineage product
+`Basic-SIP-Historical-Equity-Raw-1Day-asof-2026-12-03-v1`, adapter version
+`alpaca-historical-equity-v1`, owner evidence `OWNER-DATA-FOUNDATION-2026-12-10`.
+The canonical IDs match WIKI promotion and the EODHD watchlist; AAPL/MSFT pin XNAS and
+JPM/JNJ/XOM pin XNYS. Fiscal-2025 issuer references and the owner's actual probe evidence
+are recorded in the [canonical provider document](../architecture/finance/market-data-provider-selection.md#fixed-five-equity-historical-extension--owner-evidence-2026-12-10).
+No source revisions are merged. Instrument type, interval, exact request, product, mapping,
+retrieval time and response bytes remain in the sealed revision lineage. Source entitlement
+records private zero-cost use; scientific eligibility is a separate, narrower decision.
+
+Complete corporate-action history, including splits and spin-offs, is unavailable. The equity
+intake therefore retains raw as-traded OHLCV and restricts the existing per-purpose decisions:
+`ExploratoryStatistics` is `EligibleWithLimitations`, exclusively for bounded raw price/volume
+quality exploration. All other purposes are `Ineligible`, including technical signals,
+bounded backtests, training/validation, walk-forward, robustness, regime/comparative research,
+long-horizon performance and feature/model experiments. The legacy candidate eligibility
+check applies the same restriction. Existing backtest and campaign consumers honor these
+stored decisions; existing adaptive admission rejects incomplete action history. Canonical
+promotion stays false. There is no prospective, adjusted-price or total-return claim.
+The generic eligibility policy and ETF decisions remain unchanged.
+
+The shared maintenance store still requires an initialized compatible database and skips
+migrations/recovery. Each symbol retains its permanent `.alpaca-history-v1-<symbol>.claim`,
+including after failure/interruption. ETF claim bytes, product/version, mapping evidence and
+sealed deterministic revision semantics are preserved. Output remains only observation count,
+missing-session count and artifact SHA-256, or the same sanitized failure message.
+No runtime dependency, schema migration or deploy-standard composition is added. Work owns
+review and delivery; this task performs no network, secret access, production operation,
+commit, push or deployment.
+
+Local verification on 2026-12-10, uncommitted changes from accepted PR148 baseline
+`4b5fd5ba5cd0b8f23c5deaa29f5c869acd89cd2d` (local `origin/main`, no network refresh):
+
+- **PASS:** offline restore using only the local NuGet cache, with NuGet audit disabled.
+- **PASS:** Release build, 0 warnings / 0 errors, using
+  `dotnet build tests/BigBrain.Api.Tests/BigBrain.Api.Tests.csproj --configuration Release --no-restore -m:1 -p:UseSharedCompilation=false -nodeReuse:false`.
+- **PASS:** 107 tests, 0 errors / failed / skipped / not run (4.332 seconds), using
+  `dotnet tests/BigBrain.Api.Tests/bin/Release/net10.0/BigBrain.Api.Tests.dll -noLogo -failSkips -class 'BigBrain.Api.Tests.FinanceAlpacaHistoricalResearch*' -class BigBrain.Api.Tests.FinanceResearchDatasetTests -class BigBrain.Api.Tests.FinanceDatasetIntakeTests -parallel none`.
+  This includes the prior 80 cases plus 27 new cases: all five equities, exact interval/identity,
+  raw OHLCV persistence across synthetic action-like jumps, each purpose decision, backtest/
+  campaign/adaptive rejection, separate revisions, per-symbol durable claims and three ETF
+  artifact hashes captured against the unchanged accepted implementation before refactoring.
+- **PASS:** `dotnet format whitespace . --folder --include <seven changed C# files> --verify-no-changes`
+  (the five affected API files and two Alpaca historical test files), exit 0.
+- **BLOCKED:** full `dotnet format tests/BigBrain.Api.Tests/BigBrain.Api.Tests.csproj --no-restore --include <same seven files>`
+  exited 1 before formatting: sandbox denied the MSBuild build-host IPC socket (host exit 137).
+  Full formatter verification remains for Work/CI; whitespace success is not a full formatter pass.
+- **PASS:** `git diff --check`. The standard documentation validator command was blocked by
+  sandbox `spawnSync git EPERM`. **PASS:** the same validator checks with that subprocess
+  replaced by a separately captured `git ls-files --cached --others --exclude-standard` list:
+  298 Markdown files and 62 unique backlog IDs. The repository validator is unchanged.
+  **NOT RUN:** CI and production acquisition.
+
+No existing generic eligibility tests or ETF fixtures were removed. The former command rejection
+case now uses unsupported TSLA because AAPL is explicitly authorized by this extension.
+
 ## Owner learning overview — local implementation, 2026-11-30
 
 `GET /api/v1/modules/finance/research/learning` is an owner-facing, read-only projection of existing

@@ -49,25 +49,24 @@ internal sealed class AlpacaHistoricalResearchIntake : IDisposable
         if (!_enabled || !AlpacaDailyMarketObservations.ValidCredential(_credentials.ApiKey) ||
             !AlpacaDailyMarketObservations.ValidCredential(_credentials.ApiSecret))
             throw new InvalidOperationException("Historical Alpaca intake is disabled or not configured.");
-        if (from < Earliest || to > Latest || from > to || mapping.Provider != Provider || mapping.ProviderDataset != Dataset ||
-            mapping.ProviderReference is not ("SPY" or "QQQ" or "IWM") ||
-            mapping.Mic != (mapping.ProviderReference == "QQQ" ? "XNAS" : "ARCX"))
+        var scope = AlpacaHistoricalResearchScope.ForMapping(mapping);
+        if (from < scope.Earliest || to > scope.Latest || from > to)
             throw new InvalidDataException("Historical Alpaca scope rejected.");
         // Resolve every requested session before transport, including gaps in effective-dated identity.
         for (var day = from; day <= to; day = day.AddDays(1))
         {
             if (!UsMarketCalendar.IsSession(day)) continue;
-            var resolved = mappings.Resolve(Provider, Dataset, mapping.ProviderReference, mapping.Mic, day);
+            var resolved = mappings.Resolve(Provider, scope.Dataset, mapping.ProviderReference, mapping.Mic, day);
             if (resolved.Mapping != mapping || resolved.Instrument.Id != mapping.InstrumentId ||
-                resolved.Instrument.Type != InstrumentType.Etf || resolved.Instrument.Currency.Code != "USD" ||
+                resolved.Instrument.Type != scope.Type || resolved.Instrument.Currency.Code != "USD" ||
                 resolved.Instrument.Mic != mapping.Mic || resolved.Instrument.Venue != mapping.Venue ||
                 day < resolved.Instrument.ValidFrom || resolved.Instrument.ValidTo is { } end && day > end)
-                throw new InvalidDataException("Historical Alpaca ETF identity rejected.");
+                throw new InvalidDataException("Historical Alpaca instrument identity rejected.");
         }
         var started = Now();
-        if (started < new DateTimeOffset(2026, 12, 4, 0, 0, 0, TimeSpan.Zero))
+        if (started < scope.AuthorizedAtUtc)
             throw new InvalidDataException("Historical Alpaca authorization clock rejected.");
-        RequirePolicy(policy, started);
+        RequirePolicy(policy, scope.Dataset, started);
         var pages = new List<AlpacaHistoricalPage>();
         var rows = new List<AlpacaHistoricalRow>();
         var cursors = new HashSet<string>(StringComparer.Ordinal);
@@ -82,7 +81,7 @@ internal sealed class AlpacaHistoricalResearchIntake : IDisposable
                 var url = "https://data.alpaca.markets/v2/stocks/" + mapping.ProviderReference +
                     "/bars?timeframe=1Day&feed=sip&adjustment=raw&asof=2026-12-03&sort=asc&limit=10000&start=" +
                     Uri.EscapeDataString(from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "T00:00:00Z") +
-                    "&end=" + Uri.EscapeDataString((to == Latest ? new DateOnly(2025, 8, 11) : to.AddDays(1)).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "T00:00:00Z") +
+                    "&end=" + Uri.EscapeDataString((to == scope.Latest ? new DateOnly(2025, 8, 11) : to.AddDays(1)).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "T00:00:00Z") +
                     (cursor is null ? "" : "&page_token=" + Uri.EscapeDataString(cursor));
                 using var request = new HttpRequestMessage(HttpMethod.Get, url);
                 request.Headers.Add("APCA-API-KEY-ID", _credentials.ApiKey);
@@ -146,19 +145,19 @@ internal sealed class AlpacaHistoricalResearchIntake : IDisposable
         if (rows.Count == 0) throw new InvalidDataException("Historical Alpaca empty result rejected.");
         var completed = Now();
         if (completed < pages[^1].ReceivedAtUtc) throw new InvalidDataException("Historical Alpaca clock regressed.");
-        RequirePolicy(policy, completed);
+        RequirePolicy(policy, scope.Dataset, completed);
         // The sealed artifact retains original responses, exact URLs, mapping and retrieval clocks.
         // Transport doubles are visibly fixture evidence, even though normalization uses the provider contract.
         var artifact = JsonSerializer.SerializeToUtf8Bytes(new
         {
             Provider = "Alpaca",
-            Product,
-            Version,
+            scope.Product,
+            scope.Version,
             Origin = _fixture ? "DeterministicFixture" : "AcquiredProviderHistory",
-            OwnerEvidence,
+            scope.OwnerEvidence,
             Policy = policy,
             Mapping = mapping,
-            Instrument = mappings.Resolve(Provider, Dataset, mapping.ProviderReference, mapping.Mic, rows[0].Date).Instrument,
+            Instrument = mappings.Resolve(Provider, scope.Dataset, mapping.ProviderReference, mapping.Mic, rows[0].Date).Instrument,
             From = from,
             To = to,
             StartedAtUtc = started,
@@ -166,16 +165,16 @@ internal sealed class AlpacaHistoricalResearchIntake : IDisposable
             Pages = pages
         });
         var hash = Hash(artifact); var id = "alpaca-sip-history-" + hash;
-        var revision = new DatasetRevision(new(id), new(Product + ":" + mapping.InstrumentId.Value), null, Provider, Dataset,
-            new(Version), new("alpaca-bars-v2"), new("sha256:" + hash), completed, completed, DatasetRevisionStatus.Quarantined);
-        var acquisition = new HistoricalDataAcquisitionRequest(new(id), AcquisitionSourceKind.ExternalProvider, Provider, Dataset,
+        var revision = new DatasetRevision(new(id), new(scope.Product + ":" + mapping.InstrumentId.Value), null, Provider, scope.Dataset,
+            new(scope.Version), new("alpaca-bars-v2"), new("sha256:" + hash), completed, completed, DatasetRevisionStatus.Quarantined);
+        var acquisition = new HistoricalDataAcquisitionRequest(new(id), AcquisitionSourceKind.ExternalProvider, Provider, scope.Dataset,
             mapping.InstrumentId, mapping.ProviderReference, mapping.Mic, from, to, MarketDataInterval.Daily, PriceAdjustment.Raw,
             completed, NewYork.Id, policy.Reference, revision);
         var raw = rows.Select(row => new AcquiredRawBar(new(id + ":" + row.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)), completed,
-            new(Provider, Dataset, mapping.ProviderReference, mapping.Mic, row.Date, row.Open, row.High, row.Low, row.Close, row.Volume,
+            new(Provider, scope.Dataset, mapping.ProviderReference, mapping.Mic, row.Date, row.Open, row.High, row.Low, row.Close, row.Volume,
                 new("USD"), PriceAdjustment.Raw, "raw; no corporate actions or total return", row.SourceTimestampUtc, completed,
-                revision.Id, policy.Reference, new(Version), new("alpaca-bars-v2")))).ToArray();
-        var batch = new HistoricalDataAcquisitionBatch(new(id), acquisition.Id, Provider, Dataset, completed,
+                revision.Id, policy.Reference, new(scope.Version), new("alpaca-bars-v2")))).ToArray();
+        var batch = new HistoricalDataAcquisitionBatch(new(id), acquisition.Id, Provider, scope.Dataset, completed,
             AcquisitionCompleteness.Complete, new("sha256:" + hash), raw, [], [], []);
         var normalized = new HistoricalDataIngestionPipeline(mappings).Prepare(acquisition, policy, new BufferedAdapter(batch));
         if (normalized.Journal.Outcome != AcquisitionOutcome.Accepted || normalized.Journal.QualityFindings.Length != 0)
@@ -183,13 +182,13 @@ internal sealed class AlpacaHistoricalResearchIntake : IDisposable
         return new(acquisition, normalized, mapping, rows.ToImmutableArray(), artifact.ToImmutableArray(), hash, pages.Count, _fixture);
     }
 
-    private static void RequirePolicy(MarketDataEntitlementPolicy policy, DateTimeOffset now)
+    private static void RequirePolicy(MarketDataEntitlementPolicy policy, ProviderDataset dataset, DateTimeOffset now)
     {
         if (policy.MonetaryCostSek != 0 || policy.Retention != RetentionClassification.LongTerm ||
             policy.Deletion != DeletionRequirement.None || policy.PostSubscriptionRetention != EntitlementDecision.Allowed)
             throw new InvalidDataException("Historical Alpaca private retention scope rejected.");
         foreach (var use in new[] { MarketDataUse.HistoricalAnalysis, MarketDataUse.Backtest, MarketDataUse.DerivedMetrics, MarketDataUse.LongTermStorage })
-            if (!MarketDataEntitlementEvaluator.Evaluate(policy, use, new(now, true, true, MarketDataClassification.Raw, Provider, Dataset)).IsAllowed)
+            if (!MarketDataEntitlementEvaluator.Evaluate(policy, use, new(now, true, true, MarketDataClassification.Raw, Provider, dataset)).IsAllowed)
                 throw new InvalidDataException("Historical Alpaca exact-product entitlement rejected.");
     }
     private DateTimeOffset Now() { var now = _clock.GetUtcNow(); FinanceTime.RequireUtc(now, nameof(now)); return now; }
