@@ -790,11 +790,42 @@ def alpaca_equity_source_plan(revision):
             'runtimeSettings': {}, 'priorSourcePlan': prior}
 
 
+MSFT_DIVIDEND_BASE = '7d7eb378f308a8e57f5c3dce20b79803750b917c'
+MSFT_DIVIDEND_BLOBS = {
+    'src/BigBrain.Api/Finance/FinanceDatasetQuarantine.cs': {'beforeBlob': '4878e16fd56c78b2cd74cbd7687a53c9d127189e', 'afterBlob': 'beff9b49668f56fc3eaf0800621751bec19f0a46'},
+    'src/BigBrain.Api/Finance/FinanceMsftDividendReplay.cs': {'beforeBlob': None, 'afterBlob': 'f44e133be9299dfd1483009b51bfa70900761c97'},
+    'src/BigBrain.Api/Finance/FinanceResearchCampaigns.cs': {'beforeBlob': '2a0e13d368fce1486d55a8692ad77082ae9b830d', 'afterBlob': '531dafe77c9a518a99450ec702e7d5ca48e51535'},
+    'src/BigBrain.Api/Finance/FinanceResearchDatasets.cs': {'beforeBlob': '7b51ba9e8f24d524ca4113ed064f83a531994f65', 'afterBlob': 'e8b8e6185d31662d45342566217174de61e1f3bb'},
+    'src/BigBrain.Api/Program.cs': {'beforeBlob': '52619c22e5488c9bb93e0b86ccf9e3e2a1649035', 'afterBlob': '34ffdfde71f57d1412be3a42eda8df04449553b7'},
+    'src/BigBrain.Modules/Finance/BacktestCashDividends.cs': {'beforeBlob': None, 'afterBlob': '6f79efc5680f3d284ec6282ad27222eab21f5f3d'},
+    'src/BigBrain.Modules/Finance/DeterministicBacktesting.cs': {'beforeBlob': '1433ca27c1b5862aa19561e0a767ad306076ca48', 'afterBlob': 'bfe9b9b1a616818740c6b1ac5ceebfa9a1b8033b'},
+}
+
+def msft_dividend_source_plan(revision):
+    command(['git', 'merge-base', '--is-ancestor', MSFT_DIVIDEND_BASE, revision])
+    prior = alpaca_equity_source_plan(MSFT_DIVIDEND_BASE)
+    changed = set(command(['git', 'diff', '--name-only', MSFT_DIVIDEND_BASE, revision, '--',
+                           *MEDIA_INPUTS, 'infrastructure/', 'compose.test.yaml']).decode().splitlines())
+    need(changed == MSFT_DIVIDEND_BLOBS.keys(), 'MsftDividendSourceChanged')
+    for path, spec in MSFT_DIVIDEND_BLOBS.items():
+        before = spec['beforeBlob']
+        if before is None:
+            need(not command(['git', 'ls-tree', MSFT_DIVIDEND_BASE, '--', path]), 'MsftDividendBaselineChanged')
+        else:
+            need(blob_id(git_file(MSFT_DIVIDEND_BASE, path)) == before, 'MsftDividendBaselineChanged')
+        need(blob_id(git_file(revision, path)) == spec['afterBlob'], 'MsftDividendBlobChanged')
+    return {'mode': 'finance-msft-dividend-research-api', 'priorRevision': MSFT_DIVIDEND_BASE,
+            'changes': copy.deepcopy(MSFT_DIVIDEND_BLOBS), 'roles': ['api'],
+            'runtimeSettings': {}, 'priorSourcePlan': prior}
+
+
 def latency_source_contract(revision):
     need(re.fullmatch(SHA, revision), 'InvalidRevision')
     command(['git', 'merge-base', '--is-ancestor', LATENCY_RUNTIME, revision])
     paths = set(command(['git', 'diff', '--name-only', LATENCY_RUNTIME, revision, '--',
                          *MEDIA_INPUTS, 'infrastructure/', 'compose.test.yaml']).decode().splitlines())
+    if 'src/BigBrain.Api/Finance/FinanceMsftDividendReplay.cs' in paths:
+        return msft_dividend_source_plan(revision)
     if 'src/BigBrain.Api/Finance/AlpacaHistoricalResearchScope.cs' in paths:
         return alpaca_equity_source_plan(revision)
     if 'src/BigBrain.Api/Finance/FinanceAlpacaHistoricalResearchCommand.cs' in paths:
@@ -830,7 +861,7 @@ def latency_source_contract(revision):
 
 def latency_release_changes(revision, contract):
     prior = contract['priorRevision']
-    if prior in (WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE):
+    if prior in (WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE):
         yield from latency_release_changes(prior, contract['priorSourcePlan'])
         for path, spec in contract['changes'].items():
             before = None if spec['beforeBlob'] is None else git_file(prior, path)
@@ -852,6 +883,7 @@ def require_preserved_eodhd_setting(plan, enable):
         need(plan['priorRevision'] != WIKI_SCHEDULER_BASE, 'WikiSchedulerSettingsChanged')
         need(plan['priorRevision'] != ALPACA_HISTORICAL_BASE, 'AlpacaHistoricalSettingsChanged')
         need(plan['priorRevision'] != ALPACA_EQUITY_BASE, 'AlpacaEquitySettingsChanged')
+        need(plan['priorRevision'] != MSFT_DIVIDEND_BASE, 'MsftDividendSettingsChanged')
 
 
 def eodhd_environment(env):
@@ -942,7 +974,7 @@ def latency_provenance(originals):
 
 def lineage_provenance(originals, revision=LINEAGE_BASE):
     # Reuse the same receipt validation for the one additional, fixed PR143 hop.
-    need(revision in (LINEAGE_BASE, WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE), 'LatencyPriorRevisionChanged')
+    need(revision in (LINEAGE_BASE, WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE), 'LatencyPriorRevisionChanged')
     api = originals['api']
     need(api['Config']['Labels'].get('org.opencontainers.image.revision') == revision, 'LatencyRuntimeChanged')
     if revision != LINEAGE_BASE:
@@ -970,7 +1002,8 @@ def lineage_provenance(originals, revision=LINEAGE_BASE):
     predecessor = {LINEAGE_BASE: LATENCY_RUNTIME, WIKI_BASE: LINEAGE_BASE,
                    SCHEMA_COMPAT_BASE: WIKI_BASE, WIKI_SCHEDULER_BASE: SCHEMA_COMPAT_BASE,
                    ALPACA_HISTORICAL_BASE: WIKI_SCHEDULER_BASE,
-                   ALPACA_EQUITY_BASE: ALPACA_HISTORICAL_BASE}[revision]
+                   ALPACA_EQUITY_BASE: ALPACA_HISTORICAL_BASE,
+                   MSFT_DIVIDEND_BASE: ALPACA_EQUITY_BASE}[revision]
     previous_proof = latency_prior_provenance(old, predecessor)
     need(previous_proof == prior, 'LatencyPriorProvenanceChanged')
     expected = {**latency_source_contract(revision), 'acceptedMain': revision,
@@ -1010,7 +1043,7 @@ def lineage_provenance(originals, revision=LINEAGE_BASE):
 
 
 def latency_prior_provenance(originals, revision):
-    if revision in (WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE):
+    if revision in (WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE):
         return lineage_provenance(originals, revision)
     if revision == LINEAGE_BASE:
         return lineage_provenance(originals)
@@ -1924,7 +1957,7 @@ class Deployment:
                                   and old['Image'] == OVERVIEW_API_IMAGE)
             allowed = allowed or (self.finance_operational_release
                                   and prior['Config'].get('Labels', {}).get('org.opencontainers.image.revision') in (
-                                      (LATENCY_RUNTIME, LINEAGE_BASE, WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE) if self.finance_latency_release and role == 'api'
+                                      (LATENCY_RUNTIME, LINEAGE_BASE, WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE) if self.finance_latency_release and role == 'api'
                                       else (OPERATIONAL_RUNTIME,))
                                   and label == old['Config']['Labels'].get(MEDIA_COMPOSITE_LABEL))
             need(allowed or not label, 'CompositeRuntimeRequiresReview')

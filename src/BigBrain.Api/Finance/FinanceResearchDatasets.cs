@@ -24,7 +24,25 @@ public sealed record FinanceResearchDatasetItem(string RevisionId, string Candid
     string OwnerRightsDecision, string OwnerDecisionEvidence, string ExternalRights,
     string PriceBasisClaim, string PriceBasisEvidence, string CorporateActionEvidence,
     string HistoricalIdentityEvidence, IReadOnlyList<string> Limitations,
-    IReadOnlyList<ResearchCapabilityDecision> Capabilities, bool CanonicalPromoted);
+    IReadOnlyList<ResearchCapabilityDecision> Capabilities, bool CanonicalPromoted)
+{
+    // Preserve the original catalog decision; apply the later provider-specific restriction to new research.
+    public bool CurrentSourceUseBlocked => SourceClaim.Trim().Equals("Google Finance / GOOGLEFINANCE", StringComparison.OrdinalIgnoreCase)
+        || SourceClaim.Trim().Equals("Google Finance", StringComparison.OrdinalIgnoreCase)
+        || SourceClaim.Trim().Equals("GOOGLEFINANCE", StringComparison.OrdinalIgnoreCase);
+
+    internal ResearchCapabilityDecision CurrentCapability(ResearchDatasetPurpose purpose)
+    {
+        var recorded = Capabilities.Single(x => x.Purpose == purpose);
+        return CurrentSourceUseBlocked
+            ? recorded with
+            {
+                State = ResearchEligibilityState.Ineligible,
+                ReasonCodes = recorded.ReasonCodes.Append("externalRights.googleFinanceStorageAndReprocessingUnqualified").Distinct(StringComparer.Ordinal).ToArray()
+            }
+            : recorded;
+    }
+}
 
 public sealed record ResearchWorkbookInspection(string CandidateId, string ArtifactSha256,
     string WorkbookSha256, int HistoricalDatasets, int AcceptedDatasets, int Eligible,
@@ -133,7 +151,7 @@ internal sealed partial class FinanceDatasetIntakeStore
         using var scienceLease = FinanceScientificLease.Enter(ConnectionString);
         var item = ResearchCatalog().Datasets.SingleOrDefault(x => x.RevisionId == revisionId)
                    ?? throw new ArgumentException("Research dataset revision does not exist.", nameof(revisionId));
-        var capability = item.Capabilities.Single(x => x.Purpose == ResearchDatasetPurpose.BoundedHistoricalBacktest);
+        var capability = item.CurrentCapability(ResearchDatasetPurpose.BoundedHistoricalBacktest);
         if (capability.State == ResearchEligibilityState.Ineligible)
             throw new InvalidOperationException("Dataset is ineligible for bounded historical backtesting.");
         if (item.SchemaClass != ResearchDatasetClass.DailyOhlcv.ToString())
@@ -172,6 +190,8 @@ internal sealed partial class FinanceDatasetIntakeStore
     internal ResearchCapabilityDecision EnsureExistingCandidateResearchEligibility(string candidateId)
     {
         var candidate = Catalog().Datasets.Single(x => x.CandidateId == candidateId);
+        var held = ResearchCatalog().Datasets.FirstOrDefault(x => x.CandidateId == candidateId && x.CurrentSourceUseBlocked);
+        if (held is not null) return held.CurrentCapability(ResearchDatasetPurpose.BoundedHistoricalBacktest);
         var facts = new ResearchDatasetFacts(ResearchDatasetClass.DailyOhlcv,
             Enum.Parse<DatasetOwnerRightsDecision>(candidate.OwnerRightsDecision), candidate.OwnerRightsEvidence,
             Enum.Parse<DatasetEvidenceResult>(candidate.ExternalRightsVerification),
@@ -216,7 +236,14 @@ internal sealed partial class FinanceDatasetIntakeStore
 
     private static void ValidateWorkbookPackage(string path)
     {
-        using var archive = ZipFile.OpenRead(path);
+        using var stream = File.OpenRead(path);
+        ValidateWorkbookPackage(stream);
+    }
+
+    private static void ValidateWorkbookPackage(Stream stream, bool pinnedIssuerPrinterSettings = false)
+    {
+        stream.Position = 0;
+        using var archive = new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen: true);
         if (archive.Entries.Count is 0 or > MaximumWorkbookEntries) throw new InvalidDataException("Workbook entry count is outside the safety bound.");
         long expanded = 0; var cells = 0L; var sheets = 0;
         foreach (var entry in archive.Entries)
@@ -224,7 +251,9 @@ internal sealed partial class FinanceDatasetIntakeStore
             ValidateArchiveName(entry.FullName); expanded += entry.Length;
             if (expanded > MaximumWorkbookExpandedBytes) throw new InvalidDataException("Workbook expansion exceeds the safety bound.");
             var name = entry.FullName.Replace('\\', '/');
-            if (name.EndsWith(".bin", StringComparison.OrdinalIgnoreCase) || name.Contains("/embeddings/", StringComparison.OrdinalIgnoreCase) ||
+            var isPinnedPrinterSetting = pinnedIssuerPrinterSettings && name is
+                "xl/printerSettings/printerSettings1.bin" or "xl/printerSettings/printerSettings2.bin" or "xl/printerSettings/printerSettings3.bin";
+            if ((name.EndsWith(".bin", StringComparison.OrdinalIgnoreCase) && !isPinnedPrinterSetting) || name.Contains("/embeddings/", StringComparison.OrdinalIgnoreCase) ||
                 name.Contains("/externalLinks/", StringComparison.OrdinalIgnoreCase) || name.Contains("vbaProject", StringComparison.OrdinalIgnoreCase) ||
                 name.Contains("macrosheet", StringComparison.OrdinalIgnoreCase) || name.EndsWith("connections.xml", StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException("Workbook contains an unsupported executable or external feature.");

@@ -10,6 +10,15 @@ Deployment och manuell acceptans kräver separat evidens. Följande ändrar inga
 [aktiv recovery](operations/codex-recovery.md) behåller sina respektive ansvar.
 Alla tidigare statusförlopp finns i [historikarkivet](history/status-before-doc-2a-20261024.md).
 
+## Finance — bounded MSFT cash-dividend pilot, local 2026-12-11
+
+Uncommitted implementation on `checkpoint/finance-msft-dividend-replay-20261211`, based on
+`3de717a1b6b8791f4100ee294787c7b464fbb289`. Explicit MSFT-only combined-source replay uses
+native engine/persistence; raw-equity capabilities remain exploratory-only. Synthetic tests
+pin old WIKI/ETF checksums. [Exact scope and evidence](architecture/finance/dataset-intake-quarantine.md#msft-issuer-cash-dividend-pilot--local-implementation-2026-12-11).
+Actual issuer artifact execution, independent review and delivery remain with Work.
+No production changes; PR145/schema100, backup rights and full Data Foundation DoD stay open.
+
 ## Finance — Extended Market Memory runtime, 2026-12-11
 
 PR #150 main/API `7d7eb378f308a8e57f5c3dce20b79803750b917c` passed exact CI 48694609993
