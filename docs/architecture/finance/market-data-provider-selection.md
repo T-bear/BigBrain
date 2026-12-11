@@ -11,6 +11,28 @@
 | Alpaca Basic | Use qualified historical SIP daily bars for the bounded SPY, QQQ and IWM ETF research gap. [Basic](https://docs.alpaca.markets/us/docs/about-market-data-api) advertises 2016 onward, 200 requests/minute and a 15-minute limit. The [FAQ](https://docs.alpaca.markets/us/v1.4.2/docs/market-data-faq) confirms the historical SIP query rule. The [Alpaca terms](https://files.alpaca.markets/disclosures/library/TermsAndConditions.pdf) cover personal use and suspension of access, with no affirmative post-termination retention allowance found. The December 4 recheck established exact account access and bounded coverage; the December 10 import and replay are verified below. The existing [support evidence](../../reports/features/finance/finance-alpaca-owner-support-evidence-20260906.md) covers private storage/research in the documented scope. Direct C# REST reuses existing authentication/transport and requires only explicit parameters and pagination ([endpoint](https://docs.alpaca.markets/us/reference/stockbars)). An official SDK adds a dependency for this bounded use case. |
 | Libraries | Qlib's [Yahoo collector](https://github.com/microsoft/qlib/tree/main/scripts/data_collector/yahoo) provides incremental and normalized workflows but inherits the Yahoo access limitation and is designed around Qlib's format. Finance already owns the calendar and revision lifecycle. [pandas-datareader 0.11.1](https://pypi.org/project/pandas-datareader/0.11.1/) is a published macro-focused release, distinct from the development branch. Existing FRED/ALFRED, Riksbank and ECB paths cover the verified archive. No new Python, R or framework dependency is needed for these steps. |
 
+### Issuer corporate-action follow-up, 2026-12-11
+
+The existing Alpaca equity interval has 2,170 sessions per instrument. A bounded comparison
+against the separately requested split/spin-off-adjusted daily series observed identical OHLCV
+for MSFT, JPM, JNJ and XOM, and 929 changed AAPL dates through 2020-08-28. This is
+provider-observed continuity, not proof of action completeness. Apple's
+[issuer announcement](https://www.apple.com/newsroom/2020/07/apple-reports-third-quarter-results/)
+identifies its four-for-one split and trading on the split basis from 2020-08-31.
+
+[JPMorgan's issuer dividend table](https://jpmorganchaseco.gcs-web.com/ir/shareholder-information/dividend-history?mobile=1)
+lists 35 cash dividends with declared, ex, record and payable dates within the existing
+equity interval (2017-01-04 through 2025-07-03 ex-dates). Some payable dates are weekends;
+a daily replay must preserve the actual payable date and model availability without
+inventing a trading-session event. The issuer's [split history](https://jpmorganchaseco.gcs-web.com/ir/shareholder-information/stock-split-history)
+lists predecessor splits with the latest in 2000. This is candidate evidence, not an imported
+or backtested dividend dataset. For JNJ, the issuer's
+[2023 Kenvue exchange offer](https://www.investor.jnj.com/investor-news/news-details/2023/Johnson--Johnson-Launches-Exchange-Offer-for-Separation-of-Kenvue-Inc/default.aspx)
+was voluntary, and its [final results](https://www.investor.jnj.com/investor-news/news-details/2023/Johnson--Johnson-Announces-Final-Results-of-Exchange-Offer-and-Finalizes-Separation-of-Kenvue-Inc/default.aspx)
+show that all offered shares were accepted from tendering shareholders. A passive non-tender
+replay must not fabricate an automatic Kenvue distribution. These issuer facts do not
+qualify other third-party action feeds or a generic total-return claim.
+
 ### Source recheck and ETF gap measurement, 2026-12-04
 
 - **Google Finance.** Rechecked the [Sheets function restrictions](https://support.google.com/docs/answer/3093281?hl=en)
