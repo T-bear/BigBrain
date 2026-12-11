@@ -167,6 +167,23 @@ observation versions in the December 11 pre-release inventory. No new external c
 order authority. The scheduler reported Deferred with eight of eight instruments immediately
 after the deployment; no completion claim for that opportunity.
 
+### Macro inventory and source selection — 2026-12-11
+
+An indexed read-only database inventory found 90,137 macro observation versions across nine
+revisions. FRED revised pack `fred-a98118273a99adc9` contains 58,196 rows across
+CPIAUCSL (955), DFF (26,342), DGS10 (16,858), DGS2 (13,098) and UNRATE (943);
+overall reference coverage 1947-01-01 through 2026-08-13. The two ALFRED point-in-time
+revisions each contain 36 versions (UNRATE `fred-5800c2de8f2ef185`,
+CPIAUCSL `fred-9300bb944c8c319d`), only 2020-01-01 through 2020-03-01.
+ECB three revised revisions contain 16,804 rows (earliest 2006-08-17, latest 2026-08-15);
+Riksbank three revised revisions contain 15,065 rows (2006-08-17 through 2026-08-14).
+The latest-created revision overall was ECB's main refinancing operations rate, so
+using the globally latest revision for US FRED features yielded the wrong source.
+The correction selects FRED and explicit evidence class for US regime analysis, preserves
+European region/class/as-of access, and applies session-close point-in-time cutoff.
+See [ADR 0031](../../adr/0031-finance-macro-knowledge-time-and-us-session-calendar.md).
+No macro revisions are rewritten, and the 72 vintage rows are not a broad causal history.
+
 ## Current source decisions (updated 2026-08-31)
 
 - WIKI mirror `kmfranz/trading_pairs`: public-domain evidence is first-party Nasdaq Data Link;

@@ -27,3 +27,10 @@ after the session. Revised-history exploratory grouping can use the selected sna
 revision knowledge, with the same reference-period limit and explicit noncausal classification.
 The corrected explanatory feature and regime versions are `macro-context-v2` and
 `market-regime-v2`. Existing source revisions and prior backtests are preserved.
+
+
+The FRED snapshot selects FRED only and prefers its revised-history pack for the default
+status. Historical US regime analysis defaults explicitly to revised-history exploratory
+and supports a requested point-in-time class; if the requested class is absent it returns
+unavailable. Point-in-time single-revision research leaves unavailable series unknown.
+European macro and FX remain separately exposed through the region/class/as-of context.

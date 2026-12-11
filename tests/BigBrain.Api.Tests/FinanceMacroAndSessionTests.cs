@@ -99,6 +99,32 @@ public sealed class FinanceMacroAndSessionTests : IDisposable
     }
 
     [Fact]
+    public void FredSnapshotIsNotReplacedByEuropeanRevisionAndEvidenceClassIsExplicit()
+    {
+        Directory.CreateDirectory(_root);
+        var options = new EodhdFinanceOptions { DatabasePath = Path.Combine(_root, "finance.db"), PayloadDirectory = Path.Combine(_root, "payloads") };
+        var fred = new FinanceFredOptions { QuarantineDirectory = Path.Combine(_root, "quarantine") };
+        var memory = new FinanceMacroMemory(options, fred);
+        var paths = FredMacroPackV1.Series.Select(s =>
+        {
+            var path = Path.Combine(_root, s.SeriesId + ".csv");
+            File.WriteAllText(path, $"observation_date,{s.SeriesId}\n2020-01-01,1.0\n");
+            return path;
+        }).ToArray();
+        var revised = memory.StageAndPromoteCsvPack(paths, fred);
+        var acquired = new DateTimeOffset(2026, 8, 16, 0, 0, 0, TimeSpan.Zero);
+        var vintage = memory.StageAndPromoteVintage("CPIAUCSL",
+            Encoding.UTF8.GetBytes("{\"output_type\":2,\"realtime_end\":\"2021-02-01\",\"observations\":[{\"date\":\"2020-01-01\",\"CPIAUCSL_20200213\":\"258.7\"}]}"), fred, acquired);
+        memory.StageAndPromoteEcb("EXR.D.USD.EUR.SP00.A",
+            Encoding.UTF8.GetBytes("KEY,FREQ,CURRENCY,CURRENCY_DENOM,TIME_PERIOD,OBS_VALUE\nEXR.D.USD.EUR.SP00.A,D,USD,EUR,2020-01-02,1.1\n"), acquired);
+        Assert.Equal(revised, memory.Snapshot().Status.LatestRevision);
+        Assert.Equal(5, memory.Snapshot().Status.SeriesCount);
+        Assert.Equal(vintage, memory.Snapshot(MacroEvidenceClass.PointInTimeCausal).Status.LatestRevision);
+        Assert.Equal(1, memory.Snapshot(MacroEvidenceClass.PointInTimeCausal).Status.SeriesCount);
+        Assert.Single(memory.AsOf(MacroRegion.EuroArea, acquired, MacroEvidenceClass.RevisedHistoryExploratory));
+    }
+
+    [Fact]
     public void QuarantineRetainsRejectedCandidateAndNeverPromotesIt()
     {
         Directory.CreateDirectory(_root); var database = Path.Combine(_root, "rejected.db"); var options = new EodhdFinanceOptions { DatabasePath = database, PayloadDirectory = Path.Combine(_root, "payloads") }; var fred = new FinanceFredOptions { QuarantineDirectory = Path.Combine(_root, "quarantine") };
