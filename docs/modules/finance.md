@@ -2,14 +2,9 @@
 
 ## Scheduled historical ETF research — local implementation, 2026-12-11
 
-Local, uncommitted continuation on `checkpoint/finance-alpaca-scheduled-research-20261211`,
-based on `3de717a1b6b8791f4100ee294787c7b464fbb289`. This is implementation and synthetic
-verification only; no provider call, actual-data read, production job, commit, push or deployment.
-PR152 and the macro checkpoint are separate integration inputs. The local `origin/main` ref
-already contains PR152 at `fe3518fcd28abd32dc2fbab303a519db79ab8d0d`; this worktree has not
-merged it. Reconcile its source-use policy in `FinanceResearchDatasets`, optional backtest
-configuration fields and `Program` wiring without weakening the Google hold or cash-dividend
-pilot. STANDARD release pinning and actual execution remain separate work.
+Published checkpoint `checkpoint/finance-alpaca-scheduled-research-20261211` incorporates
+accepted PR152 main `fe3518fcd28abd32dc2fbab303a519db79ab8d0d` and the macro correction.
+Implementation and synthetic verification only; production deployment and actual replay remain pending.
 
 `Finance:ResearchScheduler:EtfHistorical` adds one disabled-by-default job to the existing
 worker/orchestrator. Enabling requires an explicit zero-offset `AsOfUtc` and
@@ -53,8 +48,7 @@ These are price-only retrospective simulations: raw/no corporate actions, no cas
 inference or total return, no holdout, robustness, adaptive or prospective claim, and no
 performance claim beyond deterministic replay. Private-use/retention limitations remain attached.
 
-Verification results are recorded below after the local checks finish. No current production
-checksums or deployment state have been re-read in this task.
+Combined candidate verification and actual replay remain pending. PR152 production evidence is recorded in the existing intake document.
 
 
 ## Produktprincip – privat Finance KISS (ägarinriktning 2026-11-27)
