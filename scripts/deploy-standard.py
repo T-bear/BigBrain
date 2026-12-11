@@ -795,7 +795,7 @@ MSFT_DIVIDEND_BLOBS = {
     'src/BigBrain.Api/Finance/FinanceDatasetQuarantine.cs': {'beforeBlob': '4878e16fd56c78b2cd74cbd7687a53c9d127189e', 'afterBlob': 'beff9b49668f56fc3eaf0800621751bec19f0a46'},
     'src/BigBrain.Api/Finance/FinanceMsftDividendReplay.cs': {'beforeBlob': None, 'afterBlob': 'f44e133be9299dfd1483009b51bfa70900761c97'},
     'src/BigBrain.Api/Finance/FinanceResearchCampaigns.cs': {'beforeBlob': '2a0e13d368fce1486d55a8692ad77082ae9b830d', 'afterBlob': '531dafe77c9a518a99450ec702e7d5ca48e51535'},
-    'src/BigBrain.Api/Finance/FinanceResearchDatasets.cs': {'beforeBlob': '7b51ba9e8f24d524ca4113ed064f83a531994f65', 'afterBlob': '3c36f380a87677b3b6fef9483cefc1496d2ecb97'},
+    'src/BigBrain.Api/Finance/FinanceResearchDatasets.cs': {'beforeBlob': '7b51ba9e8f24d524ca4113ed064f83a531994f65', 'afterBlob': 'e8b8e6185d31662d45342566217174de61e1f3bb'},
     'src/BigBrain.Api/Program.cs': {'beforeBlob': '52619c22e5488c9bb93e0b86ccf9e3e2a1649035', 'afterBlob': '34ffdfde71f57d1412be3a42eda8df04449553b7'},
     'src/BigBrain.Modules/Finance/BacktestCashDividends.cs': {'beforeBlob': None, 'afterBlob': '6f79efc5680f3d284ec6282ad27222eab21f5f3d'},
     'src/BigBrain.Modules/Finance/DeterministicBacktesting.cs': {'beforeBlob': '1433ca27c1b5862aa19561e0a767ad306076ca48', 'afterBlob': 'bfe9b9b1a616818740c6b1ac5ceebfa9a1b8033b'},

@@ -3,7 +3,7 @@ import unittest
 from unittest.mock import patch
 from test_finance_wiki_release import d, local_git
 
-CANDIDATE = 'e7f4b68eed0f9474393c6aa761b2365c862c253f'
+CANDIDATE = '825d30d5d778d746b5865a1d08f1c00c982205de'
 
 
 class MsftDividendSourcePlanTests(unittest.TestCase):
