@@ -278,8 +278,10 @@ two identical maintenance invocations returned `backtest-e0702233c5471451` and
 with 34 events. The native API returned the same checksum and 34 configured dividend
 events, gross return 7.5327525, net return 7.5319956, final hypothetical equity USD 853199.56.
 This is bounded retrospective buy-and-hold research with cash dividends, no reinvestment
-or investment recommendation. The native detail endpoint caps the displayed equity curve.
-The exact 2,170-session raw price revision was used. SPY legacy checksum
+or investment recommendation. The native detail endpoint caps the displayed equity curve. Indexed read-only database
+verification confirmed all 2,170 persisted equity points, 34 dividend entitlements and 34
+payments, and the exact checksum. The current scheduler returned Completed with 8/8
+instruments and execution authority NONE; EODHD cadence remained Healthy through December 10. SPY legacy checksum
 `sha256:3296235b435f856bf375540e8584c266ff11aa3a3b4fff2172b029a5cec4bd36`
 and both WIKI checksums remain unchanged. The live research catalog retains all 18,092
 Alpaca and 154,345 Google observations; the current source-use hold is active on all 18
