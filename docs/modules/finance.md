@@ -58,6 +58,8 @@ successful build and in-process run above avoid that IPC dependency. CI and runt
 
 ## Fixed five-equity extension — local implementation, 2026-12-10
 
+Deployed and verified on 2026-12-11 through PR #150. [Actual runtime evidence](../architecture/finance/dataset-intake-quarantine.md#alpaca-equity-history--production-verification-2026-12-11).
+
 The existing one-off command additionally accepts exactly AAPL/MSFT/JPM/JNJ/XOM. It uses
 `AlpacaHistoricalResearchScope.Equity`: daily SIP raw bars, `asof=2026-12-03`, inclusive
 2016-12-20–2025-08-08 (exclusive request end 2025-08-11 UTC), lineage product

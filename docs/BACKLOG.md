@@ -187,6 +187,11 @@ bevisad och inga runtimeinställningar ändrades. [Mätningar, begränsningar oc
 
 ### BB-045 / BB-073 — öppna fullständiga data- och forward-evidenskrav
 
+2026-12-11: PR #150 är mergad, driftsatt och verifierad. Fem aktier kompletterades med
+10 850 Alpaca-observationer; totalt 18 092 i åtta forskningsrevisioner. Aktierna är
+begränsade till explorativ råpris-/volymforskning tills bolagshändelserna är fullständiga.
+[Driftevidens](architecture/finance/dataset-intake-quarantine.md#alpaca-equity-history--production-verification-2026-12-11).
+
 2026-12-10: PR #148 är mergad, driftsatt och verifierad. 7 242 Alpaca ETF-observationer
 2016–2025 har importerats till oföränderliga forskningsrevisioner och SPY har testats i den
 befintliga backtestmotorn. WIKI-historiken och EODHD-insamlingen verifierades efter releasen.
