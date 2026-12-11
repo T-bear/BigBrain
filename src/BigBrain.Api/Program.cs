@@ -37,11 +37,17 @@ public partial class Program
             Console.WriteLine("revision=" + BuildRevision.Current);
             return;
         }
+        var msftDividend = args.Length > 0 && args[0].StartsWith(FinanceMsftDividendReplay.Command, StringComparison.Ordinal);
         var alpacaHistorical = FinanceAlpacaHistoricalResearchCommand.IsCommand(args);
         var historical = FinanceHistoricalResearchCommand.IsCommand(args);
         var enrollment = FinanceRecurringMaintenanceCommand.IsCommand(args);
         var oneShot = FinanceObservationMaintenanceCommand.IsCommand(args);
-        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = oneShot || enrollment || historical || alpacaHistorical ? [] : args, ApplicationName = typeof(Program).Assembly.FullName });
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = oneShot || enrollment || historical || alpacaHistorical || msftDividend ? [] : args, ApplicationName = typeof(Program).Assembly.FullName });
+        if (msftDividend)
+        {
+            Environment.ExitCode = FinanceMsftDividendReplay.Run(args, builder.Configuration, TimeProvider.System, Console.Out);
+            return;
+        }
         if (historical || alpacaHistorical)
         {
             using var stop = new CancellationTokenSource();

@@ -84,6 +84,9 @@ public sealed record BacktestRunConfiguration(IReadOnlyList<string> MarketRevisi
     // Omit absent lineage so every existing configuration/run/checksum keeps its identity.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public BoundedHistoricalBacktestLineage? HistoricalLineage { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public BacktestCashDividendLineage? CashDividendLineage { get; init; }
 }
 public sealed record BacktestFill(string FillId, string InstrumentId, DateOnly IntentSession, DateOnly FillSession,
     string Side, int Quantity, decimal ReferenceOpen, decimal FillPrice, decimal Commission, decimal EstimatedSlippage,
@@ -95,7 +98,11 @@ public sealed record BacktestEvent(int Sequence, DateOnly Session, string Instru
     string? MarketRevisionId, ResearchIntentKind? Intent, string Detail, decimal Cash, int PositionQuantity,
     decimal MarkPrice, decimal Equity);
 public sealed record BacktestEquityPoint(DateOnly Session, decimal Cash, decimal HoldingsValue,
-    decimal TotalEquity, decimal Drawdown);
+    decimal TotalEquity, decimal Drawdown)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? DividendReceivable { get; init; }
+}
 public sealed record BacktestMetrics(decimal InitialEquity, decimal FinalEquity, decimal GrossReturn,
     decimal NetReturn, decimal? AnnualizedReturn, decimal MaxDrawdown, DateOnly? MaxDrawdownDate,
     decimal Volatility, decimal? SharpeLikeRatio, int Trades, int WinningExits, int LosingExits,
@@ -123,6 +130,10 @@ public static class DeterministicBacktestEngine
             configuration.MarketRevisionIds.Contains(x.MarketRevisionId, StringComparer.Ordinal) && UsMarketCalendar.IsSession(x.SessionDate))
             .OrderBy(x => x.SessionDate).ThenBy(x => x.InstrumentId.Value, StringComparer.Ordinal).ToArray();
         if (bars.Length == 0) throw new ArgumentException("The exact pinned market revisions contain no bars in scope.", nameof(market));
+        configuration.CashDividendLineage?.Validate(configuration, bars);
+        var dividends = configuration.CashDividendLineage?.Events ?? [];
+        var receivables = new Dictionary<DateOnly, decimal>();
+        decimal accrued = 0;
         var featureRows = features.Where(x => x.FeatureRevisionId == configuration.FeatureRevisionId)
             .GroupBy(x => (x.InstrumentId, x.SessionDate)).ToDictionary(x => x.Key, x => x.ToArray());
         var positions = configuration.Universe.ToDictionary(x => x, _ => 0, StringComparer.Ordinal);
@@ -135,6 +146,21 @@ public static class DeterministicBacktestEngine
         var realizedWins = 0; var realizedLosses = 0; decimal peak = configuration.InitialCapital; var sequence = 0;
         foreach (var sessionGroup in bars.GroupBy(x => x.SessionDate).OrderBy(x => x.Key))
         {
+            // Entitlement uses the carried position, before any fill at this session's open.
+            foreach (var dividend in dividends.Where(x => x.ExDate == sessionGroup.Key))
+            {
+                var id = configuration.CashDividendLineage!.InstrumentId;
+                var entitlement = positions[id] * dividend.AmountPerShare;
+                receivables.Add(dividend.ExDate, entitlement); accrued += entitlement;
+                DividendEvent(dividend, "DIVIDEND_ENTITLEMENT", entitlement);
+            }
+            foreach (var dividend in dividends.Where(x => x.PayableDate == sessionGroup.Key))
+            {
+                var entitlement = receivables[dividend.ExDate];
+                accrued -= entitlement; cash += entitlement; grossCash += entitlement;
+                receivables.Remove(dividend.ExDate);
+                DividendEvent(dividend, "DIVIDEND_PAYMENT", entitlement);
+            }
             foreach (var stale in pending.Where(x => x.Value.ExpectedFill < sessionGroup.Key).ToArray())
                 Reject(stale.Key, stale.Value, "MISSING_NEXT_SESSION_BAR", sessionGroup.Key);
             var processed = new HashSet<string>(StringComparer.Ordinal);
@@ -184,7 +210,8 @@ public static class DeterministicBacktestEngine
                             attempts.Add(new(AttemptId(id, request.Session, bar.SessionDate, side), id, request.Session,
                                 bar.SessionDate, side, requested, quantity, "FILLED", "FULL_FILL"));
                             events.Add(new(++sequence, bar.SessionDate, id, "SIMULATED_FILL", AtOpen(bar.SessionDate), request.Knowledge,
-                                configuration.FeatureRevisionId, bar.MarketRevisionId, request.Kind, fills[^1].FillId, cash, positions[id], bar.Open, 0));
+                                configuration.FeatureRevisionId, bar.MarketRevisionId, request.Kind, fills[^1].FillId, cash, positions[id], bar.Open,
+                                configuration.CashDividendLineage is null ? 0 : cash + accrued + positions[id] * bar.Open));
                         }
                         else RejectAttempt(id, request, side, requested, requested == 0 ? "ZERO_QUANTITY" : "INSUFFICIENT_CASH");
                     }
@@ -199,7 +226,7 @@ public static class DeterministicBacktestEngine
                 var visible = featureRows.TryGetValue((bar.InstrumentId, bar.SessionDate), out var candidate) ? candidate
                     .Where(x => x.KnowledgeTimeUtc <= bar.KnowledgeTimeUtc).ToArray() : [];
                 var featureMap = visible.Where(x => x.Value.HasValue).ToDictionary(x => x.DefinitionId, x => x.Value!.Value, StringComparer.Ordinal);
-                var equityNow = cash + positions.Sum(x => x.Value * lastMarks.GetValueOrDefault(x.Key));
+                var equityNow = cash + accrued + positions.Sum(x => x.Value * lastMarks.GetValueOrDefault(x.Key));
                 var intent = strategy.Evaluate(new(bar.InstrumentId, bar.SessionDate, bar.KnowledgeTimeUtc, bar.Close, featureMap,
                     new(cash, positions[id], bar.Close, equityNow)));
                 var transition = intent.Kind == ResearchIntentKind.TargetLong && positions[id] == 0 || intent.Kind == ResearchIntentKind.TargetFlat && positions[id] > 0;
@@ -208,14 +235,15 @@ public static class DeterministicBacktestEngine
                     configuration.FeatureRevisionId, bar.MarketRevisionId, intent.Kind, string.Join(',', intent.ReasonCodes), cash,
                     positions[id], bar.Close, equityNow));
             }
-            var holdings = positions.Sum(x => x.Value * lastMarks.GetValueOrDefault(x.Key)); var equity = cash + holdings;
+            var holdings = positions.Sum(x => x.Value * lastMarks.GetValueOrDefault(x.Key)); var equity = cash + holdings + accrued;
             peak = Math.Max(peak, equity); var drawdown = peak == 0 ? 0 : equity / peak - 1m;
-            curve.Add(new(sessionGroup.Key, Round(cash), Round(holdings), Round(equity), Round(drawdown, 12)));
+            curve.Add(new BacktestEquityPoint(sessionGroup.Key, Round(cash), Round(holdings), Round(equity), Round(drawdown, 12))
+            { DividendReceivable = configuration.CashDividendLineage is null ? null : Round(accrued) });
             events.Add(new(++sequence, sessionGroup.Key, "PORTFOLIO", "MARK_TO_MARKET", AtClose(sessionGroup.Key), AtClose(sessionGroup.Key),
                 configuration.FeatureRevisionId, null, null, "daily equity", Round(cash), positions.Values.Sum(), 0, Round(equity)));
         }
         foreach (var remaining in pending.ToArray()) Reject(remaining.Key, remaining.Value, "END_OF_DATA", remaining.Value.ExpectedFill);
-        var grossFinal = grossCash + grossPositions.Sum(x => x.Value * lastMarks.GetValueOrDefault(x.Key));
+        var grossFinal = grossCash + accrued + grossPositions.Sum(x => x.Value * lastMarks.GetValueOrDefault(x.Key));
         var final = curve[^1].TotalEquity; var netReturn = final / configuration.InitialCapital - 1m;
         var grossReturn = grossFinal / configuration.InitialCapital - 1m; var daily = Returns(curve);
         var years = Math.Max(0, curve.Count - 1) / 252d; decimal? annualized = curve.Count >= 30 && years > 0 ? (decimal)(Math.Pow((double)(final / configuration.InitialCapital), 1d / years) - 1d) : null;
@@ -229,11 +257,39 @@ public static class DeterministicBacktestEngine
         var runId = "backtest-" + Hash(Canonical(configuration))[7..23];
         var provisional = new BacktestResult(runId, "", configuration, metrics, fills, events, curve, "RESEARCH",
             ["Raw OHLC is not corporate-action adjusted; results are engineering/research evidence only.",
-                configuration.HistoricalLineage is null ? "One-year current-survivor universe is not robust validation." : "A fixed historical slice with unknown prior exposure is not robust or prospective validation.",
+                configuration.HistoricalLineage is null && configuration.CashDividendLineage is null ? "One-year current-survivor universe is not robust validation." : "A fixed historical slice with unknown prior exposure is not robust or prospective validation.",
                 "Spread and slippage are explicit simulation assumptions, not observed quotes or intraday execution evidence.", "Next-session-open fills assume full liquidity; daily volume is not used as proof of intraday capacity and partial fills are not modeled."], attempts);
         if (configuration.HistoricalLineage is { } historical)
             provisional = provisional with { Limitations = provisional.Limitations.Concat(historical.Limitations).Distinct(StringComparer.Ordinal).ToArray() };
+        if (configuration.CashDividendLineage is not null)
+            provisional = provisional with
+            {
+                Limitations = provisional.Limitations.Concat([
+                "Versioned cash dividends only: carried position at ex-date open, receivable until payable-date open; no automatic reinvestment or split accounting.",
+                "Historical acquisition is retrospective; announcement dates are source claims, not prospective observations.",
+                "Qualified cash events and observed price continuity do not establish complete corporate actions, total return or robustness."
+            ]).ToArray()
+            };
         return provisional with { Checksum = Hash(JsonSerializer.Serialize(provisional, JsonOptions)) };
+
+        void DividendEvent(BacktestCashDividend dividend, string type, decimal entitlement)
+        {
+            var id = configuration.CashDividendLineage!.InstrumentId;
+            var day = type == "DIVIDEND_ENTITLEMENT" ? dividend.ExDate : dividend.PayableDate;
+            events.Add(new(++sequence, day, id, type, AtOpen(day),
+                new DateTimeOffset(dividend.AnnouncementDate.ToDateTime(TimeOnly.MaxValue), TimeSpan.Zero),
+                null, configuration.CashDividendLineage.MarketRevisionId, null,
+                JsonSerializer.Serialize(new
+                {
+                    dividend.ExDate,
+                    dividend.AmountPerShare,
+                    Entitlement = entitlement,
+                    Receivable = accrued,
+                    configuration.CashDividendLineage.EventChecksum
+                }, JsonOptions),
+                cash, positions[id], lastMarks.GetValueOrDefault(id),
+                cash + accrued + positions.Sum(x => x.Value * lastMarks.GetValueOrDefault(x.Key))));
+        }
 
         void Reject(string instrumentId, (ResearchIntentKind Kind, DateOnly Session, DateOnly ExpectedFill, DateTimeOffset Knowledge) request,
             string reason, DateOnly eventSession)
@@ -249,7 +305,7 @@ public static class DeterministicBacktestEngine
             var session = eventSession ?? request.ExpectedFill;
             events.Add(new(++sequence, session, instrumentId, "SIMULATED_REJECTION", AtOpen(session), request.Knowledge,
                 configuration.FeatureRevisionId, null, request.Kind, reason, cash, positions[instrumentId], lastMarks.GetValueOrDefault(instrumentId),
-                cash + positions.Sum(x => x.Value * lastMarks.GetValueOrDefault(x.Key))));
+                cash + accrued + positions.Sum(x => x.Value * lastMarks.GetValueOrDefault(x.Key))));
         }
     }
 

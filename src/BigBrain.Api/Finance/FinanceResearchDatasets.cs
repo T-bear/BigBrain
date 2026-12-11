@@ -216,7 +216,14 @@ internal sealed partial class FinanceDatasetIntakeStore
 
     private static void ValidateWorkbookPackage(string path)
     {
-        using var archive = ZipFile.OpenRead(path);
+        using var stream = File.OpenRead(path);
+        ValidateWorkbookPackage(stream);
+    }
+
+    private static void ValidateWorkbookPackage(Stream stream, bool pinnedIssuerPrinterSettings = false)
+    {
+        stream.Position = 0;
+        using var archive = new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen: true);
         if (archive.Entries.Count is 0 or > MaximumWorkbookEntries) throw new InvalidDataException("Workbook entry count is outside the safety bound.");
         long expanded = 0; var cells = 0L; var sheets = 0;
         foreach (var entry in archive.Entries)
@@ -224,7 +231,9 @@ internal sealed partial class FinanceDatasetIntakeStore
             ValidateArchiveName(entry.FullName); expanded += entry.Length;
             if (expanded > MaximumWorkbookExpandedBytes) throw new InvalidDataException("Workbook expansion exceeds the safety bound.");
             var name = entry.FullName.Replace('\\', '/');
-            if (name.EndsWith(".bin", StringComparison.OrdinalIgnoreCase) || name.Contains("/embeddings/", StringComparison.OrdinalIgnoreCase) ||
+            var isPinnedPrinterSetting = pinnedIssuerPrinterSettings && name is
+                "xl/printerSettings/printerSettings1.bin" or "xl/printerSettings/printerSettings2.bin" or "xl/printerSettings/printerSettings3.bin";
+            if ((name.EndsWith(".bin", StringComparison.OrdinalIgnoreCase) && !isPinnedPrinterSetting) || name.Contains("/embeddings/", StringComparison.OrdinalIgnoreCase) ||
                 name.Contains("/externalLinks/", StringComparison.OrdinalIgnoreCase) || name.Contains("vbaProject", StringComparison.OrdinalIgnoreCase) ||
                 name.Contains("macrosheet", StringComparison.OrdinalIgnoreCase) || name.EndsWith("connections.xml", StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException("Workbook contains an unsupported executable or external feature.");
