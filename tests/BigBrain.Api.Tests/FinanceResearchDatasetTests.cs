@@ -85,7 +85,7 @@ public sealed class FinanceResearchDatasetTests
     [Fact]
     public void WorkbookReportsOhlcAnomaliesAndBacktestRetainsResearchLineage()
     {
-        using var fixture = new Fixture(); fixture.WriteReadyPackage("research.zip", includeAnomalies: true);
+        using var fixture = new Fixture(); fixture.WriteReadyPackage("research.zip", includeAnomalies: true, provider: "Synthetic owner fixture");
         _ = fixture.Scanner.ScanOnce();
         var item = Assert.Single(fixture.Store.ResearchCatalog().Datasets, x => x.Symbol == "GOOG");
         Assert.Equal(1, item.InconsistentOhlc);
@@ -98,6 +98,30 @@ public sealed class FinanceResearchDatasetTests
         Assert.Equal("RESEARCH", result.Status);
         Assert.Equal(1, fixture.Count("backtest_runs", "run_id='" + result.RunId + "'"));
         Assert.Equal(0, fixture.Count("observations", "revision_id='" + item.RevisionId + "'"));
+    }
+
+    [Fact]
+    public void GoogleSourceHoldPreservesRecordedCapabilitiesAndRejectsNewResearch()
+    {
+        using var fixture = new Fixture();
+        fixture.WriteReadyPackage("google.zip");
+        _ = fixture.Scanner.ScanOnce();
+        var item = Assert.Single(fixture.Store.ResearchCatalog().Datasets, x => x.Symbol == "GOOG");
+        Assert.True(item.CurrentSourceUseBlocked);
+        Assert.Equal("Unknown", item.ExternalRights);
+        Assert.Equal(ResearchEligibilityState.EligibleWithLimitations,
+            item.Capabilities.Single(x => x.Purpose == ResearchDatasetPurpose.BoundedHistoricalBacktest).State);
+        Assert.Equal(ResearchEligibilityState.Ineligible,
+            fixture.Store.EnsureExistingCandidateResearchEligibility(item.CandidateId).State);
+        Assert.Throws<InvalidOperationException>(() => fixture.Store.RunBoundedResearchBacktest(item.RevisionId));
+        Assert.Equal(0, fixture.Count("backtest_runs"));
+        Assert.Equal(124, fixture.Count("research_dataset_observations"));
+        var campaign = fixture.Store.RunResearchCampaign(new DateTimeOffset(2026, 12, 11, 0, 0, 0, TimeSpan.Zero));
+        Assert.All(campaign.Results, result =>
+        {
+            Assert.Equal("DATASET_INELIGIBLE", Assert.Single(result.ReasonCodes));
+            Assert.Contains("externalRights.googleFinanceStorageAndReprocessingUnqualified", result.Limitations);
+        });
     }
 
     [Fact]
@@ -150,7 +174,7 @@ public sealed class FinanceResearchDatasetTests
         internal FinanceOwnerDatasetDropScanner Scanner { get; }
 
         internal void WriteReadyPackage(string name, bool includeAnomalies = false, bool manifestCountMismatch = false,
-            string? unsafeEntry = null, string changedNote = "")
+            string? unsafeEntry = null, string changedNote = "", string provider = "Google Finance / GOOGLEFINANCE")
         {
             Directory.CreateDirectory(Options.OwnerDropDirectory);
             var workbookPath = Path.Combine(_root, Guid.NewGuid().ToString("N") + ".xlsx");
@@ -175,8 +199,8 @@ public sealed class FinanceResearchDatasetTests
                 for (var i = 0; i < headers.Length; i++) manifest.Cell(1, i + 1).Value = headers[i];
                 string[][] claims =
                 [
-                    ["googlefinance-nasdaq-goog-test", "GOOG", "Google Finance / GOOGLEFINANCE", "EQUITY", "GOOG", "NASDAQ", "OHLCV", "RAW", "APPROVED_BY_OWNER", "UNKNOWN", manifestCountMismatch ? "99" : "120", changedNote],
-                    ["googlefinance-vix-test", "VIX", "Google Finance / GOOGLEFINANCE", "INDEX", "VIX", "INDEXCBOE", "CLOSE_ONLY", "N/A", "APPROVED_BY_OWNER", "UNKNOWN", "4", "context"]
+                    ["googlefinance-nasdaq-goog-test", "GOOG", provider, "EQUITY", "GOOG", "NASDAQ", "OHLCV", "RAW", "APPROVED_BY_OWNER", "UNKNOWN", manifestCountMismatch ? "99" : "120", changedNote],
+                    ["googlefinance-vix-test", "VIX", provider, "INDEX", "VIX", "INDEXCBOE", "CLOSE_ONLY", "N/A", "APPROVED_BY_OWNER", "UNKNOWN", "4", "context"]
                 ];
                 for (var row = 0; row < claims.Length; row++) for (var column = 0; column < claims[row].Length; column++)
                     manifest.Cell(row + 2, column + 1).Value = claims[row][column];

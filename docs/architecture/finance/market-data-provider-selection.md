@@ -20,6 +20,10 @@
   The nine close-only series remain context/FX only, and the nine OHLCV series require rights and
   an appropriate price basis before a new replay. Keep the existing immutable catalog and avoid
   counting the duplicated GOOG CSV again.
+  The current source-use hold is applied at the bounded backtest and candidate eligibility
+  entry points before observation reads. The catalog retains its original capabilities and
+  external-rights field and exposes a separate current hold. New campaign definitions identify
+  the hold evaluation version; prior campaign evidence remains immutable.
 - **Yahoo Finance.** Read the [current Swedish terms](https://legal.yahoo.com/ie/sv/yahoo/terms/otos/index.html)
   directly; automated collection requires prior express permission for any purpose. The private
   scale and the absence of an SLA do not determine the decision. The [Zenodo deposit](https://zenodo.org/records/20192822)
