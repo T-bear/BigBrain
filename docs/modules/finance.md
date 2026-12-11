@@ -1,5 +1,62 @@
 # Finance module
 
+## Scheduled historical ETF research — local implementation, 2026-12-11
+
+Local, uncommitted continuation on `checkpoint/finance-alpaca-scheduled-research-20261211`,
+based on `3de717a1b6b8791f4100ee294787c7b464fbb289`. This is implementation and synthetic
+verification only; no provider call, actual-data read, production job, commit, push or deployment.
+PR152 and the macro checkpoint are separate integration inputs. The local `origin/main` ref
+already contains PR152 at `fe3518fcd28abd32dc2fbab303a519db79ab8d0d`; this worktree has not
+merged it. Reconcile its source-use policy in `FinanceResearchDatasets`, optional backtest
+configuration fields and `Program` wiring without weakening the Google hold or cash-dividend
+pilot. STANDARD release pinning and actual execution remain separate work.
+
+`Finance:ResearchScheduler:EtfHistorical` adds one disabled-by-default job to the existing
+worker/orchestrator. Enabling requires an explicit zero-offset `AsOfUtc` and
+`RevisionSetChecksum=sha256:63d5408ef48722e42ca89f0fa3b4c2b1952ebce3d2facada46b638db1b8241ff`.
+No activation values are shipped. Version `alpaca-etf-model-free-scheduler-v1` pins the ordered
+SPY/QQQ/IWM revision set listed in the [existing intake evidence](../architecture/finance/dataset-intake-quarantine.md#alpaca-private-etf-history--production-verification-2026-12-10).
+Each revision must contain exactly 2,414 daily raw sessions, 2016-01-04–2025-08-08.
+The receipt artifact hash, request/product/mapping/private-rights evidence, retrieval cutoff,
+page hashes and pagination, exact dates and every stored OHLCV/source-row binding are verified
+before any result is persisted. Reads are limited to the pinned research revisions and their
+retained receipt artifacts. No acquisition, generic provider permission or canonical promotion
+is added. All fixtures generate synthetic receipts through an in-memory transport.
+
+The existing `DeterministicDailyFeatureEngine` builds features independently per ETF.
+Versioned feature set/fingerprint/engine/checksum and exact source/as-of lineage are embedded
+in native results; current EODHD `feature_revisions` are not advanced. Each ETF gets the existing
+buy-and-hold and momentum(20) strategy, conservative costs, 100,000 units of simulated starting
+capital and next-session-open fills. The paired buy-and-hold return is the momentum benchmark.
+Six native `FinanceBacktestPersistence` results retain IDs/checksums, events, fills and equity.
+There is no schema change, new store, package, model, trade capability or adaptive learning entry.
+
+`alpaca-etf-model-free-backtest-v1` uses the scoped calendar
+`us-equities-ny-v1-etf-20250109-closure-v1`: only the documented 2025-01-09 market closure is
+removed. No rows are invented or gaps filled. The nullable calendar field is omitted from legacy
+configuration JSON, retaining the original calendar and identity inputs for prior WIKI,
+one-off SPY and EODHD results.
+
+The job reuses recovery readiness, maintenance pause, fresh resource decisions, the existing
+conditional gate update and atomic scheduler claim. Before claim, deferral is retryable at the
+normal check interval. After claim, cancellation/crash/partial evidence never refunds the budget:
+Started with fewer than six results remains Started; six valid results reconcile to Completed.
+Generic startup recovery explicitly excludes this ETF job. Failed and Completed are terminal;
+changing as-of or revision-set configuration cannot renew the job. Daily superseding/latest
+queries exclude it, preserving the existing current-opportunity semantics.
+
+`LearningOverview.EtfHistoricalEvidence` is separate from the existing WIKI `HistoricalEvidence`
+and adaptive ledger/sessions. It validates native identity/checksum, pinned scope and result
+completeness, retains both positive and negative replay outcomes, and exposes partial/failed
+opportunities. Production source exposure is `Unknown`; fixtures are labelled `synthetic`.
+These are price-only retrospective simulations: raw/no corporate actions, no cash-action
+inference or total return, no holdout, robustness, adaptive or prospective claim, and no
+performance claim beyond deterministic replay. Private-use/retention limitations remain attached.
+
+Verification results are recorded below after the local checks finish. No current production
+checksums or deployment state have been re-read in this task.
+
+
 ## Produktprincip – privat Finance KISS (ägarinriktning 2026-11-27)
 
 Finance ska stödja en användares egna aktieanalyser och eventuellt framtida separat godkända affärer. Håll forskning enkel: källrättsligt tillåtna data, deterministiskt versionsbundna förutsägelser, lokala tidsstämplar, append-orienterad journal, spårbar utvärdering och realistiska risk-/kostnadsmått. Intern tidsstämpel är **inte** oberoende tidsbevis; försök inte uppgradera historiska resultat eller syntetiska tester till styrkt prospektiv evidens. Inför inte enterprise-infrastruktur utan konkret skyddsbehov. Samtidigt får isolering, rättigheter, korrekthet, återställbarhet, finansiella nycklar, kapitalgränser och de accepterade evidenskontrakten aldrig kringgås. Risknivå 2 för RESEARCH är [villkorad](../policy/risk-policy.md#finance--privat-kiss-inriktning-2026-11-27), inte härmed godkänd. Ingen ny dataläsning, handelsrätt eller deployment.

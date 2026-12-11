@@ -10,6 +10,16 @@ Deployment och manuell acceptans kräver separat evidens. Följande ändrar inga
 [aktiv recovery](operations/codex-recovery.md) behåller sina respektive ansvar.
 Alla tidigare statusförlopp finns i [historikarkivet](history/status-before-doc-2a-20261024.md).
 
+## Finance — scheduled ETF research, local continuation 2026-12-11
+
+The existing interrupted implementation is being verified locally on pinned baseline
+`3de717a1b6b8791f4100ee294787c7b464fbb289`. A disabled one-shot SPY/QQQ/IWM historical job
+reuses the Finance scheduler, daily features, native backtests and LearningOverview, with
+separate retrospective evidence and no schema or adaptive-ledger change.
+[Implementation, limitations and verification](modules/finance.md#scheduled-historical-etf-research--local-implementation-2026-12-11).
+PR152/macro reconciliation, STANDARD pin/review and production execution are separate work;
+no commit, push, provider call, actual-data read or deployment occurred here.
+
 ## Finance — Extended Market Memory runtime, 2026-12-11
 
 PR #150 main/API `7d7eb378f308a8e57f5c3dce20b79803750b917c` passed exact CI 48694609993
