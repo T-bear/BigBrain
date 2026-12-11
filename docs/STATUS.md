@@ -10,24 +10,23 @@ Deployment och manuell acceptans kräver separat evidens. Följande ändrar inga
 [aktiv recovery](operations/codex-recovery.md) behåller sina respektive ansvar.
 Alla tidigare statusförlopp finns i [historikarkivet](history/status-before-doc-2a-20261024.md).
 
-## Finance — scheduled ETF research, local continuation 2026-12-11
+## Finance — scheduled ETF research, checkpoint 2026-12-12
 
-The existing interrupted implementation is being verified locally on pinned baseline
-`3de717a1b6b8791f4100ee294787c7b464fbb289`. A disabled one-shot SPY/QQQ/IWM historical job
-reuses the Finance scheduler, daily features, native backtests and LearningOverview, with
-separate retrospective evidence and no schema or adaptive-ledger change.
-[Implementation, limitations and verification](modules/finance.md#scheduled-historical-etf-research--local-implementation-2026-12-11).
-PR152/macro reconciliation, STANDARD pin/review and production execution are separate work;
-no commit, push, provider call, actual-data read or deployment occurred here.
+A one-shot SPY/QQQ/IWM historical job reuses the Finance scheduler, daily features,
+native backtests and LearningOverview, with separate retrospective evidence and no
+schema or adaptive-ledger change. The checkpoint incorporates PR152 and the FRED
+source-selection correction. CI and production execution remain pending.
+[Implementation and limitations](modules/finance.md#scheduled-historical-etf-research--local-implementation-2026-12-11).
 
-## Finance — bounded MSFT cash-dividend pilot, local 2026-12-11
+## Finance — bounded MSFT cash-dividend pilot, runtime 2026-12-11
 
-Uncommitted implementation on `checkpoint/finance-msft-dividend-replay-20261211`, based on
-`3de717a1b6b8791f4100ee294787c7b464fbb289`. Explicit MSFT-only combined-source replay uses
-native engine/persistence; raw-equity capabilities remain exploratory-only. Synthetic tests
-pin old WIKI/ETF checksums. [Exact scope and evidence](architecture/finance/dataset-intake-quarantine.md#msft-issuer-cash-dividend-pilot--local-implementation-2026-12-11).
-Actual issuer artifact execution, independent review and delivery remain with Work.
-No production changes; PR145/schema100, backup rights and full Data Foundation DoD stay open.
+PR #152 main/API `fe3518fcd28abd32dc2fbab303a519db79ab8d0d`, exact CI
+48785641849 and STANDARD deployment PASS. Actual replay twice returned
+`backtest-e0702233c5471451` with identical checksum and 34 cash dividends, and the
+API returns the persisted result. The eight Alpaca revisions (18,092 observations),
+18 Google revisions (154,345 observations, current source hold active), and legacy
+SPY and both WIKI checksums are verified. [Evidence](architecture/finance/dataset-intake-quarantine.md#msft-production-verification-2026-12-11).
+PR145/schema100, rights-qualified complete backup/restore and full Data Foundation DoD remain open.
 
 ## Finance — Extended Market Memory runtime, 2026-12-11
 

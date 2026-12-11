@@ -284,6 +284,25 @@ European region/class/as-of access, and applies session-close point-in-time cuto
 See [ADR 0031](../../adr/0031-finance-macro-knowledge-time-and-us-session-calendar.md).
 No macro revisions are rewritten, and the 72 vintage rows are not a broad causal history.
 
+### MSFT production verification, 2026-12-11
+
+PR #152 merged at `fe3518fcd28abd32dc2fbab303a519db79ab8d0d`; exact main CI
+48785641849 and STANDARD deployment completed. API and Web health were healthy.
+With the verified issuer workbook and acquisition timestamp 2026-12-11T02:31:41.1899039Z,
+two identical maintenance invocations returned `backtest-e0702233c5471451` and
+`sha256:3a7bd213326dc4958f295b218480f56b3519af284f035e18343c002bb59ca973`
+with 34 events. The native API returned the same checksum and 34 configured dividend
+events, gross return 7.5327525, net return 7.5319956, final hypothetical equity USD 853199.56.
+This is bounded retrospective buy-and-hold research with cash dividends, no reinvestment
+or investment recommendation. The native detail endpoint caps the displayed equity curve. Indexed read-only database
+verification confirmed all 2,170 persisted equity points, 34 dividend entitlements and 34
+payments, and the exact checksum. The current scheduler returned Completed with 8/8
+instruments and execution authority NONE; EODHD cadence remained Healthy through December 10. SPY legacy checksum
+`sha256:3296235b435f856bf375540e8584c266ff11aa3a3b4fff2172b029a5cec4bd36`
+and both WIKI checksums remain unchanged. The live research catalog retains all 18,092
+Alpaca and 154,345 Google observations; the current source-use hold is active on all 18
+Google revisions. No canonical eligibility or prospective/adaptive grant was added.
+
 ## Current source decisions (updated 2026-08-31)
 
 - WIKI mirror `kmfranz/trading_pairs`: public-domain evidence is first-party Nasdaq Data Link;
