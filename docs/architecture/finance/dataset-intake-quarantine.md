@@ -122,7 +122,7 @@ checksums were reproduced. The one-off maintenance import recorded three provide
 noncanonical research revisions, each with 2,414 unique raw daily observations covering
 2016-01-04 through 2025-08-08. Direct read-only database verification confirmed the counts,
 coverage, `Pass` external rights within the private scope, `Raw` basis and canonical flag 0.
-The existing calendar reports one missing session per ETF; no data were fabricated or filled.
+The existing calendar reports one missing session per ETF. Direct date-set verification found only 2025-01-09, a [Nasdaq market closure](https://ir.nasdaq.com/news-releases/news-release-details/nasdaq-announces-closure-its-us-markets-honor-national-day-0), with no extra sessions. Retain the original immutable revision and calendar version; no data were fabricated or filled.
 
 | Symbol | Immutable revision ID (suffix after `alpaca-sip-history-`) |
 | --- | --- |

@@ -9,9 +9,10 @@ internal sealed partial class FinanceDatasetIntakeStore
     // Reuses the bounded research tables and eligibility policy. No canonical market/observation write.
     internal FinanceResearchDatasetItem StoreAlpacaHistoricalResearch(AlpacaHistoricalResearchReceipt receipt)
     {
+        var scope = AlpacaHistoricalResearchScope.ForMapping(receipt.Mapping);
         var bytes = receipt.Artifact.ToArray();
         if (AlpacaHistoricalResearchIntake.Hash(bytes) != receipt.ArtifactSha256 || receipt.Rows.IsEmpty ||
-            receipt.Request.ProviderDataset != AlpacaHistoricalResearchIntake.Dataset ||
+            receipt.Request.ProviderDataset != scope.Dataset ||
             receipt.Normalized.Journal.Outcome != AcquisitionOutcome.Accepted)
             throw new InvalidDataException("Historical Alpaca sealed receipt rejected.");
         var id = receipt.Request.DestinationRevision.Id.Value;
@@ -24,14 +25,14 @@ internal sealed partial class FinanceDatasetIntakeStore
         var candidate = new ExternalDatasetCandidate(id, "Alpaca", "https://data.alpaca.markets/v2/stocks/" + receipt.Mapping.ProviderReference + "/bars",
             "Alpaca", "historical-receipt.json",
             new(DatasetLicenseClass.CompatibleOther, "Private personal Basic SIP; restricted, not public domain",
-                AlpacaHistoricalResearchIntake.OwnerEvidence, new(2026, 12, 4),
+                scope.OwnerEvidence, scope.ReviewedOn,
                 "Owner-supplied Work inspection: private support 2026-09-06 historical SIP same as IEX; 2026-09-09 private processing and retention. Nasdaq conditions apply.",
                 DatasetEvidenceResult.Pass, true, "Alpaca / underlying exchanges; no redistribution or commercial use"),
             "Provider REST history; exact asof 2026-12-03; raw; historical retrieval, not prospective evidence",
             DatasetPriceBasis.Raw, DatasetSurvivorshipBias.CurrentConstituentsOnly,
             OwnerRightsDecision: DatasetOwnerRightsDecision.ApprovedByOwner,
-            OwnerRightsEvidence: AlpacaHistoricalResearchIntake.OwnerEvidence, OwnerDeclaredPriceBasis: "Raw",
-            CanonicalProduct: AlpacaHistoricalResearchIntake.Product);
+            OwnerRightsEvidence: scope.OwnerEvidence, OwnerDeclaredPriceBasis: "Raw",
+            CanonicalProduct: scope.Product);
         Discover(candidate, receipt.IsFixture ? "deterministic-transport-fixture" : "explicit-one-off-provider-rest");
         _quarantine.EnsureDownloadSpace(bytes.Length);
         var path = _quarantine.PrepareDownloadPath(id, candidate.OriginalFilename);
@@ -60,18 +61,23 @@ internal sealed partial class FinanceDatasetIntakeStore
         {
             "HistoricalRetrievalNotProspectiveOrPointInTime", "RawPricesNoCorporateActionsOrTotalReturn",
             "PrivatePersonalResearchOnlyNoRedistribution", "NasdaqConditionsApply", "RestrictedProviderTaggedRetention",
-            "FixedEtfSelectionNotPointInTimeUniverse", "ExactAsOf2026-12-03", "NoExecutionEligibility",
+            scope.Type == InstrumentType.Etf ? "FixedEtfSelectionNotPointInTimeUniverse" : "FixedEquitySelectionNotPointInTimeUniverse",
+            "ExactAsOf2026-12-03", "NoExecutionEligibility",
             "CalendarUsEquitiesNyV1ExceptionalClosureCompletenessLimited"
         };
+        if (scope.Type == InstrumentType.Equity)
+            limitations.AddRange(["IncompleteCorporateActionsIncludingSplitsAndSpinoffs",
+                "ExploratoryRawPriceVolumeQualityOnly", "NoReturnDependentResearch", "NoAdaptiveLedgerAdmission"]);
         if (missing > 0) limitations.Add("MissingSessionsNotFilled");
         if (receipt.IsFixture) limitations.Add("DeterministicFixtureNotAcquiredMarketEvidence");
         var eligibility = ResearchDatasetEligibilityPolicyV1.Evaluate(new(ResearchDatasetClass.DailyOhlcv,
-            DatasetOwnerRightsDecision.ApprovedByOwner, AlpacaHistoricalResearchIntake.OwnerEvidence,
+            DatasetOwnerRightsDecision.ApprovedByOwner, scope.OwnerEvidence,
             DatasetEvidenceResult.Pass, DatasetEvidenceResult.Pass, DatasetEvidenceResult.Pass,
             DatasetEvidenceResult.Pass, DatasetEvidenceResult.Unknown, limitations));
+        eligibility = scope.RestrictEligibility(eligibility);
         var rows = receipt.Rows.Select((r, i) => new ResearchObservation(r.Date, r.Open, r.High, r.Low, r.Close, r.Volume, i + 1)).ToList();
         var dataset = new ParsedResearchDataset(id, receipt.Request.DestinationRevision.DatasetId.Value,
-            receipt.Mapping.ProviderReference, "Alpaca / " + AlpacaHistoricalResearchIntake.Product, "ETF",
+            receipt.Mapping.ProviderReference, "Alpaca / " + scope.Product, scope.Type == InstrumentType.Etf ? "ETF" : "Equity",
             receipt.Mapping.ProviderReference, receipt.Mapping.Mic, ResearchDatasetClass.DailyOhlcv,
             receipt.ArtifactSha256, "", receipt.ArtifactSha256, rows, rows.Count, 0, 0, 0, 0, 0, 0, 0, 0, missing, 0, 0,
             DatasetEvidenceResult.Pass, DatasetOwnerRightsDecision.ApprovedByOwner, DatasetEvidenceResult.Pass, "Raw", eligibility, limitations);
