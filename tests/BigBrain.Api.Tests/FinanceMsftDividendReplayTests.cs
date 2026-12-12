@@ -141,6 +141,10 @@ public sealed class FinanceMsftDividendReplayTests
         var raw = Assert.Single(f.Store.ResearchCatalog().Datasets);
         Assert.Throws<InvalidOperationException>(() => f.Store.RunBoundedResearchBacktest(raw.RevisionId));
         var result = FinanceDatasetIntakeStore.EvaluateMsftDividendReplay(item, bars, Lineage(bars));
+        // Captured on main 280dd390 using generated prices/events only, never the actual issuer artifact.
+        var identity = result.RunId + "|" + result.Checksum + "|" +
+            FinanceMsftDividendReplay.Hash(JsonSerializer.SerializeToUtf8Bytes(result, JsonSerializerOptions.Web));
+        Assert.Equal("backtest-cb08e6650d45b633|sha256:9d71eba171529328ecf6189ca4aae7118788dc7f18fb9502319ee14c975ac90d|4febef39665d3257b93675611684ca2e6431e0dddae173cfd60d29b66982cf1a", identity);
         Assert.Single(result.Fills); Assert.Equal(34, result.Events.Count(x => x.Type == "DIVIDEND_PAYMENT"));
         using var db = new SqliteConnection($"Data Source={f.Market.DatabasePath}"); db.Open();
         Assert.True(FinanceBacktestPersistence.PersistBacktest(db, result));
@@ -161,9 +165,11 @@ public sealed class FinanceMsftDividendReplayTests
     [InlineData("snapshot")]
     [InlineData("missing-event")]
     [InlineData("missing-session")]
+    [InlineData("settlement-v2")]
     public async Task ExactSourceAndContextRestrictionsFailClosed(string failure)
     {
         using var f = new FinanceResearchDatasetTests.Fixture(); var item = await Item(f); var bars = Bars(); var lineage = Lineage(bars);
+        if (failure == "settlement-v2") lineage = lineage with { Version = BacktestCashDividendLineage.SessionSettlementVersion };
         item = failure switch
         {
             "symbol" => item with { Symbol = "AAPL" },

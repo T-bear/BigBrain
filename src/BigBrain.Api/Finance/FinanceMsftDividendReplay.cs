@@ -115,7 +115,8 @@ internal sealed partial class FinanceDatasetIntakeStore
         IReadOnlyList<BacktestMarketBar> bars, BacktestCashDividendLineage lineage)
     {
         FinanceMsftDividendReplay.RequirePriceIdentity(item);
-        if (lineage.SourceUrl != FinanceMsftDividendReplay.SourceUrl || lineage.SourceArtifactSha256 != FinanceMsftDividendReplay.WorkbookHash ||
+        if (lineage.Version != BacktestCashDividendLineage.CurrentVersion ||
+            lineage.SourceUrl != FinanceMsftDividendReplay.SourceUrl || lineage.SourceArtifactSha256 != FinanceMsftDividendReplay.WorkbookHash ||
             lineage.QualificationEvidence != FinanceMsftDividendReplay.Evidence || lineage.Events.Length != 34 ||
             lineage.PriceSnapshotSha256 != FinanceMsftDividendReplay.Hash(JsonSerializer.SerializeToUtf8Bytes(bars)) ||
             bars.Count != 2170 || bars[0].SessionDate != FinanceMsftDividendReplay.From || bars[^1].SessionDate != FinanceMsftDividendReplay.To ||
