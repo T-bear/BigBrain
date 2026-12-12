@@ -835,6 +835,9 @@ ETF_SCHEDULER_BLOBS = {
     'src/BigBrain.Modules/Finance/MacroResearch.cs': {'beforeBlob': 'a77b2bea687b73218d3f5ebdff6e972912564a21', 'afterBlob': '9bfcefc9e9f9bd56957db3338f80699f12d7b5e9'},
 }
 
+ETF_REGIME_PATH = 'src/BigBrain.Api/Finance/FinanceEndpoints.cs'
+ETF_REGIME_RUNTIME_BEFORE = 'f8324ce6a953731a99c9b6e3a3e2c3c098747500'
+
 ETF_SCHEDULER_SETTINGS = {
     'Finance__ResearchScheduler__EtfHistorical__Enabled': 'true',
     'Finance__ResearchScheduler__EtfHistorical__AsOfUtc': '2026-12-11T17:30:00.0000000+00:00',
@@ -913,10 +916,21 @@ def latency_source_contract(revision):
 def latency_release_changes(revision, contract):
     prior = contract['priorRevision']
     if prior in (WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE):
-        yield from latency_release_changes(prior, contract['priorSourcePlan'])
+        regime_runtime = None
+        for path, before, after in latency_release_changes(prior, contract['priorSourcePlan']):
+            if prior == ETF_SCHEDULER_BASE and path == ETF_REGIME_PATH:
+                regime_runtime = after
+            yield path, before, after
         for path, spec in contract['changes'].items():
             before = None if spec['beforeBlob'] is None else git_file(prior, path)
-            yield path, before, git_file(revision, path)
+            after = git_file(revision, path)
+            if prior == ETF_SCHEDULER_BASE and path == ETF_REGIME_PATH:
+                # The composed predecessor differs from its Git tree. Bind its exact bytes
+                # and install the accepted endpoint with the HTTP research execution denial.
+                need(regime_runtime is not None and blob_id(regime_runtime) == ETF_REGIME_RUNTIME_BEFORE,
+                     'EtfRegimeRuntimeBaselineChanged')
+                before = regime_runtime
+            yield path, before, after
         return
     if prior == SCHEMA_COMPAT_BASE:
         yield from latency_changes(prior, True, True)
