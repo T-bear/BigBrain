@@ -284,9 +284,33 @@ internal static class FinanceDatasetMaintenanceCommand
     internal static bool TryRun(string[] args, IConfiguration configuration)
     {
         if (args.Length == 0 || args[0] is not ("finance-dataset-intake" or "finance-owner-drop-scan" or
-            "finance-research-dataset-catalog" or "finance-research-backtest" or "finance-candidate-research-eligibility" or "finance-research-campaign")) return false;
+            "finance-research-dataset-catalog" or "finance-research-backtest" or "finance-wiki-goog-research" or "finance-candidate-research-eligibility" or "finance-research-campaign")) return false;
         var market = configuration.GetSection(EodhdFinanceOptions.Section).Get<EodhdFinanceOptions>() ?? new();
         var options = configuration.GetSection(FinanceDatasetOptions.Section).Get<FinanceDatasetOptions>() ?? new();
+        if (args[0] == "finance-wiki-goog-research")
+        {
+            if (args.Length != 2 || !DateTimeOffset.TryParseExact(args[1], "O", CultureInfo.InvariantCulture,
+                    DateTimeStyles.None, out var inspected) || inspected.Offset != TimeSpan.Zero || inspected > DateTimeOffset.UtcNow)
+                throw new ArgumentException("Use finance-wiki-goog-research <inspection-time-utc-in-roundtrip-format>.");
+            var path = Path.Combine(options.QuarantineDirectory, "runtime-input", "WIKI_PRICES.csv");
+            if (new FileInfo(path).LinkTarget is not null)
+                throw new InvalidDataException("A linked WIKI artifact is outside the retained-source boundary.");
+            using var source = File.OpenRead(path);
+            var receipt = WikiGoogResearchIntake.PrepareRetained(source, inspected);
+            var researchStore = FinanceDatasetIntakeStore.OpenInitializedForHistoricalImport(market, options);
+            var dataset = researchStore.StoreWikiGoogResearch(receipt);
+            var result = researchStore.RunBoundedResearchBacktest(dataset.RevisionId);
+            Console.WriteLine(JsonSerializer.Serialize(new
+            {
+                dataset.RevisionId,
+                dataset.ObservationCount,
+                dataset.CoverageFrom,
+                dataset.CoverageTo,
+                result.RunId,
+                result.Checksum
+            }, OutputJson));
+            return true;
+        }
         if (args[0] == "finance-research-backtest")
         {
             if (args.Length != 2) throw new ArgumentException("Use finance-research-backtest <research-revision-id>.");
