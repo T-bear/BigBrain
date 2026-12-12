@@ -1,5 +1,19 @@
 # Finance module
 
+## Bounded WIKI GOOG replacement — 2026-12-12
+
+The maintenance command `finance-wiki-goog-research <inspection-time-utc>` validates the
+pinned retained WIKI artifact before opening existing Finance storage. Reuse the same UTC
+round-trip timestamp for repeat execution. Only Google Inc. Class C prices from the exchange
+listing on 2014-04-03 through 2015-10-01 are eligible for the new, separate research revision.
+No pre-listing or post-successor rows are stored. No canonical promotion, source stitching,
+cash or split adjustment, eligibility for holdout, prospective learning, or trading authority
+follows. The representative native buy-and-hold replay uses raw prices and conservative costs.
+The [issuer's 2015 adjustment payment](https://abc.xyz/assets/investor/static/pdf/2015Q1_google_earnings_release.pdf)
+and [successor conversion](https://www.sec.gov/Archives/edgar/data/1652044/000119312515336577/d82837d8k12b.htm)
+make the source limitations material. A zero action count in this slice does not establish
+a complete corporate-action history. The original WIKI and Google research identities are retained.
+
 ## Scheduled historical ETF research — local implementation, 2026-12-11
 
 Published checkpoint `checkpoint/finance-alpaca-scheduled-research-20261211` incorporates
