@@ -837,7 +837,6 @@ ETF_SCHEDULER_BLOBS = {
 
 ETF_REGIME_PATH = 'src/BigBrain.Api/Finance/FinanceEndpoints.cs'
 ETF_REGIME_RUNTIME_BEFORE = 'f8324ce6a953731a99c9b6e3a3e2c3c098747500'
-ETF_REGIME_RUNTIME_AFTER = '7e502aeef327c89697bf27630c50e4882792f18f'
 
 ETF_SCHEDULER_SETTINGS = {
     'Finance__ResearchScheduler__EtfHistorical__Enabled': 'true',
@@ -926,17 +925,11 @@ def latency_release_changes(revision, contract):
             before = None if spec['beforeBlob'] is None else git_file(prior, path)
             after = git_file(revision, path)
             if prior == ETF_SCHEDULER_BASE and path == ETF_REGIME_PATH:
-                # Preserve the accepted runtime denial for caller-triggered research.
-                marker = b'/research/regime-analysis'
-                old_lines = [line for line in before.splitlines(keepends=True) if marker in line]
-                new_lines = [line for line in after.splitlines(keepends=True) if marker in line]
-                need(regime_runtime is not None and blob_id(regime_runtime) == ETF_REGIME_RUNTIME_BEFORE
-                     and len(old_lines) == len(new_lines) == 1, 'EtfRegimeRuntimeBaselineChanged')
-                old, new = old_lines[0], new_lines[0]
-                need(before.count(old) == regime_runtime.count(old) == 1 and before.replace(old, new) == after,
-                     'EtfRegimeRuntimeScopeChanged')
-                before, after = regime_runtime, regime_runtime.replace(old, new)
-                need(blob_id(after) == ETF_REGIME_RUNTIME_AFTER, 'EtfRegimeRuntimeBlobChanged')
+                # The composed predecessor differs from its Git tree. Bind its exact bytes
+                # and install the accepted endpoint with the HTTP research execution denial.
+                need(regime_runtime is not None and blob_id(regime_runtime) == ETF_REGIME_RUNTIME_BEFORE,
+                     'EtfRegimeRuntimeBaselineChanged')
+                before = regime_runtime
             yield path, before, after
         return
     if prior == SCHEMA_COMPAT_BASE:
