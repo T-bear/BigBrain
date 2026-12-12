@@ -368,6 +368,29 @@ Historical downloads retain acquisition knowledge time and revised-history class
 [NASDAQCOM](https://fred.stlouisfed.org/series/NASDAQCOM) and [VIXCLS](https://fred.stlouisfed.org/series/VIXCLS)
 remain series-specific decisions. [Cboe publishes a separate VIX historical download](https://www.cboe.com/tradable_products/vix/vix-historical-data/) from 1990. Its intended-use classification remains open. No index payload was imported.
 
+### Bounded GOOG replay and retirement follow-up
+
+With the retained public-domain WIKI file mounted read-only and no provider network,
+the candidate imported 378 pre-successor GOOG Class C observations (2014-04-03–2015-10-01)
+into a fresh isolated database. The native buy-and-hold replay yielded
+`backtest-f2afb968f911583a` with
+`sha256:682157304da0d3615bb03d10490f0e3fc829f209b6fb9611b15b87e51af5de63`.
+A repeat using the same inspection time returned the same revision and result.
+This verifies an actual-source historical price replay in isolation. Post-successor data,
+total return and production admission remain open. The 2015 issuer Class C adjustment
+and successor conversion are linked in the [module description](../../modules/finance.md#bounded-wiki-goog-replacement--2026-12-12).
+
+The older completed campaign recorded 24 attempts, all inconclusive, and zero robust
+candidates. Its source and disposition metadata can be distinguished from the numeric
+legacy GOOG replay. The December PR139 recovery snapshot also carries catalog metadata
+for all 18 held workbook revisions and both legacy dependency identities. Add that
+existing copy to the retirement scope and keep it outside new copy or restore activity.
+
+[Cboe's website content policy](https://www.cboe.com/use-of-content/) requires advance
+approval for data reuse. Existing `volatility.20` measures realized volatility from
+raw closes and is available as separately labelled research context. It has a different
+definition from VIX implied volatility.
+
 ### Retirement dependencies and migration ordering
 
 The 18 research revisions reference workbook candidate `owner-drop-9ed0c61e407dabaefa708b27`
