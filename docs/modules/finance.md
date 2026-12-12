@@ -1201,6 +1201,18 @@ Adjusted-price research requires an explicit revision capability. Production aud
 
 Macro Memory migration 93 adds provider-neutral provider/region/unit/frequency and explicit FX base/quote metadata. The bounded packs are Riksbank `SECBREPOEFF`, `SEKEURPMI`, `SEKUSDPMI` and ECB `EXR.D.USD.EUR.SP00.A`, `EXR.D.SEK.EUR.SP00.A`, `FM.D.U2.EUR.4F.KR.MRR_FR.LEV`. `EUR/SEK` means SEK per EUR. Current-history bootstrap is `REVISED_HISTORY_EXPLORATORY`; only exact evidence-class as-of queries are allowed and causal requests never fall back. Acquisition remains an unscheduled maintenance capability.
 
+The bounded BB-045/073/082 extension (2026-12-12) adds daily Riksbank `SEKGBPPMI`
+(`GBP/SEK`: GBP base, SEK quote, SEK per GBP) to the existing catalog, provider
+allowlist and promotion parser. It retains the declared source Sveriges Riksbank,
+Sweden group, `LocalResearchAttributionRequired`, positive FX validation and
+acquisition UTC as revised-history knowledge time. Historical reference dates
+never confer point-in-time causal admission. Keep Nasdaq-origin observations
+through 2023-11-24 and ECB-derived observations from 2023-11-27 in separate source
+artifact/revision intervals through the existing promotion entry point; no new
+permanent processing is introduced. Work owns actual rights registration,
+rollout and source retirement. This code extension uses synthetic verification
+only and leaves Finance at `RESEARCH / 0 SEK / NONE`.
+
 ## Future account/strategy isolation safeguard (BB-106)
 
 Any future brokerage portfolio must bind an explicit account identity to its strategy objective, risk
