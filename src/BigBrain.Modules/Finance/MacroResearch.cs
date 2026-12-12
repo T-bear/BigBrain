@@ -30,7 +30,8 @@ public static class EuropeanMacroPackV1
     [
         new("SECBREPOEFF","Swedish policy rate","Percent","Daily","Sveriges Riksbank","LocalResearchAttributionRequired","level"),
         new("SEKEURPMI","EUR/SEK","SEK per EUR","Daily","Sveriges Riksbank","LocalResearchAttributionRequired","source observation"),
-        new("SEKUSDPMI","USD/SEK","SEK per USD","Daily","Sveriges Riksbank","LocalResearchAttributionRequired","source observation")
+        new("SEKUSDPMI","USD/SEK","SEK per USD","Daily","Sveriges Riksbank","LocalResearchAttributionRequired","source observation"),
+        new("SEKGBPPMI","GBP/SEK","SEK per GBP","Daily","Sveriges Riksbank","LocalResearchAttributionRequired","source observation")
     ];
     public static readonly IReadOnlyList<MacroSeriesDefinition> Ecb =
     [

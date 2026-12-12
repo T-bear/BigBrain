@@ -871,11 +871,63 @@ def etf_scheduler_environment(env):
     return {**env, **ETF_SCHEDULER_SETTINGS}
 
 
+GBP_FX_BASE = '06acd29b1a559d7b1b509842ad2c49e3582acb48'
+GBP_FX_BLOBS = {
+    'src/BigBrain.Api/Finance/EuropeanMacroProviders.cs': {'beforeBlob': '67a95061c9f8a2e8d33a891a4d08ad6885808667', 'afterBlob': 'ba2a33ea81e0e9815a8e925486bd9aeea3acf4d1'},
+    'src/BigBrain.Api/Finance/FinanceMacroMemory.cs': {'beforeBlob': 'aa70366a250dc80ccd0e32cddda2a156fedab860', 'afterBlob': 'c11b9136c28aacae1e27341d44ce4d7e27741769'},
+    'src/BigBrain.Modules/Finance/MacroResearch.cs': {'beforeBlob': '9bfcefc9e9f9bd56957db3338f80699f12d7b5e9', 'afterBlob': '93b42946f2b1f398eed5a56f9138148cddb9199b'},
+}
+
+def gbp_fx_source_plan(revision):
+    command(['git', 'merge-base', '--is-ancestor', GBP_FX_BASE, revision])
+    prior = etf_scheduler_source_plan(GBP_FX_BASE)
+    changed = set(command(['git', 'diff', '--name-only', GBP_FX_BASE, revision, '--',
+                           *MEDIA_INPUTS, 'infrastructure/', 'compose.test.yaml']).decode().splitlines())
+    need(changed == GBP_FX_BLOBS.keys(), 'GbpFxSourceChanged')
+    for path, spec in GBP_FX_BLOBS.items():
+        need(blob_id(git_file(GBP_FX_BASE, path)) == spec['beforeBlob'], 'GbpFxBaselineChanged')
+        need(blob_id(git_file(revision, path)) == spec['afterBlob'], 'GbpFxBlobChanged')
+    return {'mode': 'finance-riksbank-gbp-fx-api', 'priorRevision': GBP_FX_BASE,
+            'changes': copy.deepcopy(GBP_FX_BLOBS), 'roles': ['api'],
+            'runtimeSettings': {}, 'priorSourcePlan': prior}
+
+
+WIKI_GOOG_BASE = '2bd6de18a39742bb5470cf8d11f7e62c34472007'
+WIKI_GOOG_BLOBS = {
+    'src/BigBrain.Api/Finance/FinanceDatasetIntake.cs': {'beforeBlob': '5d73d1f63aafa1d0c300d41e5f4e15df592ce367', 'afterBlob': '2303c119203198b23fa31f873c5c321991e8dc0e'},
+    'src/BigBrain.Api/Finance/FinanceResearchDatasets.cs': {'beforeBlob': 'a3c72dc8e5206fc6ec4104f4c0859ec804558848', 'afterBlob': 'b631ce82371139af1cc8f740b12b022eed63033d'},
+    'src/BigBrain.Api/Finance/FinanceWikiGoogResearch.cs': {'beforeBlob': None, 'afterBlob': 'a208b008af66a1aeaea50bf2e9fc408130910d33'},
+    'src/BigBrain.Api/Finance/WikiGoogResearchIntake.cs': {'beforeBlob': None, 'afterBlob': '8715513172bd15e7e286e7a8ac20b2d807d2c57e'},
+    'src/BigBrain.Modules/Finance/CanonicalMarketData.cs': {'beforeBlob': 'a6fb33f4f9446a76a0cddc0eab2fc0e744530c22', 'afterBlob': 'f666f51f77617aff71e475873cc775735f7570cf'},
+}
+
+def wiki_goog_source_plan(revision):
+    command(['git', 'merge-base', '--is-ancestor', WIKI_GOOG_BASE, revision])
+    prior = gbp_fx_source_plan(WIKI_GOOG_BASE)
+    changed = set(command(['git', 'diff', '--name-only', WIKI_GOOG_BASE, revision, '--',
+                           *MEDIA_INPUTS, 'infrastructure/', 'compose.test.yaml']).decode().splitlines())
+    need(changed == WIKI_GOOG_BLOBS.keys(), 'WikiGoogSourceChanged')
+    for path, spec in WIKI_GOOG_BLOBS.items():
+        before = spec['beforeBlob']
+        if before is None:
+            need(not command(['git', 'ls-tree', WIKI_GOOG_BASE, '--', path]), 'WikiGoogBaselineChanged')
+        else:
+            need(blob_id(git_file(WIKI_GOOG_BASE, path)) == before, 'WikiGoogBaselineChanged')
+        need(blob_id(git_file(revision, path)) == spec['afterBlob'], 'WikiGoogBlobChanged')
+    return {'mode': 'finance-wiki-goog-research-api', 'priorRevision': WIKI_GOOG_BASE,
+            'changes': copy.deepcopy(WIKI_GOOG_BLOBS), 'roles': ['api'],
+            'runtimeSettings': {}, 'priorSourcePlan': prior}
+
+
 def latency_source_contract(revision):
     need(re.fullmatch(SHA, revision), 'InvalidRevision')
     command(['git', 'merge-base', '--is-ancestor', LATENCY_RUNTIME, revision])
     paths = set(command(['git', 'diff', '--name-only', LATENCY_RUNTIME, revision, '--',
                          *MEDIA_INPUTS, 'infrastructure/', 'compose.test.yaml']).decode().splitlines())
+    if 'src/BigBrain.Api/Finance/WikiGoogResearchIntake.cs' in paths:
+        return wiki_goog_source_plan(revision)
+    if 'src/BigBrain.Api/Finance/EuropeanMacroProviders.cs' in paths:
+        return gbp_fx_source_plan(revision)
     if 'src/BigBrain.Api/Finance/FinanceEtfResearchScheduler.cs' in paths:
         return etf_scheduler_source_plan(revision)
     if 'src/BigBrain.Api/Finance/FinanceMsftDividendReplay.cs' in paths:
@@ -915,7 +967,7 @@ def latency_source_contract(revision):
 
 def latency_release_changes(revision, contract):
     prior = contract['priorRevision']
-    if prior in (WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE):
+    if prior in (WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE, GBP_FX_BASE, WIKI_GOOG_BASE):
         regime_runtime = None
         for path, before, after in latency_release_changes(prior, contract['priorSourcePlan']):
             if prior == ETF_SCHEDULER_BASE and path == ETF_REGIME_PATH:
@@ -950,6 +1002,8 @@ def require_preserved_eodhd_setting(plan, enable):
         need(plan['priorRevision'] != ALPACA_EQUITY_BASE, 'AlpacaEquitySettingsChanged')
         need(plan['priorRevision'] != MSFT_DIVIDEND_BASE, 'MsftDividendSettingsChanged')
         need(plan['priorRevision'] != ETF_SCHEDULER_BASE, 'EtfSchedulerSettingsChanged')
+        need(plan['priorRevision'] != GBP_FX_BASE, 'GbpFxSettingsChanged')
+        need(plan['priorRevision'] != WIKI_GOOG_BASE, 'WikiGoogSettingsChanged')
 
 
 def eodhd_environment(env):
@@ -1040,7 +1094,7 @@ def latency_provenance(originals):
 
 def lineage_provenance(originals, revision=LINEAGE_BASE):
     # Reuse the same receipt validation for the one additional, fixed PR143 hop.
-    need(revision in (LINEAGE_BASE, WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE), 'LatencyPriorRevisionChanged')
+    need(revision in (LINEAGE_BASE, WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE, GBP_FX_BASE, WIKI_GOOG_BASE), 'LatencyPriorRevisionChanged')
     api = originals['api']
     need(api['Config']['Labels'].get('org.opencontainers.image.revision') == revision, 'LatencyRuntimeChanged')
     if revision != LINEAGE_BASE:
@@ -1070,7 +1124,7 @@ def lineage_provenance(originals, revision=LINEAGE_BASE):
                    ALPACA_HISTORICAL_BASE: WIKI_SCHEDULER_BASE,
                    ALPACA_EQUITY_BASE: ALPACA_HISTORICAL_BASE,
                    MSFT_DIVIDEND_BASE: ALPACA_EQUITY_BASE,
-                   ETF_SCHEDULER_BASE: MSFT_DIVIDEND_BASE}[revision]
+                   ETF_SCHEDULER_BASE: MSFT_DIVIDEND_BASE, GBP_FX_BASE: ETF_SCHEDULER_BASE, WIKI_GOOG_BASE: GBP_FX_BASE}[revision]
     previous_proof = latency_prior_provenance(old, predecessor)
     need(previous_proof == prior, 'LatencyPriorProvenanceChanged')
     expected = {**latency_source_contract(revision), 'acceptedMain': revision,
@@ -1110,7 +1164,7 @@ def lineage_provenance(originals, revision=LINEAGE_BASE):
 
 
 def latency_prior_provenance(originals, revision):
-    if revision in (WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE):
+    if revision in (WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE, GBP_FX_BASE, WIKI_GOOG_BASE):
         return lineage_provenance(originals, revision)
     if revision == LINEAGE_BASE:
         return lineage_provenance(originals)
@@ -2026,7 +2080,7 @@ class Deployment:
                                   and old['Image'] == OVERVIEW_API_IMAGE)
             allowed = allowed or (self.finance_operational_release
                                   and prior['Config'].get('Labels', {}).get('org.opencontainers.image.revision') in (
-                                      (LATENCY_RUNTIME, LINEAGE_BASE, WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE) if self.finance_latency_release and role == 'api'
+                                      (LATENCY_RUNTIME, LINEAGE_BASE, WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE, GBP_FX_BASE, WIKI_GOOG_BASE) if self.finance_latency_release and role == 'api'
                                       else (OPERATIONAL_RUNTIME,))
                                   and label == old['Config']['Labels'].get(MEDIA_COMPOSITE_LABEL))
             need(allowed or not label, 'CompositeRuntimeRequiresReview')

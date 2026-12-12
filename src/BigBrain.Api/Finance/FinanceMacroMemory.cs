@@ -86,7 +86,7 @@ internal sealed class FinanceMacroMemory
     }
     private static IReadOnlyList<MacroObservation> ParseRiksbank(string seriesId, MacroSeriesDefinition definition, byte[] json, DateTimeOffset acquired)
     {
-        using var doc = JsonDocument.Parse(json); if (doc.RootElement.ValueKind != JsonValueKind.Array) throw new InvalidDataException("Riksbank response must be an array."); var hash = "sha256:" + Convert.ToHexString(SHA256.HashData(json)).ToLowerInvariant(); var result = new List<MacroObservation>(); foreach (var row in doc.RootElement.EnumerateArray()) { if (!DateOnly.TryParseExact(row.GetProperty("date").GetString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) || !row.GetProperty("value").TryGetDecimal(out var value)) throw new InvalidDataException("Malformed Riksbank observation."); var fx = seriesId switch { "SEKEURPMI" => ("EUR", "SEK"), "SEKUSDPMI" => ("USD", "SEK"), _ => (null, null) }; result.Add(new(seriesId, date, value, acquired, acquired, DateOnly.FromDateTime(acquired.UtcDateTime), new(9999, 12, 31), hash, MacroEvidenceClass.RevisedHistoryExploratory, "RIKSBANK", MacroRegion.Sweden, definition.Units, definition.Frequency, fx.Item1, fx.Item2)); }
+        using var doc = JsonDocument.Parse(json); if (doc.RootElement.ValueKind != JsonValueKind.Array) throw new InvalidDataException("Riksbank response must be an array."); var hash = "sha256:" + Convert.ToHexString(SHA256.HashData(json)).ToLowerInvariant(); var result = new List<MacroObservation>(); foreach (var row in doc.RootElement.EnumerateArray()) { if (!DateOnly.TryParseExact(row.GetProperty("date").GetString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) || !row.GetProperty("value").TryGetDecimal(out var value)) throw new InvalidDataException("Malformed Riksbank observation."); var fx = seriesId switch { "SEKEURPMI" => ("EUR", "SEK"), "SEKUSDPMI" => ("USD", "SEK"), "SEKGBPPMI" => ("GBP", "SEK"), _ => (null, null) }; result.Add(new(seriesId, date, value, acquired, acquired, DateOnly.FromDateTime(acquired.UtcDateTime), new(9999, 12, 31), hash, MacroEvidenceClass.RevisedHistoryExploratory, "RIKSBANK", MacroRegion.Sweden, definition.Units, definition.Frequency, fx.Item1, fx.Item2)); }
         return result;
     }
     private static IReadOnlyList<MacroObservation> ParseEcb(string expectedSeries, MacroSeriesDefinition definition, byte[] csv, DateTimeOffset acquired)
@@ -155,9 +155,35 @@ internal static class FinanceMacroMaintenanceCommand
         if (args.Length == 0 || args[0] is not ("finance-macro-promote" or "finance-fred-vintage-drill" or "finance-european-macro-drill")) return false;
         if (args[0] == "finance-european-macro-drill")
         {
-            if (args.Length != 3) throw new ArgumentException("Use finance-european-macro-drill <from> <to>."); var from = DateOnly.ParseExact(args[1], "yyyy-MM-dd", CultureInfo.InvariantCulture); var to = DateOnly.ParseExact(args[2], "yyyy-MM-dd", CultureInfo.InvariantCulture); var marketOptions = configuration.GetSection(EodhdFinanceOptions.Section).Get<EodhdFinanceOptions>() ?? new(); var fredOptions = configuration.GetSection(FinanceFredOptions.Section).Get<FinanceFredOptions>() ?? new(); var euroMemory = new FinanceMacroMemory(marketOptions, fredOptions); var euroRevisions = new List<object>(); foreach (var series in EuropeanMacroPackV1.Riksbank.Select(x => x.SeriesId)) { var artifact = new RiksbankMacroProvider().AcquireAsync(series, from, to, CancellationToken.None).GetAwaiter().GetResult(); var euroRevision = euroMemory.StageAndPromoteRiksbank(series, artifact.Content, artifact.AcquiredAtUtc); euroRevisions.Add(new { artifact.Provider, artifact.SeriesId, revision = euroRevision, observations = euroMemory.AsOf(MacroRegion.Sweden, artifact.AcquiredAtUtc, MacroEvidenceClass.RevisedHistoryExploratory).Count }); }
-            foreach (var series in EuropeanMacroPackV1.Ecb.Select(x => x.SeriesId)) { var artifact = new EcbMacroProvider().AcquireAsync(series, from, to, CancellationToken.None).GetAwaiter().GetResult(); var euroRevision = euroMemory.StageAndPromoteEcb(series, artifact.Content, artifact.AcquiredAtUtc); euroRevisions.Add(new { artifact.Provider, artifact.SeriesId, revision = euroRevision, observations = euroMemory.AsOf(MacroRegion.EuroArea, artifact.AcquiredAtUtc, MacroEvidenceClass.RevisedHistoryExploratory).Count }); }
-            Console.WriteLine(JsonSerializer.Serialize(new { mode = "RESEARCH", classification = "REVISED_HISTORY_EXPLORATORY", from, to, revisions = euroRevisions })); return true;
+            if (args.Length is not (3 or 4))
+                throw new ArgumentException("Use finance-european-macro-drill <from> <to> [series-id].");
+            var from = DateOnly.ParseExact(args[1], "yyyy-MM-dd", CultureInfo.InvariantCulture);
+            var to = DateOnly.ParseExact(args[2], "yyyy-MM-dd", CultureInfo.InvariantCulture);
+            var riksbank = EuropeanMacroPackV1.Riksbank.Select(x => x.SeriesId).ToArray();
+            var ecb = EuropeanMacroPackV1.Ecb.Select(x => x.SeriesId).ToArray();
+            var selected = args.Length == 4 ? args[3] : null;
+            if (selected is not null && !riksbank.Contains(selected) && !ecb.Contains(selected))
+                throw new ArgumentException("European macro series is outside the approved catalog.");
+            var marketOptions = configuration.GetSection(EodhdFinanceOptions.Section).Get<EodhdFinanceOptions>() ?? new();
+            var fredOptions = configuration.GetSection(FinanceFredOptions.Section).Get<FinanceFredOptions>() ?? new();
+            var euroMemory = new FinanceMacroMemory(marketOptions, fredOptions);
+            var euroRevisions = new List<object>();
+            Import(new RiksbankMacroProvider(), riksbank, MacroRegion.Sweden, euroMemory.StageAndPromoteRiksbank);
+            Import(new EcbMacroProvider(), ecb, MacroRegion.EuroArea, euroMemory.StageAndPromoteEcb);
+            Console.WriteLine(JsonSerializer.Serialize(new { mode = "RESEARCH", classification = "REVISED_HISTORY_EXPLORATORY", from, to, revisions = euroRevisions }));
+            return true;
+
+            void Import(IMacroEvidenceProvider provider, IEnumerable<string> seriesIds, MacroRegion region,
+                Func<string, byte[], DateTimeOffset, bool, string> promote)
+            {
+                foreach (var series in seriesIds.Where(id => selected is null || id == selected))
+                {
+                    var artifact = provider.AcquireAsync(series, from, to, CancellationToken.None).GetAwaiter().GetResult();
+                    var revision = promote(series, artifact.Content, artifact.AcquiredAtUtc, true);
+                    var observations = euroMemory.AsOf(region, artifact.AcquiredAtUtc, MacroEvidenceClass.RevisedHistoryExploratory).Count;
+                    euroRevisions.Add(new { artifact.Provider, artifact.SeriesId, revision, observations });
+                }
+            }
         }
         if (args[0] == "finance-fred-vintage-drill")
         {

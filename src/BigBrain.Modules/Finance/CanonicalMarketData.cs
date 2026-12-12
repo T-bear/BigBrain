@@ -220,11 +220,7 @@ public sealed class SyntheticMarketDataNormalizer
             throw new MarketDataNormalizationException(MarketDataFindingCode.UnsupportedInterval, "Adjustment classification is required.");
         if (input.Adjustment == PriceAdjustment.Adjusted && string.IsNullOrWhiteSpace(input.AdjustmentBasis))
             throw new ArgumentException("Adjusted observations require an adjustment basis.", nameof(input));
-        if (input.Volume < 0) throw new MarketDataNormalizationException(MarketDataFindingCode.NegativeVolume, "Volume cannot be negative.");
-        if (input.Open <= 0 || input.High <= 0 || input.Low <= 0 || input.Close <= 0 ||
-            input.High < input.Open || input.High < input.Close || input.High < input.Low ||
-            input.Low > input.Open || input.Low > input.Close)
-            throw new MarketDataNormalizationException(MarketDataFindingCode.InvalidPriceRange, "OHLC price range is invalid.");
+        ValidateOhlcv(input.Open, input.High, input.Low, input.Close, input.Volume);
         var resolved = _catalog.Resolve(input.Provider, input.ProviderDataset, input.ProviderReference, input.Mic, input.SessionDate);
         if (resolved.Instrument.Currency != input.Currency)
             throw new MarketDataNormalizationException(MarketDataFindingCode.CurrencyMismatch, "Observation currency differs from the canonical instrument.");
@@ -233,6 +229,15 @@ public sealed class SyntheticMarketDataNormalizer
         return new CanonicalMarketBar(resolved.Instrument.Id, MarketDataInterval.Daily, input.SessionDate,
             new Price(input.Open, input.Currency), new Price(input.High, input.Currency), new Price(input.Low, input.Currency),
             new Price(input.Close, input.Currency), input.Volume, input.Adjustment, input.AdjustmentBasis, provenance);
+    }
+
+    // Shape validation does not assert an instrument identity or grant research eligibility.
+    public static void ValidateOhlcv(decimal open, decimal high, decimal low, decimal close, decimal volume)
+    {
+        if (volume < 0) throw new MarketDataNormalizationException(MarketDataFindingCode.NegativeVolume, "Volume cannot be negative.");
+        if (open <= 0 || high <= 0 || low <= 0 || close <= 0 ||
+            high < open || high < close || high < low || low > open || low > close)
+            throw new MarketDataNormalizationException(MarketDataFindingCode.InvalidPriceRange, "OHLC price range is invalid.");
     }
 
     public CanonicalCorporateAction Normalize(SyntheticRawCorporateAction input)

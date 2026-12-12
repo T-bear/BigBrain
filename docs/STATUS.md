@@ -10,13 +10,25 @@ Deployment och manuell acceptans kräver separat evidens. Följande ändrar inga
 [aktiv recovery](operations/codex-recovery.md) behåller sina respektive ansvar.
 Alla tidigare statusförlopp finns i [historikarkivet](history/status-before-doc-2a-20261024.md).
 
-## Finance — scheduled ETF research, checkpoint 2026-12-12
+## Finance — scheduled ETF research and PR145 preparation, 2026-12-12
 
-A one-shot SPY/QQQ/IWM historical job reuses the Finance scheduler, daily features,
-native backtests and LearningOverview, with separate retrospective evidence and no
-schema or adaptive-ledger change. The checkpoint incorporates PR152 and the FRED
-source-selection correction. CI and production execution remain pending.
-[Implementation and limitations](modules/finance.md#scheduled-historical-etf-research--local-implementation-2026-12-11).
+PR #153 and its release correction #154 are live on API `06acd29b1a559d7b1b509842ad2c49e3582acb48`.
+Exact main CI 48939575059 and STANDARD deployment passed. The scheduled retrospective SPY,
+QQQ and IWM experiments completed six runs with source lineage in LearningOverview.
+The prior WIKI, SPY and MSFT result checksums matched. EODHD research reported 8/8 ready.
+FRED uses the selected revised-history revision for the bounded WIKI regime analysis.
+The [replacement inventory and retirement dependencies](architecture/finance/dataset-intake-quarantine.md#google-finance-replacement-and-pr145-preparation--2026-12-12)
+govern the next PR145 work. The source hold and schema 99 remain in production.
+
+## Finance — revised-history FX replacements, 2026-12-12
+
+PR #156 is live on API `2bd6de18a39742bb5470cf8d11f7e62c34472007`.
+Exact main CI 48968835617 and STANDARD deployment passed. Five newly verified
+source-tagged revisions added 10,119 observations. GBP/SEK has 5,788 rows in two
+source intervals. Earlier USD/SEK (681), EUR/SEK (1,662) and EUR/USD (1,988)
+rows extend actual coverage. All are revised-history reference rates. Finance schema
+remains 99. Post-release checks verified six ETF results, previous WIKI/MSFT/SPY
+checksums, and EODHD 8/8 readiness with execution authority NONE and 0 SEK budget.
 
 ## Finance — bounded MSFT cash-dividend pilot, runtime 2026-12-11
 

@@ -16,6 +16,20 @@ explicitly accepts only v1; v2 introduces no issuer importer or generic source e
 separate implementation evidence from actual source/release verification. BB-045/073/082
 and Data Foundation remain open; the master roadmap is unchanged.
 
+## Bounded WIKI GOOG replacement — 2026-12-12
+
+The maintenance command `finance-wiki-goog-research <inspection-time-utc>` validates the
+pinned retained WIKI artifact before opening existing Finance storage. Reuse the same UTC
+round-trip timestamp for repeat execution. Only Google Inc. Class C prices from the exchange
+listing on 2014-04-03 through 2015-10-01 are eligible for the new, separate research revision.
+No pre-listing or post-successor rows are stored. No canonical promotion, source stitching,
+cash or split adjustment, eligibility for holdout, prospective learning, or trading authority
+follows. The representative native buy-and-hold replay uses raw prices and conservative costs.
+The [issuer's 2015 adjustment payment](https://abc.xyz/assets/investor/static/pdf/2015Q1_google_earnings_release.pdf)
+and [successor conversion](https://www.sec.gov/Archives/edgar/data/1652044/000119312515336577/d82837d8k12b.htm)
+make the source limitations material. A zero action count in this slice does not establish
+a complete corporate-action history. The original WIKI and Google research identities are retained.
+
 ## Scheduled historical ETF research — local implementation, 2026-12-11
 
 Published checkpoint `checkpoint/finance-alpaca-scheduled-research-20261211` incorporates
@@ -1216,6 +1230,18 @@ Adjusted-price research requires an explicit revision capability. Production aud
 # BB-091 European macro/FX boundary (2026-08-17)
 
 Macro Memory migration 93 adds provider-neutral provider/region/unit/frequency and explicit FX base/quote metadata. The bounded packs are Riksbank `SECBREPOEFF`, `SEKEURPMI`, `SEKUSDPMI` and ECB `EXR.D.USD.EUR.SP00.A`, `EXR.D.SEK.EUR.SP00.A`, `FM.D.U2.EUR.4F.KR.MRR_FR.LEV`. `EUR/SEK` means SEK per EUR. Current-history bootstrap is `REVISED_HISTORY_EXPLORATORY`; only exact evidence-class as-of queries are allowed and causal requests never fall back. Acquisition remains an unscheduled maintenance capability.
+
+The bounded BB-045/073/082 extension (2026-12-12) adds daily Riksbank `SEKGBPPMI`
+(`GBP/SEK`: GBP base, SEK quote, SEK per GBP) to the existing catalog, provider
+allowlist and promotion parser. It retains the declared source Sveriges Riksbank,
+Sweden group, `LocalResearchAttributionRequired`, positive FX validation and
+acquisition UTC as revised-history knowledge time. Historical reference dates
+never confer point-in-time causal admission. Keep Nasdaq-origin observations
+through 2023-11-24 and ECB-derived observations from 2023-11-27 in separate source
+artifact/revision intervals through the existing promotion entry point; no new
+permanent processing is introduced. Work owns actual rights registration,
+rollout and source retirement. This code extension uses synthetic verification
+only and leaves Finance at `RESEARCH / 0 SEK / NONE`.
 
 ## Future account/strategy isolation safeguard (BB-106)
 

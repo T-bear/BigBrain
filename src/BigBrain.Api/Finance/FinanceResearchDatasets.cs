@@ -168,7 +168,9 @@ internal sealed partial class FinanceDatasetIntakeStore
         command.CommandText = "SELECT session_date,open,close,volume FROM research_dataset_observations WHERE revision_id=$id ORDER BY session_date";
         command.Parameters.AddWithValue("$id", revisionId);
         using var reader = command.ExecuteReader(); var bars = new List<BacktestMarketBar>();
-        var boundedIdentity = new InstrumentId($"owner-research:{item.VenueClaim}:{item.Symbol}").Value;
+        var boundedIdentity = item.DatasetId == WikiGoogResearchIntake.Version
+            ? WikiGoogResearchIntake.Instrument.Value
+            : new InstrumentId($"owner-research:{item.VenueClaim}:{item.Symbol}").Value;
         while (reader.Read())
         {
             var date = DateOnly.Parse(reader.GetString(0), CultureInfo.InvariantCulture);
@@ -455,16 +457,18 @@ internal sealed partial class FinanceDatasetIntakeStore
     }
 
     private void PersistResearchDatasets(ExternalDatasetCandidate candidate, WorkbookParseResult parsed, string workbookSha,
-        AlpacaHistoricalResearchReceipt? historical = null)
+        AlpacaHistoricalResearchReceipt? historical = null, WikiGoogResearchReceipt? wiki = null)
     {
         using var connection = new SqliteConnection(ConnectionString); connection.Open(); using var transaction = connection.BeginTransaction();
-        var now = (historical?.Request.AcquiredAtUtc ?? DateTimeOffset.UtcNow).ToString("O", CultureInfo.InvariantCulture);
-        var ownerEvidence = historical is null ? OwnerWorkbookDecisionEvidence : AlpacaHistoricalResearchScope.ForMapping(historical.Mapping).OwnerEvidence;
+        var isHistorical = historical is not null || wiki is not null;
+        var now = (historical?.Request.AcquiredAtUtc ?? wiki?.Request.AcquiredAtUtc ?? DateTimeOffset.UtcNow).ToString("O", CultureInfo.InvariantCulture);
+        var ownerEvidence = wiki is not null ? WikiGoogResearchIntake.OwnerEvidence
+            : historical is null ? OwnerWorkbookDecisionEvidence : AlpacaHistoricalResearchScope.ForMapping(historical.Mapping).OwnerEvidence;
         foreach (var dataset in parsed.Datasets)
         {
             var existing = Scalar(connection, "SELECT dataset_fingerprint FROM research_dataset_revisions WHERE revision_id=$id", ("$id", dataset.RevisionId));
             if (existing is not null && existing != dataset.Fingerprint) throw new InvalidOperationException("Immutable research dataset identity conflict.");
-            var comparison = CompareResearchDataset(connection, dataset);
+            var comparison = wiki is null ? CompareResearchDataset(connection, dataset) : DatasetComparisonClass.InsufficientOverlap.ToString();
             Exec(connection, transaction, "INSERT OR IGNORE INTO research_dataset_revisions(revision_id,candidate_id,dataset_id,sheet_name,source_claim,instrument_type,symbol,venue_claim,schema_class,artifact_sha256,workbook_sha256,dataset_fingerprint,observation_count,coverage_from,coverage_to,duplicate_keys,conflicting_keys,missing_values,invalid_dates,non_positive_prices,inconsistent_ohlc,invalid_volume,out_of_order_rows,technical_quality,owner_rights_decision,owner_decision_evidence,external_rights,price_basis_claim,price_basis_evidence,corporate_action_evidence,historical_identity_evidence,limitations_json,capabilities_json,canonical_promoted,created_utc,missing_sessions,suspicious_discontinuities,split_like_jumps,cross_source_comparison) VALUES($revision,$candidate,$dataset,$sheet,$source,$type,$symbol,$venue,$class,$artifact,$workbook,$fingerprint,$count,$from,$to,$duplicates,$conflicts,$missing,$dates,$prices,$ohlc,$volume,$order,$technical,$owner,$ownerEvidence,$external,$basis,$basisEvidence,$actions,$identity,$limitations,$capabilities,0,$created,$missingSessions,$suspicious,$splitLike,$comparison)",
                 ("$revision", dataset.RevisionId), ("$candidate", candidate.CandidateId), ("$dataset", dataset.DatasetId), ("$sheet", dataset.SheetName),
                 ("$source", dataset.Source), ("$type", dataset.InstrumentType), ("$symbol", dataset.Symbol), ("$venue", dataset.Venue),
@@ -476,8 +480,8 @@ internal sealed partial class FinanceDatasetIntakeStore
                 ("$dates", dataset.InvalidDates), ("$prices", dataset.NonPositivePrices), ("$ohlc", dataset.InconsistentOhlc),
                 ("$volume", dataset.InvalidVolume), ("$order", dataset.OutOfOrderRows), ("$technical", dataset.Technical.ToString()),
                 ("$owner", dataset.OwnerDecision.ToString()), ("$ownerEvidence", ownerEvidence),
-                ("$external", dataset.ExternalRights.ToString()), ("$basis", dataset.PriceBasisClaim), ("$basisEvidence", historical is null ? "OWNER_DECLARATION" : "PROVIDER_REQUEST_ADJUSTMENT_RAW"),
-                ("$actions", "UNKNOWN"), ("$identity", historical is null ? "BOUNDED_EXCHANGE_QUALIFIED_OWNER_CLAIM" : historical.Mapping.Evidence.Value),
+                ("$external", dataset.ExternalRights.ToString()), ("$basis", dataset.PriceBasisClaim), ("$basisEvidence", wiki is not null ? "WIKI_SOURCE_RAW_OHLCV_UNMODIFIED" : historical is null ? "OWNER_DECLARATION" : "PROVIDER_REQUEST_ADJUSTMENT_RAW"),
+                ("$actions", wiki is null ? "UNKNOWN" : "ZERO_WIKI_ACTION_RECORDS_NOT_COMPLETE_ACTION_EVIDENCE"), ("$identity", wiki?.Mapping.Evidence.Value ?? (historical is null ? "BOUNDED_EXCHANGE_QUALIFIED_OWNER_CLAIM" : historical.Mapping.Evidence.Value)),
                 ("$limitations", JsonSerializer.Serialize(dataset.Limitations, ResearchJson)),
                 ("$capabilities", JsonSerializer.Serialize(dataset.Eligibility.Capabilities, ResearchJson)), ("$created", now),
                 ("$missingSessions", dataset.MissingSessions), ("$suspicious", dataset.SuspiciousDiscontinuities),
@@ -494,26 +498,41 @@ internal sealed partial class FinanceDatasetIntakeStore
         var stored = new StoredValidation("Unknown", accepted, parsed.Datasets.Count,
             acceptedRows.Length == 0 ? null : acceptedRows.Min(x => x.Date).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             acceptedRows.Length == 0 ? null : acceptedRows.Max(x => x.Date).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            historical is null ? "Unclear" : "Raw", (historical is null ? DatasetSurvivorshipBias.SurvivorshipUnknown : DatasetSurvivorshipBias.CurrentConstituentsOnly).ToString(), [], limitations, workbookSha,
+            !isHistorical ? "Unclear" : "Raw", (historical is null ? DatasetSurvivorshipBias.SurvivorshipUnknown : DatasetSurvivorshipBias.CurrentConstituentsOnly).ToString(), [], limitations, workbookSha,
             parsed.Datasets.Sum(x => x.Duplicates), parsed.Datasets.Sum(x => x.Conflicts), parsed.Datasets.Sum(x => x.InconsistentOhlc),
-            DatasetComparisonClass.InsufficientOverlap.ToString(), historical is null ? 0 : 1, historical is null ? parsed.Datasets.Count : 0, historical is null ? "XLSX" : "UTF-8", historical is null ? "OpenXML" : "JSON", [],
-            DatasetOwnerRightsDecision.ApprovedByOwner.ToString(), ownerEvidence, (historical is null ? DatasetEvidenceResult.Unknown : DatasetEvidenceResult.Pass).ToString(),
-            historical is null ? "MIXED_OWNER_CLAIMS" : "Raw", "LIMITED", 0, parsed.Datasets.Sum(x => x.OutOfOrderRows), historical is null ? 0 : parsed.Datasets.Sum(x => x.MissingSessions), 0, 0,
+            DatasetComparisonClass.InsufficientOverlap.ToString(), !isHistorical ? 0 : 1, !isHistorical ? parsed.Datasets.Count : 0, !isHistorical ? "XLSX" : "UTF-8", !isHistorical ? "OpenXML" : "JSON", [],
+            DatasetOwnerRightsDecision.ApprovedByOwner.ToString(), ownerEvidence, (!isHistorical ? DatasetEvidenceResult.Unknown : DatasetEvidenceResult.Pass).ToString(),
+            !isHistorical ? "MIXED_OWNER_CLAIMS" : "Raw", "LIMITED", 0, parsed.Datasets.Sum(x => x.OutOfOrderRows), !isHistorical ? 0 : parsed.Datasets.Sum(x => x.MissingSessions), 0, 0,
             parsed.Datasets.Sum(x => x.MissingValues), parsed.Datasets.Sum(x => x.InvalidDates),
             parsed.Datasets.Sum(x => x.NonPositivePrices), parsed.Datasets.Sum(x => x.InconsistentOhlc), parsed.Datasets.Sum(x => x.InvalidVolume));
-        Exec(connection, transaction, "UPDATE dataset_candidates SET state=CASE WHEN $historical=1 THEN 'ManualReviewRequired' ELSE state END,validation_json=$validation,manifest_json=$manifest,promotion_policy=$policy,promotion_result=$result,canonical_revision_id=NULL,updated_utc=$now WHERE candidate_id=$id",
-            ("$historical", historical is null ? 0 : 1), ("$validation", JsonSerializer.Serialize(stored, Json)), ("$manifest", JsonSerializer.Serialize(new
+        var manifest = JsonSerializer.SerializeToNode(new
+        {
+            candidate.CandidateId,
+            candidate.CanonicalProduct,
+            WorkbookSha256 = workbookSha,
+            OwnerDecision = DatasetOwnerRightsDecision.ApprovedByOwner,
+            OwnerDecisionEvidence = ownerEvidence,
+            ExternalRights = !isHistorical ? DatasetEvidenceResult.Unknown : DatasetEvidenceResult.Pass,
+            HistoricalReceipt = historical is null ? null : new { historical.Request, historical.Normalized.Journal, historical.Mapping, historical.ArtifactSha256, historical.RequestCount, historical.IsFixture },
+            ResearchPolicy = ResearchDatasetEligibilityPolicyV1.Id,
+            Datasets = parsed.Datasets.Select(x => new { x.DatasetId, x.RevisionId, x.SheetName, x.Fingerprint })
+        }, Json)!;
+        // Do not change the legacy workbook/Alpaca manifest shape.
+        if (wiki is not null)
+            manifest["wikiReceipt"] = JsonSerializer.SerializeToNode(new
             {
-                candidate.CandidateId,
-                candidate.CanonicalProduct,
-                WorkbookSha256 = workbookSha,
-                OwnerDecision = DatasetOwnerRightsDecision.ApprovedByOwner,
-                OwnerDecisionEvidence = ownerEvidence,
-                ExternalRights = historical is null ? DatasetEvidenceResult.Unknown : DatasetEvidenceResult.Pass,
-                HistoricalReceipt = historical is null ? null : new { historical.Request, historical.Normalized.Journal, historical.Mapping, historical.ArtifactSha256, historical.RequestCount, historical.IsFixture },
-                ResearchPolicy = ResearchDatasetEligibilityPolicyV1.Id,
-                Datasets = parsed.Datasets.Select(x => new { x.DatasetId, x.RevisionId, x.SheetName, x.Fingerprint })
-            }, Json)), ("$policy", DatasetPromotionPolicyV1.Id), ("$result", historical is null ? "researchOnlyWorkbookCanonicalReviewBlocked" : "researchOnlyHistoricalRawCanonicalReviewBlocked"), ("$now", now), ("$id", candidate.CandidateId));
+                wiki.Request,
+                wiki.Normalized.Journal,
+                wiki.Mapping,
+                wiki.ArtifactSha256,
+                wiki.SourceSha256,
+                wiki.PreListingExcluded,
+                wiki.SuccessorRowsDeferred,
+                wiki.IsFixture
+            }, Json);
+        Exec(connection, transaction, "UPDATE dataset_candidates SET state=CASE WHEN $historical=1 THEN 'ManualReviewRequired' ELSE state END,validation_json=$validation,manifest_json=$manifest,promotion_policy=$policy,promotion_result=$result,canonical_revision_id=NULL,updated_utc=$now WHERE candidate_id=$id",
+            ("$historical", !isHistorical ? 0 : 1), ("$validation", JsonSerializer.Serialize(stored, Json)), ("$manifest", manifest.ToJsonString(Json)),
+            ("$policy", DatasetPromotionPolicyV1.Id), ("$result", !isHistorical ? "researchOnlyWorkbookCanonicalReviewBlocked" : "researchOnlyHistoricalRawCanonicalReviewBlocked"), ("$now", now), ("$id", candidate.CandidateId));
         transaction.Commit();
     }
 
