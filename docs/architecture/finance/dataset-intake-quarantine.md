@@ -425,7 +425,7 @@ persisted catalog metadata, not a reread of the held price data.
 | SPY | 1993-01-29 | 8,455 | Alpaca 2,414 raw sessions with scheduled price-only replay, EODHD current. Pre-2016 and total-return coverage remain gaps. |
 | QQQ | 1999-03-10 | 6,894 | Alpaca 2,414 raw sessions with scheduled price-only replay, EODHD current. This ETF cannot replace the Nasdaq Composite level. |
 | IWM | 2000-05-30 | 6,599 | Alpaca 2,414 raw sessions with scheduled price-only replay, EODHD current. Pre-2016 and total-return coverage remain gaps. |
-| GOOG | 2014-03-27 | 3,126 | Public-domain WIKI candidate: 685 rows passed OHLCV and duplicate checks after the Class C listing. Lineage admission remains open. Later coverage and actions remain open. |
+| GOOG | 2014-03-27 | 3,126 | Public-domain WIKI research revision with 378 verified pre-successor Class C sessions in production. Later coverage and action accounting remain open. |
 | USDSEK | 2003-12-01 | 7,381 | Riksbank SEKUSDPMI revised-history FX, 5,022 persisted since 2006-08-17. Actual API provides 681 earlier observations through 2006-08-16. |
 | EURSEK | 2000-01-03 | 8,397 | Riksbank SEKEURPMI revised-history FX, 5,021 persisted since 2006-08-17. Actual API provides 1,662 earlier observations through 2006-08-16. Existing ECB revision is independently tagged. |
 | EURUSD | 2000-01-03 | 8,355 | ECB EXR.D.USD.EUR.SP00.A revised-history FX, 5,145 persisted since 2006-08-17. ECB lists daily reference rates since 1999-01-04. Earlier import remains open. |
@@ -473,9 +473,14 @@ into a fresh isolated database. The native buy-and-hold replay yielded
 `backtest-f2afb968f911583a` with
 `sha256:682157304da0d3615bb03d10490f0e3fc829f209b6fb9611b15b87e51af5de63`.
 A repeat using the same inspection time returned the same revision and result.
-This verifies an actual-source historical price replay in isolation. Post-successor data,
-total return and production admission remain open. The 2015 issuer Class C adjustment
-and successor conversion are linked in the [module description](../../modules/finance.md#bounded-wiki-goog-replacement--2026-12-12).
+PR #157 merged at `17729e3c4a7dec4c35190558be770a293f95b89b`. Exact main CI
+48999219703 and STANDARD deployment passed on 2026-12-12. The production replay with
+the same inspection time returned the same revision, 378 sessions, run ID and checksum.
+The authenticated research catalog and backtest API returned the persisted data.
+The Google source hold remains active on all 18 revisions and Yahoo has no research
+catalog entry. Post-successor data and total return remain open. The 2015 issuer Class C
+adjustment and successor conversion are linked in the
+[module description](../../modules/finance.md#bounded-wiki-goog-replacement--2026-12-12).
 
 The older completed campaign recorded 24 attempts, all inconclusive, and zero robust
 candidates. Its source and disposition metadata can be distinguished from the numeric
