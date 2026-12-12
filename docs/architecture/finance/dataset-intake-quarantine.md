@@ -303,6 +303,112 @@ and both WIKI checksums remain unchanged. The live research catalog retains all 
 Alpaca and 154,345 Google observations; the current source-use hold is active on all 18
 Google revisions. No canonical eligibility or prospective/adaptive grant was added.
 
+### Cash-dividend session settlement v2 — local implementation, 2026-12-12
+
+Bounded BB-045/073/082 engine work starts from main
+`280dd3908589bb12a8a52054ea16b1caea601ede`, branch
+`checkpoint/finance-dividend-settlement-20261212`. The concrete v1 limitation is that
+`BacktestCashDividendLineage.Validate` requires a payable-date bar and the engine assumes
+`AtOpen(payable)` exists. A weekend payable date therefore cannot replay under v1.
+
+`single-instrument-cash-dividends-v2` is an explicit opt-in settlement contract. It preserves
+the original payable date and resolves the first scheduled session on or after it using the
+existing configured calendar. Resolution skips only calendar-known non-session dates, then
+requires that exact session's bar in the pinned instrument/revision and replay bounds.
+It never searches for a later available bar. Unknown closures remain missing expected bars;
+the existing calendar and its limited exceptional-closure coverage are unchanged.
+Payable or booking dates beyond the interval fail closed, including an interval ending on
+the payable weekend; this bounded contract requires every event to settle inside the interval.
+
+Exact positive decimal amounts, ordered unique ex-dates, announcement < ex-date <= record
+date <= payable date, at most 100 events, exact instrument/revision, source/acquisition
+lineage and required ex/prior sessions retain their validation. Entitlement uses carried
+shares before ex-date open fills; purchases at/after that open receive nothing, while sales
+at/after it preserve the receivable. It remains in equity, unavailable as cash, until the
+booking session. Settlement transfers it once before that session's fills, without double
+counting or automatic reinvestment. This is daily replay, not an intraday execution model.
+
+V2 uses the existing native configuration, events and persistence. Event detail includes
+`payableDate`, `bookingSession`, `bookingTimeUtc`, `timing=BEFORE_SESSION_OPEN_FILLS` and
+`calendarVersion`; booking fields remain null on entitlement and identify actual booking on
+payment. Event session/time identify ex-date accrual or settlement open. Exact source decimal
+amounts and entitlements are retained; displayed equity points retain the engine's existing
+cent rounding. Announcement knowledge remains retrospective, not prospective acquisition
+evidence. Changing future events cannot change earlier decisions or cash.
+
+V1's payable-session requirement, event detail, limitation text and native JSON/hash remain
+unchanged. The MSFT source-qualified entry explicitly stays v1-only; no raw-equity admission,
+source rights, schema, package, scheduler, trading capability or split support is added.
+PR152 actual MSFT evidence above and PR153 ETF/WIKI/EODHD evidence remain untouched.
+
+Before changing production code, the unchanged generated MSFT fixture on `280dd390` yielded
+`backtest-cb08e6650d45b633`, result checksum
+`sha256:9d71eba171529328ecf6189ca4aae7118788dc7f18fb9502319ee14c975ac90d`,
+and SHA-256 of the full Web-default result JSON
+`4febef39665d3257b93675611684ca2e6431e0dddae173cfd60d29b66982cf1a`.
+These measured values replace the interrupted assertion placeholder. They pin synthetic
+compatibility only; no actual MSFT artifact or production result was read or replayed here.
+
+Local validation on 2026-12-12: Release test-project build with `--no-restore -m:1
+-p:UseSharedCompilation=false -nodeReuse:false` PASS, zero warnings/errors; existing packages
+were restored from the local cache only. The xUnit in-process runner passed **249 tests,
+zero failed/skipped**, selecting `FinanceCashDividend*`, `FinanceMsftDividendReplayTests`,
+`FinanceDeterministicBacktestTests`, `FinanceBacktestPersistenceTests`,
+`FinanceBoundedHistoricalResearchTests`, `FinanceAlpacaHistoricalResearch*`,
+`FinanceEtfResearchSchedulerTests`, `FinanceWikiResearchSchedulerTests` and
+`FinanceResearchSchedulerTests`. Coverage includes exact weekend/holiday settlement,
+entitlement around replay purchases/sales, unavailable receivables, no earlier effect from
+future events, missing expected bars, interval bounds, shared booking dates, native persistence
+and idempotence, source/version rejection, v1 full JSON regression and legacy replay checks.
+Changed-file `dotnet format whitespace . --folder --verify-no-changes`, documentation validation,
+new link/anchor checks and `git diff --check` PASS. Prior intake/module evidence text and the
+roadmap/backlog/status were verified byte-identical to main apart from these new sections.
+Ordinary `dotnet test` and project-level `dotnet format` are environment-blocked by sandbox
+socket/named-pipe permissions; normal CI/full formatting remain for Work's delivery environment.
+The documentation command passed initially; final invocation hit `spawnSync git EPERM`.
+The same validator logic using a separately captured Git file list passed for the final
+documentation (298 Markdown files, 62 unique backlog IDs).
+No provider calls, actual-data reads, new packages, credentials, commits, pushes or deployment
+were performed. This is uncommitted local implementation for Work review, not runtime evidence.
+Final Git readback found `origin/main` had advanced externally to
+`06acd29b1a559d7b1b509842ad2c49e3582acb48` (PR154, deployment script/tests only).
+The worktree remains on the requested `280dd390` baseline; no rebase/merge was attempted.
+Work must reconcile the current main baseline before release.
+
+### Additional equity source findings — Work evidence, 2026-12-12
+
+The owner supplied Work's three read-only Alpaca Basic SIP comparisons against the exact
+retained raw receipt URLs, changing only `adjustment=split,spin-off` and preserving
+`asof=2026-12-03`. JPM, JNJ and XOM each returned HTTP 200, 2,170 rows with identical dates
+and O/H/L/C/volume, and no continuation. Retained raw receipt SHA-256 identities are:
+
+| Symbol | Retained raw receipt SHA-256 |
+| --- | --- |
+| JPM | `c4fe78856371f83ef34b1c12266f756174086daf5f0f76c8da9716d34d8dbf18` |
+| JNJ | `0ba07c70150efe2350e9bcc9cab8f10211608bc0e13c3ef498fddd74c24049e2` |
+| XOM | `4de643e8dc23a978531c8d0383ce22d02076165bbbeb2669da91c55032a8195d` |
+
+This establishes provider-observed continuity only, not complete corporate-action coverage.
+Codex did not repeat the requests or read actual artifacts. Existing revisions, evidence IDs,
+checksums and purpose decisions are unchanged; these observations confer no source entitlement.
+
+Work identified the JPMorgan issuer [dividend history](https://jpmorganchaseco.gcs-web.com/ir/shareholder-information/dividend-history)
+as a candidate containing calendar payable dates on non-session days, including Sunday
+2021-01-31 and Saturday 2022-04-30. Its [split history](https://jpmorganchaseco.gcs-web.com/ir/shareholder-information/stock-split-history)
+lists the most recent Chase predecessor split in June 2000. Those findings do not establish
+an exact qualified dividend artifact. Work reports that the generic JPMorgan
+[terms](https://www.jpmorganchase.com/legal/terms-and-conditions) restrict authored material;
+no new raw issuer artifact, production source rights or general issuer importer is admitted.
+The SEC [reuse FAQ](https://www.sec.gov/about/webmaster-frequently-asked-questions) explicitly
+permits reuse of public EDGAR filing content, but exact, complete dividend event data for
+this use remains unverified. Work owns further source qualification and release.
+Apple's [2020 second-quarter filing](https://www.sec.gov/Archives/edgar/data/320193/000032019320000062/aapl-20200627.htm)
+records the 4:1 split and 2020-08-31 as the first split-adjusted trading session; split replay
+remains a separate engine change. Johnson & Johnson's [investor-site terms](https://investor.jnj.com/corporate/legal-notice/)
+allow personal non-commercial downloads, with limits on modification and further reproduction.
+This does not qualify a normalized JNJ event artifact or a recurring collector.
+BB-045/073/082 and the Data Foundation DoD remain open; the master roadmap is unchanged.
+
 ## Current source decisions (updated 2026-08-31)
 
 - WIKI mirror `kmfranz/trading_pairs`: public-domain evidence is first-party Nasdaq Data Link;

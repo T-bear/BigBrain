@@ -1,5 +1,21 @@
 # Finance module
 
+## Cash-dividend session settlement v2 — local implementation, 2026-12-12
+
+The optional native replay lineage `single-instrument-cash-dividends-v2` retains the issuer's
+calendar payable date and books cash at the first scheduled session on or after that date,
+before open fills. Only closures known to the pinned existing calendar can be crossed.
+Missing expected bars and settlement outside the replay interval fail closed. Entitlement
+still uses shares carried into ex-date open; receivables cannot fund purchases and remain in
+equity until booked. Native events preserve payable date, actual booking session/time and
+ordering. There is no intraday execution model, automatic reinvestment or split accounting.
+
+V1 behavior and serialized evidence remain unchanged. The source-qualified MSFT pilot
+explicitly accepts only v1; v2 introduces no issuer importer or generic source entitlement.
+[Engine contract, synthetic regression and Work's source findings](../architecture/finance/dataset-intake-quarantine.md#cash-dividend-session-settlement-v2--local-implementation-2026-12-12)
+separate implementation evidence from actual source/release verification. BB-045/073/082
+and Data Foundation remain open; the master roadmap is unchanged.
+
 ## Scheduled historical ETF research — local implementation, 2026-12-11
 
 Published checkpoint `checkpoint/finance-alpaca-scheduled-research-20261211` incorporates
