@@ -133,7 +133,7 @@ public static class DeterministicBacktestEngine
             configuration.MarketRevisionIds.Contains(x.MarketRevisionId, StringComparer.Ordinal) && IsSession(x.SessionDate, configuration.SessionCalendar))
             .OrderBy(x => x.SessionDate).ThenBy(x => x.InstrumentId.Value, StringComparer.Ordinal).ToArray();
         if (bars.Length == 0) throw new ArgumentException("The exact pinned market revisions contain no bars in scope.", nameof(market));
-        configuration.CashDividendLineage?.Validate(configuration, bars);
+        var settlementSessions = configuration.CashDividendLineage?.Validate(configuration, bars);
         var dividends = configuration.CashDividendLineage?.Events ?? [];
         var receivables = new Dictionary<DateOnly, decimal>();
         decimal accrued = 0;
@@ -155,14 +155,14 @@ public static class DeterministicBacktestEngine
                 var id = configuration.CashDividendLineage!.InstrumentId;
                 var entitlement = positions[id] * dividend.AmountPerShare;
                 receivables.Add(dividend.ExDate, entitlement); accrued += entitlement;
-                DividendEvent(dividend, "DIVIDEND_ENTITLEMENT", entitlement);
+                DividendEvent(dividend, "DIVIDEND_ENTITLEMENT", entitlement, sessionGroup.Key);
             }
-            foreach (var dividend in dividends.Where(x => x.PayableDate == sessionGroup.Key))
+            foreach (var dividend in dividends.Where(x => settlementSessions![x.ExDate] == sessionGroup.Key))
             {
                 var entitlement = receivables[dividend.ExDate];
                 accrued -= entitlement; cash += entitlement; grossCash += entitlement;
                 receivables.Remove(dividend.ExDate);
-                DividendEvent(dividend, "DIVIDEND_PAYMENT", entitlement);
+                DividendEvent(dividend, "DIVIDEND_PAYMENT", entitlement, sessionGroup.Key);
             }
             foreach (var stale in pending.Where(x => x.Value.ExpectedFill < sessionGroup.Key).ToArray())
                 Reject(stale.Key, stale.Value, "MISSING_NEXT_SESSION_BAR", sessionGroup.Key);
@@ -268,28 +268,44 @@ public static class DeterministicBacktestEngine
             provisional = provisional with
             {
                 Limitations = provisional.Limitations.Concat([
-                "Versioned cash dividends only: carried position at ex-date open, receivable until payable-date open; no automatic reinvestment or split accounting.",
+                configuration.CashDividendLineage.Version == BacktestCashDividendLineage.SessionSettlementVersion
+                    ? "Versioned cash dividends only: carried position at ex-date open, receivable until the first scheduled session on or after payable date, booked before open fills; no automatic reinvestment or split accounting."
+                    : "Versioned cash dividends only: carried position at ex-date open, receivable until payable-date open; no automatic reinvestment or split accounting.",
                 "Historical acquisition is retrospective; announcement dates are source claims, not prospective observations.",
                 "Qualified cash events and observed price continuity do not establish complete corporate actions, total return or robustness."
             ]).ToArray()
             };
         return provisional with { Checksum = Hash(JsonSerializer.Serialize(provisional, JsonOptions)) };
 
-        void DividendEvent(BacktestCashDividend dividend, string type, decimal entitlement)
+        void DividendEvent(BacktestCashDividend dividend, string type, decimal entitlement, DateOnly day)
         {
             var id = configuration.CashDividendLineage!.InstrumentId;
-            var day = type == "DIVIDEND_ENTITLEMENT" ? dividend.ExDate : dividend.PayableDate;
-            events.Add(new(++sequence, day, id, type, AtOpen(day),
-                new DateTimeOffset(dividend.AnnouncementDate.ToDateTime(TimeOnly.MaxValue), TimeSpan.Zero),
-                null, configuration.CashDividendLineage.MarketRevisionId, null,
-                JsonSerializer.Serialize(new
+            var detail = configuration.CashDividendLineage.Version == BacktestCashDividendLineage.SessionSettlementVersion
+                ? JsonSerializer.Serialize(new
+                {
+                    dividend.ExDate,
+                    dividend.PayableDate,
+                    dividend.AmountPerShare,
+                    Entitlement = entitlement,
+                    Receivable = accrued,
+                    BookingSession = type == "DIVIDEND_PAYMENT" ? (DateOnly?)day : null,
+                    BookingTimeUtc = type == "DIVIDEND_PAYMENT" ? (DateTimeOffset?)AtOpen(day) : null,
+                    Timing = "BEFORE_SESSION_OPEN_FILLS",
+                    CalendarVersion = configuration.SessionCalendar ?? UsMarketCalendar.Version,
+                    configuration.CashDividendLineage.EventChecksum
+                }, JsonOptions)
+                : JsonSerializer.Serialize(new
                 {
                     dividend.ExDate,
                     dividend.AmountPerShare,
                     Entitlement = entitlement,
                     Receivable = accrued,
                     configuration.CashDividendLineage.EventChecksum
-                }, JsonOptions),
+                }, JsonOptions);
+            events.Add(new(++sequence, day, id, type, AtOpen(day),
+                new DateTimeOffset(dividend.AnnouncementDate.ToDateTime(TimeOnly.MaxValue), TimeSpan.Zero),
+                null, configuration.CashDividendLineage.MarketRevisionId, null,
+                detail,
                 cash, positions[id], lastMarks.GetValueOrDefault(id),
                 cash + accrued + positions.Sum(x => x.Value * lastMarks.GetValueOrDefault(x.Key))));
         }
@@ -339,7 +355,7 @@ public static class DeterministicBacktestEngine
     private static decimal Round(decimal value, int places = 2) => Math.Round(value, places, MidpointRounding.AwayFromZero);
     private static DateTimeOffset AtOpen(DateOnly date) => UsMarketCalendar.Session(date)?.OpenUtc ?? throw new InvalidOperationException($"{date} is not a {UsMarketCalendar.Version} session.");
     private static DateTimeOffset AtClose(DateOnly date) => UsMarketCalendar.Session(date)?.CloseUtc ?? throw new InvalidOperationException($"{date} is not a {UsMarketCalendar.Version} session.");
-    private static bool IsSession(DateOnly date, string? calendar) => calendar == EtfHistoricalReplayCalendar.Version
+    internal static bool IsSession(DateOnly date, string? calendar) => calendar == EtfHistoricalReplayCalendar.Version
         ? EtfHistoricalReplayCalendar.IsSession(date) : UsMarketCalendar.IsSession(date);
     private static DateOnly NextSession(DateOnly date, string? calendar) { do { date = date.AddDays(1); } while (!IsSession(date, calendar)); return date; }
     private static string AttemptId(string instrumentId, DateOnly intent, DateOnly expected, string side) => "attempt-" + Hash($"{instrumentId}|{intent:yyyy-MM-dd}|{expected:yyyy-MM-dd}|{side}")[7..23];
