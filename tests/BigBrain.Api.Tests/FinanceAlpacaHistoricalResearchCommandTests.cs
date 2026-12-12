@@ -184,7 +184,7 @@ public sealed class FinanceAlpacaHistoricalResearchCommandTests
         using var f = new FinanceResearchDatasetTests.Fixture();
         var database = kind == "missing" ? Path.Combine(Path.GetDirectoryName(f.Market.DatabasePath)!, "absent", "finance.db") : f.Market.DatabasePath;
         if (kind == "table") Sql(f, "DROP TABLE research_dataset_observations");
-        if (kind == "old") Sql(f, "DELETE FROM finance_schema_migrations WHERE version=99");
+        if (kind == "old") Sql(f, $"DELETE FROM finance_schema_migrations WHERE version={FinanceSchemaMigrator.LatestVersion}");
         if (kind == "future") Sql(f, "INSERT INTO finance_schema_migrations VALUES(101,'unsupported','fixture')");
         var before = File.Exists(database) ? File.ReadAllBytes(database) : [];
         using var transport = new Transport(); using var output = new StringWriter();

@@ -695,6 +695,67 @@ def schema_compatibility_source_plan(revision):
             'changes': copy.deepcopy(SCHEMA_COMPAT_BLOBS), 'settings': 'unchanged', 'roles': ['api']}
 
 
+CORPORATE_ACTION_BASE = '8c69b190798609b9daf6ab2e683b46456ad66b9f'
+CORPORATE_ACTION_WIKI_BASE = 'f18d827b50a8be0aef952fc2186fe1e520c30309'
+CORPORATE_ACTION_ALPACA_BASE = '4b5fd5ba5cd0b8f23c5deaa29f5c869acd89cd2d'
+CORPORATE_ACTION_EQUITY_BASE = '7d7eb378f308a8e57f5c3dce20b79803750b917c'
+CORPORATE_ACTION_BLOBS = {
+    'src/BigBrain.Api/Finance/EodhdCorporateActions.cs': {
+        'beforeBlob': None, 'afterBlob': '230f0c87077951fe9b1965fac89f81474971fd98'},
+    'src/BigBrain.Api/Finance/EodhdFinanceMarketData.cs': {
+        'beforeBlob': '345263d6dfbaad440a3fb8ff0d98301153d786c6',
+        'afterBlob': '11ff402baa6f2b57c8d017342a91e9e1efd1e00f'},
+    'src/BigBrain.Api/Finance/FinanceEodhdAcquisitionCycle.cs': {
+        'beforeBlob': '47debd1dae74d5ab5ad6c87fd4dfc0b4f84abe10',
+        'afterBlob': 'ce0130bc8ff6a781bfd277b4bc74dd0944583f5a'},
+    'src/BigBrain.Api/Finance/FinanceSchemaMigrations.cs': {
+        'beforeBlob': '475a8d1ed761802467d73a0dae3c4cca7357e11b',
+        'afterBlob': 'f194e15c41e0b202d17d0d31e3c2c5310ed77331'},
+}
+
+
+def corporate_action_source_plan(revision):
+    """Git-only preparation; disabled acquisition still installs schema 100 at startup."""
+    need(re.fullmatch(SHA, revision), 'InvalidRevision')
+    command(['git', 'merge-base', '--is-ancestor', CORPORATE_ACTION_BASE, revision])
+    # Retain the published pre-WIKI checkpoint proof while accepting the exact later composition.
+    paths = command(['git', 'diff', '--name-only', CORPORATE_ACTION_BASE, revision, '--',
+                     *MEDIA_INPUTS, 'infrastructure/', 'compose.test.yaml']).decode().splitlines()
+    with_wiki = 'src/BigBrain.Api/Finance/FinanceWikiResearchScheduler.cs' in paths
+    with_alpaca = 'src/BigBrain.Api/Finance/FinanceAlpacaHistoricalResearchCommand.cs' in paths
+    with_equity = 'src/BigBrain.Api/Finance/AlpacaHistoricalResearchScope.cs' in paths
+    base = CORPORATE_ACTION_EQUITY_BASE if with_equity else CORPORATE_ACTION_ALPACA_BASE if with_alpaca else CORPORATE_ACTION_WIKI_BASE if with_wiki else CORPORATE_ACTION_BASE
+    command(['git', 'merge-base', '--is-ancestor', base, revision])
+    baseline = latency_source_contract(base)
+    compatibility = baseline
+    if with_equity:
+        compatibility = compatibility['priorSourcePlan']
+    if with_alpaca:
+        compatibility = compatibility['priorSourcePlan']
+    if with_wiki:
+        compatibility = compatibility['priorSourcePlan']
+    changed = set(command(['git', 'diff', '--name-only', base, revision, '--',
+                           *MEDIA_INPUTS, 'infrastructure/', 'compose.test.yaml']).decode().splitlines())
+    need(changed == set(CORPORATE_ACTION_BLOBS), 'CorporateActionSourceChanged')
+    for path, spec in CORPORATE_ACTION_BLOBS.items():
+        entry = command(['git', 'ls-tree', revision, '--', path]).decode().strip()
+        need(entry == '100644 blob ' + spec['afterBlob'] + '\t' + path, 'CorporateActionBlobChanged')
+        if spec['beforeBlob'] is None:
+            need(not command(['git', 'ls-tree', base, '--', path]),
+                 'CorporateActionBaselineChanged')
+        else:
+            # The compatibility contract already proves these deployed overlay blobs.
+            need(compatibility['changes'][path]['afterBlob'] == spec['beforeBlob']
+                 and blob_id(git_file(base, path)) == spec['beforeBlob'],
+                 'CorporateActionBaselineChanged')
+    return {'mode': 'finance-corporate-actions-source-only', 'revision': revision,
+            'priorRevision': base, 'priorSourcePlan': baseline,
+            'changes': copy.deepcopy(CORPORATE_ACTION_BLOBS), 'roles': ['api'],
+            'settings': 'unchanged', 'runtimeSettings': {}, 'executeSupported': False,
+            'schemaTransition': {'before': 99, 'after': 100},
+            'runtimeProof': 'NOT_CHECKED', 'financeSnapshotRestoreProof': 'NOT_CHECKED'}
+
+
 WIKI_SCHEDULER_BASE = '8c69b190798609b9daf6ab2e683b46456ad66b9f'
 WIKI_SCHEDULER_BLOBS = {
     'src/BigBrain.Api/Finance/FinanceBoundedHistoricalResearch.cs': {'beforeBlob': '4fa9f3afe71ff9b4b33b3ed2ca4edcb0de9a50a3', 'afterBlob': '212fb25b154ac4b8f9487f1e29b2b23c8dd95197'},
@@ -2870,11 +2931,21 @@ def main():
     parser.add_argument('--enable-eodhd', action='store_true', help='With latency release only: opt in using existing Free account/token/entitlement')
     parser.add_argument('--enable-deterministic-scheduler', action='store_true', help='With PR139 only: enable existing deterministic scheduler; recurring mode off, maintenance pause off')
     parser.add_argument('--source-plan', action='store_true', help='Print exact source composition; Git only, no runtime reads')
+    parser.add_argument('--finance-corporate-actions-plan', action='store_true',
+                        help='Git-only disabled pilot preparation on PR146; requires --source-plan, no execute path')
     parser.add_argument('--reconciliation', type=Path, help='Explicit forward-only record in the existing STANDARD state directory')
     parser.add_argument('--reconcile-run', help='Record a separately verified current baseline for this manual-review run')
     parser.add_argument('--accept-historical-gap', action='store_true', help='Explicitly retain UNKNOWN historical baseline/exceptions, forward only')
     parser.add_argument('--execute', action='store_true', help='Separately authorized deployment; default is read-only preflight')
     args = parser.parse_args()
+    if args.finance_corporate_actions_plan:
+        need(args.source_plan and not (args.execute or args.compose or args.reconciliation
+             or args.reconcile_run or args.accept_historical_gap or args.enable_eodhd
+             or args.enable_deterministic_scheduler or args.media_release or args.media_followup
+             or args.finance_ingress_release or args.finance_pr129_release or args.finance_overview_release
+             or args.finance_operational_release or args.finance_latency_release), 'CorporateActionGitOnly')
+        print(json.dumps(corporate_action_source_plan(args.revision), indent=2, sort_keys=True))
+        return
     need(not args.enable_eodhd or args.finance_latency_release, 'ReleaseModesConflict')
     need(not args.enable_deterministic_scheduler or args.finance_operational_release, 'ReleaseModesConflict')
     os.umask(0o077)
