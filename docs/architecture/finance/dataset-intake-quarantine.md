@@ -366,7 +366,7 @@ normally publish around 16:00 CET, and both sources give reference rates for res
 Historical downloads retain acquisition knowledge time and revised-history classification.
 [FRED SP500](https://fred.stlouisfed.org/series/SP500), [DJIA](https://fred.stlouisfed.org/series/DJIA),
 [NASDAQCOM](https://fred.stlouisfed.org/series/NASDAQCOM) and [VIXCLS](https://fred.stlouisfed.org/series/VIXCLS)
-remain series-specific decisions; no index payload was imported.
+remain series-specific decisions. [Cboe publishes a separate VIX historical download](https://www.cboe.com/tradable_products/vix/vix-historical-data/) from 1990. Its intended-use classification remains open. No index payload was imported.
 
 ### Retirement dependencies and migration ordering
 
@@ -392,9 +392,9 @@ Use source-scoped maintenance only after replacement and explicit irreversible-a
 approval. Prove the exact retirement set and unrelated row preservation first on generated
 fixtures. Verify storage handling for deleted SQLite pages and WAL via the SQLite API and
 existing maintenance contract, plus raw/derived artifact inventory. Logical row absence
-alone is insufficient to classify a complete database copy as permitted. No manual WAL/SHM
+alone is insufficient to classify a complete database copy as permitted. A generated SQLite 3.46.1 fixture verified transactional rollback, unrelated-row preservation and absence of an oversized retired marker after secure deletion and SQLite checkpoint. That fixture does not establish production custody or erasure. No manual WAL/SHM
 deletion. After permitted custody and absence are verified, follow [ADR 0028](../../adr/0028-finance-provider-tagged-backup-restore-and-cleanup.md)
-and the [full pre-migration snapshot contract](../../operations/backup-restore/README.md#finance-backup-restore-and-quarantine-cleanup).
+and the [full pre-migration snapshot contract](../../operations/backup-restore/README.md#befintligt-modulunderlag).
 Create the permitted complete source-tagged snapshot, verify isolated restore and schema 100
 migration/rollback on an actual current-baseline copy. No production schema migration follows
 from this inventory; the live migration ledger remains at 99.
