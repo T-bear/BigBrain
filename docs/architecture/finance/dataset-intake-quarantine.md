@@ -303,6 +303,111 @@ and both WIKI checksums remain unchanged. The live research catalog retains all 
 Alpaca and 154,345 Google observations; the current source-use hold is active on all 18
 Google revisions. No canonical eligibility or prospective/adaptive grant was added.
 
+## Google Finance replacement and PR145 preparation — 2026-12-12
+
+The owner prioritized replacing the required research uses and planning source-specific
+retirement within BB-045/073/082. The current source hold remains active. Deletion requires
+separate explicit confirmation after the exact plan is verified. This is not permission
+from either Google or Yahoo to copy, export, restore or process their data.
+
+### Metadata inventory and replacement decisions
+
+Read-only production catalog on API/main `06acd29b1a559d7b1b509842ad2c49e3582acb48`:
+18 held workbook revisions, 154,345 observations, zero canonical promotions. All end on
+2026-08-31. The separate rejected GOOG ZIP has zero promotions and its reported 3,126
+observations are not an additional imported revision. The following periods and counts are
+persisted catalog metadata, not a reread of the held price data.
+
+| Google series | Earliest date | Observations | Qualified use or remaining gap |
+| --- | --- | ---: | --- |
+| AAPL | 1980-12-12 | 11,523 | WIKI 748 sessions, Alpaca 2,170 raw sessions, EODHD current. Old interval and split-aware total return remain gaps. |
+| MSFT | 1986-03-13 | 10,195 | WIKI 748, Alpaca 2,170 raw, EODHD current. Issuer cash dividends verified in the bounded MSFT replay. Old interval remains a gap. |
+| JPM | 1980-01-02 | 11,761 | WIKI 748, Alpaca 2,170 raw, EODHD current. Full cash-action history remains a gap. |
+| JNJ | 1980-01-02 | 11,759 | WIKI 748, Alpaca 2,170 raw, EODHD current. Full cash-action history remains a gap. |
+| XOM | 1980-01-02 | 11,763 | WIKI 730, Alpaca 2,170 raw, EODHD current. Full cash-action history remains a gap. |
+| SPY | 1993-01-29 | 8,455 | Alpaca 2,414 raw sessions with scheduled price-only replay, EODHD current. Pre-2016 and total-return coverage remain gaps. |
+| QQQ | 1999-03-10 | 6,894 | Alpaca 2,414 raw sessions with scheduled price-only replay, EODHD current. This ETF cannot replace the Nasdaq Composite level. |
+| IWM | 2000-05-30 | 6,599 | Alpaca 2,414 raw sessions with scheduled price-only replay, EODHD current. Pre-2016 and total-return coverage remain gaps. |
+| GOOG | 2014-03-27 | 3,126 | Public-domain WIKI candidate: 685 rows passed OHLCV and duplicate checks after the Class C listing. Lineage admission remains open. Later coverage and actions remain open. |
+| USDSEK | 2003-12-01 | 7,381 | Riksbank SEKUSDPMI revised-history FX, 5,022 persisted since 2006-08-17. Actual API provides 681 earlier observations through 2006-08-16. |
+| EURSEK | 2000-01-03 | 8,397 | Riksbank SEKEURPMI revised-history FX, 5,021 persisted since 2006-08-17. Actual API provides 1,662 earlier observations through 2006-08-16. Existing ECB revision is independently tagged. |
+| EURUSD | 2000-01-03 | 8,355 | ECB EXR.D.USD.EUR.SP00.A revised-history FX, 5,145 persisted since 2006-08-17. ECB lists daily reference rates since 1999-01-04. Earlier import remains open. |
+| GBPSEK | 2003-12-01 | 7,224 | Riksbank SEKGBPPMI: 5,025 observations 2003-12-01–2023-11-24 and 763 observations 2023-11-27–2026-12-11 verified directly. Separate historical revisions by source regime. |
+| SP500 | 1996-11-18 | 7,487 | FRED SP500 is a close-only price index with a rolling ten-year window and permission requirement. SPY can serve a separately labelled large-cap research proxy. |
+| NASDAQ_COMPOSITE | 1980-01-02 | 11,770 | FRED NASDAQCOM is a copyrighted close-only index candidate marked pre-approval required. Exact index context is open. |
+| DJIA | 1980-01-02 | 11,811 | FRED DJIA is a close-only index with provider copyright/permission restrictions and a limited window. Exact index context is open. |
+| VIX | 2004-04-30 | 5,607 | FRED VIXCLS cites Cboe copyright and permission granted to FRED. Private retention and processing for this use need source-specific evidence. |
+| OMXS30 | 2009-07-17 | 4,238 | No qualified implementation or source. Existing Swedish rate and FX context covers distinct uses. |
+
+The five equity Alpaca intervals are 2016-12-20–2025-08-08 (raw, exploratory only
+except the exact MSFT combined replay). The three ETF intervals are
+2016-01-04–2025-08-08 (bounded private replay, raw without actions). WIKI uses
+its original `wiki-5713d7dccfa38f56` for the five mapped equities, 2014-01-02–2016-12-19.
+Earlier history, provider boundaries and no prospective eligibility remain explicit.
+The current EODHD scheduler observed all eight ready with execution authority NONE and
+budget 0 SEK. Actual ETF scheduler completed six price-only retrospective replays and
+wrote native feature/result lineage visible in LearningOverview. Prior WIKI, SPY and
+MSFT result checksums matched after release; FRED classified 390 returns in the WIKI
+buy-and-hold regime view using revised history.
+
+[Alphabet's listing history](https://abc.xyz/investor/faqs-and-general-information/)
+and [2014 10-K](https://abc.xyz/assets/investor/static/pdf/2014_google_annual_report.pdf)
+establish GOOG Class C listed from 2014-04-03. The retained WIKI artifact has 690 GOOG
+rows from 2014-03-27, including five before that cutoff, plus 748 GOOGL rows. Keep share
+classes separate, verify the 2015 successor and 2022 split where applicable, and leave
+the first five GOOG rows out of any Class C replacement. The retained artifact hash matches, and the 685 rows through 2016-12-19 had zero invalid OHLCV rows, duplicates or action records. No active GOOG acquisition
+or larger watchlist is implied.
+
+[Riksbank API reuse terms](https://www.riksbank.se/en-gb/statistics/interest-rates-and-exchange-rates/retrieving-interest-rates-and-exchange-rates-via-api/faq--the-api-for-interest-rates-and-exchange-rates/)
+permit private reuse of indicative rates. [Riksbank publication](https://www.riksbank.se/en-gb/statistics/interest-rates-and-exchange-rates/explanations--interest-rates-and-exchange-rates/frequently-asked-questions-about-exchange-rates/)
+is at 16:15 Swedish time, with ECB-derived rates starting 2023-11-27. [ECB reuse terms](https://www.ecb.europa.eu/services/using-our-site/disclaimer/html/index.en.html)
+require attribution and disclosure of transformations. [ECB reference rates](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html)
+normally publish around 16:00 CET, and both sources give reference rates for research context.
+Historical downloads retain acquisition knowledge time and revised-history classification.
+[FRED SP500](https://fred.stlouisfed.org/series/SP500), [DJIA](https://fred.stlouisfed.org/series/DJIA),
+[NASDAQCOM](https://fred.stlouisfed.org/series/NASDAQCOM) and [VIXCLS](https://fred.stlouisfed.org/series/VIXCLS)
+remain series-specific decisions; no index payload was imported.
+
+### Retirement dependencies and migration ordering
+
+The 18 research revisions reference workbook candidate `owner-drop-9ed0c61e407dabaefa708b27`
+whose generic owner-drop source label cannot identify it alone. The rejected CSV candidate
+is `owner-drop-4891dca5274b57ca303e8d0d`. Custody scope must verify both artifact identities,
+source files/drop markers, staged files, any prior copies, normalized rows and derived rows.
+Yahoo remains separately quarantined and is included in backup exclusion checks.
+
+Metadata checks found one source-linked native GOOG backtest (`backtest-75a9d3296e3f9228`,
+`research-a7f1880044c83ede`) with 6,253 events, one fill, 3,126 curve points and one
+catalog projection. One completed campaign (`campaign-cac9adb016ada14f`) references eight
+held revisions in definitions and results: AAPL, EURSEK, GBPSEK, OMXS30, QQQ, SP500, SPY
+and VIX. Checked feature revision references, robustness run references and source lists,
+shadow source revision IDs, and learning governance/finite/recurring snapshots had zero
+matches. Further release preflight must re-derive the exact dependency set and validate
+any other persisted caches/references before deletion. Retain allowed source IDs,
+checksums, lineage, counts and disposition metadata. A rerun on a qualified source has
+a new identity. Resolve the legacy run and campaign explicitly before requesting final
+deletion authorization, without copying restricted derived price values into an audit record.
+
+Use source-scoped maintenance only after replacement and explicit irreversible-action
+approval. Prove the exact retirement set and unrelated row preservation first on generated
+fixtures. Verify storage handling for deleted SQLite pages and WAL via the SQLite API and
+existing maintenance contract, plus raw/derived artifact inventory. Logical row absence
+alone is insufficient to classify a complete database copy as permitted. No manual WAL/SHM
+deletion. After permitted custody and absence are verified, follow [ADR 0028](../../adr/0028-finance-provider-tagged-backup-restore-and-cleanup.md)
+and the [full pre-migration snapshot contract](../../operations/backup-restore/README.md#finance-backup-restore-and-quarantine-cleanup).
+Create the permitted complete source-tagged snapshot, verify isolated restore and schema 100
+migration/rollback on an actual current-baseline copy. No production schema migration follows
+from this inventory; the live migration ledger remains at 99.
+
+Two bounded AAPL.US probes on the active EODHD Free account returned HTTP 200 on 2026-12-12.
+For 2025-12-15–2026-12-11, dividends returned four entries with currency, ex/record/declaration/
+payment dates and adjusted/raw amount fields; splits returned an empty list. The account
+reported the Free 20-call ceiling and the post-probe usage endpoint showed two calls.
+[Plan details](https://eodhd.com/help/plans) and [personal storage terms](https://eodhd.com/help/storage)
+support the fixed free product and private provider-tagged retention. Empty splits establish
+endpoint access for the tested request only. No corporate-action payload was retained,
+and no pilot or migration was activated.
+
 ## Current source decisions (updated 2026-08-31)
 
 - WIKI mirror `kmfranz/trading_pairs`: public-domain evidence is first-party Nasdaq Data Link;

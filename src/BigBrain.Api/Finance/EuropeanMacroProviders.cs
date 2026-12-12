@@ -12,7 +12,7 @@ internal interface IMacroEvidenceProvider
 
 internal sealed class RiksbankMacroProvider : IMacroEvidenceProvider
 {
-    private static readonly HashSet<string> Allowed = ["SECBREPOEFF", "SEKEURPMI", "SEKUSDPMI"];
+    private static readonly HashSet<string> Allowed = ["SECBREPOEFF", "SEKEURPMI", "SEKUSDPMI", "SEKGBPPMI"];
     public string Provider => "RIKSBANK";
     public async Task<MacroProviderArtifact> AcquireAsync(string seriesId, DateOnly from, DateOnly to, CancellationToken token)
     {
