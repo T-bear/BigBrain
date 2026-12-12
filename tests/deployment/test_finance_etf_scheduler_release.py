@@ -15,6 +15,15 @@ class EtfSchedulerReleaseTests(unittest.TestCase):
             after = list(d.latency_release_changes(CANDIDATE, plan))
         self.assertEqual(after[:-len(d.ETF_SCHEDULER_BLOBS)], before)
         self.assertEqual({path for path, _, _ in after[-len(d.ETF_SCHEDULER_BLOBS):]}, set(d.ETF_SCHEDULER_BLOBS))
+        composed = {}
+        for path, old, new in after:
+            if path in composed:
+                self.assertEqual(composed[path], old, path)
+            composed[path] = new
+        endpoint = composed[d.ETF_REGIME_PATH]
+        self.assertIn(b'finance.research.httpExecutionDisabled', endpoint)
+        self.assertIn(b'macro.Analyze(market, evidenceClass ??', endpoint)
+        self.assertNotIn(b'memory.RunAutonomousResearch(', endpoint)
         self.assertEqual(plan['runtimeSettings'], d.ETF_SCHEDULER_SETTINGS)
         self.assertEqual(plan['roles'], ['api'])
         with self.assertRaisesRegex(d.Blocked, 'EtfSchedulerSettingsChanged'):
