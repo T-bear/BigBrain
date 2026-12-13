@@ -85,6 +85,9 @@ public sealed class FinanceCashDividendBacktestTests
     [InlineData("same-day-announcement")]
     [InlineData("record")]
     [InlineData("pay")]
+    [InlineData("outside-start")]
+    [InlineData("outside-end")]
+    [InlineData("unsorted")]
     [InlineData("missing-ex")]
     [InlineData("missing-pay")]
     [InlineData("missing-prior")]
@@ -107,6 +110,9 @@ public sealed class FinanceCashDividendBacktestTests
             "same-day-announcement" => lineage with { Events = [e with { AnnouncementDate = e.ExDate }] },
             "record" => lineage with { Events = [e with { RecordDate = e.ExDate.AddDays(-1) }] },
             "pay" => lineage with { Events = [e with { PayableDate = e.RecordDate.AddDays(-1) }] },
+            "outside-start" => lineage with { Events = [e with { ExDate = First.AddDays(-1) }] },
+            "outside-end" => lineage with { Events = [e with { PayableDate = First.AddDays(7) }] },
+            "unsorted" => lineage with { Events = [e, e with { ExDate = e.ExDate.AddDays(-1) }] },
             "source" => lineage with { SourceArtifactSha256 = "" },
             "instrument" => lineage with { InstrumentId = "US:XNAS:AAPL" },
             "revision" => lineage with { MarketRevisionId = "wrong" },
@@ -118,6 +124,11 @@ public sealed class FinanceCashDividendBacktestTests
             bars = bars.Where(x => x.SessionDate != First.AddDays(failure == "missing-ex" ? 2 : failure == "missing-pay" ? 4 : 1)).ToArray();
         if (failure == "duplicate-bar") bars = bars.Concat([bars[0]]).ToArray();
         Assert.Throws<ArgumentException>(() => Run(config with { CashDividendLineage = lineage }, strategy, bars));
+        if (failure != "version")
+            Assert.Throws<ArgumentException>(() => Run(config with
+            {
+                CashDividendLineage = lineage with { Version = BacktestCashDividendLineage.SessionSettlementVersion }
+            }, strategy, bars));
     }
 
     [Fact]
