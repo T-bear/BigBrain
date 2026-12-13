@@ -75,3 +75,34 @@ class FinanceDividendSettlementReleaseTests(unittest.TestCase):
         with patch.object(d, 'command', side_effect=changed):
             with self.assertRaisesRegex(d.Blocked, 'DividendSettlementSourceChanged'):
                 d.latency_source_contract(self.candidate)
+
+
+class FinanceWikiGoogSuccessorReleaseTests(unittest.TestCase):
+    candidate = '630b0dbc72c1c5795f75799142b483b366e90dea'
+
+    def test_exact_overlay_retains_prior_sources_and_settings(self):
+        with patch.object(d, 'command', side_effect=local_git):
+            plan = d.latency_source_contract(self.candidate)
+            overlay = list(d.latency_release_changes(self.candidate, plan))
+            prior = list(d.latency_release_changes(d.WIKI_GOOG_SUCCESSOR_BASE, plan['priorSourcePlan']))
+            self.assertEqual(overlay[:-4], prior)
+            self.assertEqual({path for path, _, _ in overlay[-4:]}, set(d.WIKI_GOOG_SUCCESSOR_BLOBS))
+            self.assertEqual(plan['runtimeSettings'], {})
+            composed = {}
+            for path, before, after in overlay:
+                if path in composed:
+                    self.assertEqual(composed[path], before, path)
+                composed[path] = after
+            self.assertIn(b'finance.research.httpExecutionDisabled', composed[d.ETF_REGIME_PATH])
+            with self.assertRaisesRegex(d.Blocked, 'WikiGoogSuccessorSettingsChanged'):
+                d.require_preserved_eodhd_setting(plan, True)
+
+    def test_rejects_unexpected_build_inputs(self):
+        def changed(args, **kwargs):
+            result = local_git(args, **kwargs)
+            if args[:5] == ['git', 'diff', '--name-only', d.WIKI_GOOG_SUCCESSOR_BASE, self.candidate] and len(args) > 7:
+                return result + b'src/BigBrain.Web/package.json\n'
+            return result
+        with patch.object(d, 'command', side_effect=changed):
+            with self.assertRaisesRegex(d.Blocked, 'WikiGoogSuccessorSourceChanged'):
+                d.latency_source_contract(self.candidate)
