@@ -61,11 +61,69 @@ public sealed class FinanceMacroAndSessionTests : IDisposable
     }
 
     [Fact]
+    public void HistoricalRegimeUsesSessionCloseAndLatestKnownReferencePeriod()
+    {
+        var session = new DateOnly(2024, 4, 15);
+        var snapshot = At(new(2024, 6, 1));
+        MacroObservation Row(string series, DateOnly period, decimal value, DateOnly known)
+            => new(series, period, value, At(known), snapshot, known, new(9999, 12, 31), "sha256:fixture", MacroEvidenceClass.PointInTimeCausal);
+        MacroObservation[] rows =
+        [
+            Row("CPIAUCSL", new(2023, 3, 1), 100m, new(2023, 4, 12)),
+            Row("CPIAUCSL", new(2024, 3, 1), 102m, new(2024, 4, 10)),
+            Row("CPIAUCSL", new(2024, 3, 1), 110m, new(2024, 5, 15)),
+            Row("CPIAUCSL", new(2024, 4, 1), 120m, new(2024, 5, 15)),
+            Row("CPIAUCSL", new(2024, 5, 1), 90m, new(2024, 5, 30)),
+            Row("UNRATE", new(2023, 12, 1), 4m, new(2024, 1, 5)),
+            Row("UNRATE", new(2024, 3, 1), 3.7m, new(2024, 4, 5)),
+            Row("UNRATE", new(2023, 12, 1), 3.8m, new(2024, 4, 12))
+        ];
+        var regime = FinanceMacroMemory.RegimeForHistoricalSession(session, snapshot, rows, "fixture", MacroEvidenceClass.PointInTimeCausal);
+        Assert.Equal(UsMarketCalendar.Session(session)!.CloseUtc, regime.CausalCutoffUtc);
+        Assert.Equal("MODERATE", regime.Inflation);
+        Assert.Equal("STABLE", regime.Labor);
+        var revised = rows.Select(x => x with { EvidenceClass = MacroEvidenceClass.RevisedHistoryExploratory }).ToArray();
+        var retrospective = FinanceMacroMemory.RegimeForHistoricalSession(session, snapshot, revised, "fixture", MacroEvidenceClass.RevisedHistoryExploratory);
+        Assert.Equal("HIGH", retrospective.Inflation);
+        Assert.Equal(20m, MacroFeatureEngine.At(session, snapshot, revised, "fixture", MacroEvidenceClass.RevisedHistoryExploratory)
+            .Single(x => x.Id == "inflation.cpi-yoy").Value);
+        Assert.Equal(MacroEvidenceClass.RevisedHistoryExploratory, retrospective.EvidenceClass);
+    }
+
+    [Fact]
     public void PointInTimeSelectionNeverFallsBackToRevisedHistory()
     {
         var revised = new MacroObservation("CPIAUCSL", new(2026, 7, 1), 331m, At(new(2026, 8, 12)), At(new(2026, 8, 13)), new(2026, 8, 12), new(9999, 12, 31), "sha256:revised", MacroEvidenceClass.RevisedHistoryExploratory);
         var features = MacroFeatureEngine.At(new(2026, 8, 20), At(new(2026, 8, 20)), [revised], "r1", MacroEvidenceClass.PointInTimeCausal);
         Assert.All(features, x => Assert.Null(x.Value));
+    }
+
+    [Fact]
+    public void FredSnapshotIsNotReplacedByEuropeanRevisionAndEvidenceClassIsExplicit()
+    {
+        Directory.CreateDirectory(_root);
+        var options = new EodhdFinanceOptions { DatabasePath = Path.Combine(_root, "finance.db"), PayloadDirectory = Path.Combine(_root, "payloads") };
+        var fred = new FinanceFredOptions { QuarantineDirectory = Path.Combine(_root, "quarantine") };
+        var memory = new FinanceMacroMemory(options, fred);
+        var paths = FredMacroPackV1.Series.Select(s =>
+        {
+            var path = Path.Combine(_root, s.SeriesId + ".csv");
+            File.WriteAllText(path, $"observation_date,{s.SeriesId}\n2020-01-01,1.0\n");
+            return path;
+        }).ToArray();
+        var revised = memory.StageAndPromoteCsvPack(paths, fred);
+        var acquired = new DateTimeOffset(2026, 8, 16, 0, 0, 0, TimeSpan.Zero);
+        var vintage = memory.StageAndPromoteVintage("CPIAUCSL",
+            Encoding.UTF8.GetBytes("{\"output_type\":2,\"realtime_end\":\"2021-02-01\",\"observations\":[{\"date\":\"2020-01-01\",\"CPIAUCSL_20200213\":\"258.7\"}]}"), fred, acquired);
+        memory.StageAndPromoteEcb("EXR.D.USD.EUR.SP00.A",
+            Encoding.UTF8.GetBytes("KEY,FREQ,CURRENCY,CURRENCY_DENOM,TIME_PERIOD,OBS_VALUE\nEXR.D.USD.EUR.SP00.A,D,USD,EUR,2020-01-02,1.1\n"), acquired);
+        Assert.Equal(revised, memory.Snapshot().Status.LatestRevision);
+        Assert.Equal(5, memory.Snapshot().Status.SeriesCount);
+        Assert.Equal(vintage, memory.Snapshot(MacroEvidenceClass.PointInTimeCausal).Status.LatestRevision);
+        Assert.Equal(1, memory.Snapshot(MacroEvidenceClass.PointInTimeCausal).Status.SeriesCount);
+        Assert.Single(memory.AsOf(MacroRegion.EuroArea, acquired, MacroEvidenceClass.RevisedHistoryExploratory));
+        var market = new EodhdMarketMemory(options);
+        Assert.Empty(memory.Analyze(market, MacroEvidenceClass.RevisedHistoryExploratory, "missing-run").Runs);
     }
 
     [Fact]

@@ -72,7 +72,7 @@ public static class FinanceEndpoints
         endpoints.MapGet("/api/v1/modules/finance/macro/series", (FinanceMacroMemory memory) => Results.Json(memory.Snapshot(), JsonOptions));
         endpoints.MapGet("/api/v1/modules/finance/macro/context", (FinanceMacroMemory memory, MacroRegion region, DateTimeOffset asOfUtc, MacroEvidenceClass evidenceClass) => Results.Json(memory.AsOf(region, asOfUtc, evidenceClass), JsonOptions));
         endpoints.MapGet("/api/v1/modules/finance/macro/regime", (FinanceMacroMemory memory) => memory.Snapshot().LatestRegime is { } regime ? Results.Json(regime, JsonOptions) : Results.NotFound());
-        endpoints.MapGet("/api/v1/modules/finance/research/regime-analysis", (FinanceMacroMemory macro, EodhdMarketMemory market) => Results.Json(macro.Analyze(market), JsonOptions));
+        endpoints.MapGet("/api/v1/modules/finance/research/regime-analysis", (FinanceMacroMemory macro, EodhdMarketMemory market, MacroEvidenceClass? evidenceClass, string? runId) => Results.Json(macro.Analyze(market, evidenceClass ?? MacroEvidenceClass.RevisedHistoryExploratory, runId), JsonOptions));
         endpoints.MapGet("/api/v1/modules/finance/research/autonomous", (EodhdMarketMemory memory) => Results.Json(memory.AutonomousResearchSnapshot(), JsonOptions));
         endpoints.MapGet("/api/v1/modules/finance/research/learning", (EodhdMarketMemory memory, TimeProvider clock) =>
         {

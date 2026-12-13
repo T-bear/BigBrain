@@ -16,13 +16,16 @@ public sealed class FinanceHistoricalResearchTests
     private const string Hash = HistoricalResearchAdmission.Artifact;
 
     internal static RecurringResearchAuthorization Seed(FinanceMarketObservationTests.Database db, bool changeHoldout = false)
+        => Seed(db.Path, changeHoldout);
+
+    internal static RecurringResearchAuthorization Seed(string path, bool changeHoldout = false)
     {
-        var root = Path.GetDirectoryName(db.Path)!;
-        _ = new FinanceDatasetIntakeStore(new() { DatabasePath = db.Path }, new()
+        var root = Path.GetDirectoryName(path)!;
+        _ = new FinanceDatasetIntakeStore(new() { DatabasePath = path }, new()
         { QuarantineDirectory = Path.Combine(root, "quarantine"), OwnerDropDirectory = Path.Combine(root, "drop") });
         var dates = HistoricalResearchAdmission.Sessions(); Assert.Equal(748, dates.Length);
         Assert.Equal(new DateOnly(2015, 12, 24), dates[499]);
-        using var c = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = db.Path }.ToString()); c.Open();
+        using var c = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path }.ToString()); c.Open();
         using var tx = c.BeginTransaction();
         Execute("""
             INSERT INTO dataset_candidates(candidate_id,source,source_url,hosting_platform,filename,state,license_class,declared_license,
@@ -49,7 +52,7 @@ public sealed class FinanceHistoricalResearchTests
             q.Parameters.AddWithValue("$revision", HistoricalResearchAdmission.Revision); q.ExecuteNonQuery();
         }
         tx.Commit();
-        var source = EodhdMarketMemory.InspectHistoricalResearchSource(db.Path, Now);
+        var source = EodhdMarketMemory.InspectHistoricalResearchSource(path, Now);
         var instrument = new CanonicalInstrument(new("US:XNAS:AAPL"), InstrumentType.Equity, "Fixture AAPL", new("USD"),
             new("NASDAQ", "NASDAQ"), "XNAS", InstrumentLifecycle.Active, dates[0], dates[^1]);
         var mapping = new ProviderInstrumentMapping(instrument.Id, new("NASDAQ-WIKI"), new("PRICES"), "AAPL",

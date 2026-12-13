@@ -19,6 +19,7 @@ public sealed class FinanceBoundedHistoricalResearchTests
         var preview = EodhdMarketMemory.PreviewBoundedWikiResearch(db.Path, AsOf, source.Commitment);
         Assert.Equal(0L, db.Scalar("SELECT COUNT(*) FROM backtest_runs"));
         var results = memory.BuildBoundedWikiResearch(AsOf, source.Commitment);
+        Assert.Equal("sha256:8d763c74dc3651809b14dc04b11b28a01e55fa9768a3e73981e81c4d3185e81a|sha256:8d5ad60e251fe2d0f3dc93ba14b68c9dfe657929a34f2ef35e38586e70591b28", string.Join("|", results.Select(x => x.Checksum)));
         Assert.Equal(preview.Select(x => x.Checksum), results.Select(x => x.Checksum));
         Assert.Equal(2, results.Length);
         Assert.Equal("buy-and-hold", results[0].Configuration.Strategy.Id);

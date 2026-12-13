@@ -174,6 +174,372 @@ observation versions in the December 11 pre-release inventory. No new external c
 order authority. The scheduler reported Deferred with eight of eight instruments immediately
 after the deployment; no completion claim for that opportunity.
 
+### MSFT issuer cash-dividend pilot — local implementation, 2026-12-11
+
+This bounded implementation starts from accepted main
+`3de717a1b6b8791f4100ee294787c7b464fbb289`. It has no production execution evidence.
+The owner's supplied Work findings are reused without a new source investigation or source
+artifact read by Codex. Microsoft [Investor Relations](https://www.microsoft.com/en-us/investor/dividends-and-stock-history)
+explicitly offers its own [dividend workbook](https://cdn-dynmedia-1.microsoft.com/is/content/microsoftcorp/Microsofts-Dividend-History):
+19,977 bytes, SHA-256 `b2aae1dc29d7fc2b69c39ce84bb37e78e250461eabfa5af699540ac6074c4eaf`.
+The quarterly table is bounded to 92 occupied rows (91 events plus its six-column header); two
+additional historical annual/special sheets are retained but supply no pilot events.
+The selected 34 cash events have ex-dates 2017-02-14–2025-05-15 and payable dates
+2017-03-09–2025-06-12. Header, date order, positive amount, uniqueness and interval checks
+fail closed. The existing hostile-OOXML validator runs before ClosedXML reads cached values;
+formulas anywhere, macros, external links and unsafe packages are rejected. Only the exact
+hash-pinned issuer artifact may contain its three inert printer-settings binary parts;
+generic workbook validation retains the original binary-part rejection.
+Work independently invoked the actual compiled parser against the exact retained source bytes
+and verified the hash and all 34 selected events, without opening the production database.
+
+The [issuer FAQ](https://www.microsoft.com/en-us/investor/faq) reportedly lists nine splits,
+last effective 2003-02-18. Work separately observed HTTP 200 from the existing private Basic
+SIP source with explicit `adjustment=split,spin-off`, `asof=2026-12-03`, exact historical
+interval and limit: 2,170 identical dates and O/H/L/C/volume values, no continuation.
+This is provider-observed continuity for this source/interval, not independent proof of every
+corporate action or a guarantee about future events. There is no split accounting in this pilot.
+
+The exact raw revision is
+`alpaca-sip-history-ab5741a9816b1012b7972baa834c60777a003764f8f99b777e03b8e29420901c`,
+2,170 observations from 2016-12-20 through 2025-08-08, instrument `US:XNAS:MSFT`.
+Before replay, the implementation verifies the retained raw receipt hash, source identity and
+every stored OHLCV value/date against its original response pages. It requires the complete
+existing session set, allowing only the documented 2025-01-09 exceptional closure. It never
+fills gaps. Other symbols, revisions, source identities and eligibility states are refused.
+All five raw-equity capability sets remain immutable and exploratory-only; this combined
+source context is admitted solely to the explicit pilot, without generic backtest eligibility,
+campaign/scheduler integration, adaptive ledger admission or trading authority.
+
+The explicit local command is
+`finance-msft-dividend-replay <issuer-workbook-path> --acquired-utc <UTC-in-O-format>`.
+The supplied timestamp must be the actual retained issuer acquisition time, on/after
+2026-12-11, no later than the operator clock; it must be reused unchanged on repeat execution.
+Dispatch returns before application services/workers are registered. Existing configured Finance
+storage must already be initialized and compatible; no initialization, migration or unrelated
+recovery runs. Native backtest tables are preflighted. PR145/schema100 and complete current
+mixed-source backup rights remain separately blocked and unchanged.
+
+The source bytes are retained through Finance's existing quarantine, with content hash,
+issuer attribution and candidate metadata in `ManualReviewRequired`, never canonical promotion.
+Exact normalized event dates/amounts, source hash/URL, acquisition time, price snapshot hash and
+qualification evidence are serialized in native result configuration and candidate provenance.
+An identical invocation reproduces the same run/checksum; changed custody bytes, acquisition
+lineage or existing result identity fail closed. An interrupted unpublished staging artifact can be rebuilt from the same verified input.
+A conflicting published artifact is preserved and rejected. No new central store, schema, provider setting,
+external authentication, backup or deployment scaffolding is introduced.
+
+`single-instrument-cash-dividends-v1` extends `DeterministicBacktestEngine` optionally.
+The pilot fixes buy-and-hold, USD 100,000 hypothetical initial capital, whole shares, existing
+conservative costs and next-session-open fills. Entitlement uses the carried position before
+ex-date open fills: buying at that open receives nothing, selling there retains entitlement.
+Receivables count in daily equity until payable-date open and cannot fund purchases; payment
+transfers the receivable to cash once. Gross accounting follows the same filled quantities
+before costs, consistently with the existing engine. There is no automatic reinvestment.
+Ex-date, payable-date and preceding position sessions must exist; date-only announcements
+must precede the ex-date. Announcement knowledge uses retrospective end-of-announcement-day,
+separately from actual acquisition. No result is prospective, adjusted total return, complete
+action coverage, holdout or robustness evidence. Absent action lineage and receivables are
+omitted from serialization, preserving legacy configuration/result identities and checksums.
+
+Local validation uses synthetic workbooks, response doubles and temporary databases only.
+The pre-change native ETF checksum was measured as
+`sha256:ab980276e545f148bd151bdd178053ea44ae8c57343f4a4a549421b79c09ecfb`;
+WIKI buy-and-hold/momentum were
+`sha256:8d763c74dc3651809b14dc04b11b28a01e55fa9768a3e73981e81c4d3185e81a` and
+`sha256:8d5ad60e251fe2d0f3dc93ba14b68c9dfe657929a34f2ef35e38586e70591b28`.
+These replace interrupted `BASELINE` test placeholders and pin synthetic compatibility;
+they are not the deployed datasets' result hashes. Work must independently review, pin the
+existing STANDARD release and verify the actual artifact/run and deployed legacy checksums.
+No external requests, actual artifact/production reads, credentials, Docker, runtime changes,
+commits, pushes, merges or deployments were performed by this implementation task.
+
+Validation on 2026-12-11: test-project build with `--no-restore -m:1
+-p:UseSharedCompilation=false -nodeReuse:false` PASS, zero warnings/errors. The xUnit in-process
+runner passed **222 tests, zero failed/skipped**, selecting `FinanceCashDividendBacktestTests`,
+`FinanceMsftDividendReplayTests`, `FinanceDeterministicBacktestTests`,
+`FinanceBoundedHistoricalResearchTests`, `FinanceAlpacaHistoricalResearch*`,
+`FinanceResearchDatasetTests`, `FinanceDatasetIntakeTests`, `FinanceBacktestPersistenceTests`,
+`FinanceSchemaCompatibilityTests` and `FinanceWikiResearchSchedulerTests`. Coverage includes
+entitlement timing/sale, unpaid cash exclusion, costs, no future effect on earlier decisions,
+invalid/missing/duplicate evidence, exact source restrictions, unsafe workbooks, checksummed
+quarantine idempotence/conflict preservation, every raw OHLCV field/date, native replay and
+unchanged unrelated in-flight records. The success path for the real hash is deliberately not
+exercised with real bytes; synthetic fixtures cannot pass that production hash gate.
+`dotnet format whitespace . --folder --verify-no-changes --include <changed C# files>` and
+`git diff --check` PASS. Full solution `dotnet format` is **environment-blocked** by MSBuild
+build-host IPC; ordinary `dotnet test` is similarly blocked by named-pipe permissions.
+The canonical documentation command is **environment-blocked** by `spawnSync git EPERM`;
+the unchanged validator logic with a separately captured Git file list **passed** (298 Markdown
+files, 62 unique backlog IDs) as the local fallback.
+CI and full solution formatting remain pending in Work's delivery environment.
+
+### Macro inventory and source selection — 2026-12-11
+
+An indexed read-only database inventory found 90,137 macro observation versions across nine
+revisions. FRED revised pack `fred-a98118273a99adc9` contains 58,196 rows across
+CPIAUCSL (955), DFF (26,342), DGS10 (16,858), DGS2 (13,098) and UNRATE (943);
+overall reference coverage 1947-01-01 through 2026-08-13. The two ALFRED point-in-time
+revisions each contain 36 versions (UNRATE `fred-5800c2de8f2ef185`,
+CPIAUCSL `fred-9300bb944c8c319d`), only 2020-01-01 through 2020-03-01.
+ECB three revised revisions contain 16,804 rows (earliest 2006-08-17, latest 2026-08-15);
+Riksbank three revised revisions contain 15,065 rows (2006-08-17 through 2026-08-14).
+The latest-created revision overall was ECB's main refinancing operations rate, so
+using the globally latest revision for US FRED features yielded the wrong source.
+The correction selects FRED and explicit evidence class for US regime analysis, preserves
+European region/class/as-of access, and applies session-close point-in-time cutoff.
+See [ADR 0031](../../adr/0031-finance-macro-knowledge-time-and-us-session-calendar.md).
+No macro revisions are rewritten, and the 72 vintage rows are not a broad causal history.
+
+### MSFT production verification, 2026-12-11
+
+PR #152 merged at `fe3518fcd28abd32dc2fbab303a519db79ab8d0d`; exact main CI
+48785641849 and STANDARD deployment completed. API and Web health were healthy.
+With the verified issuer workbook and acquisition timestamp 2026-12-11T02:31:41.1899039Z,
+two identical maintenance invocations returned `backtest-e0702233c5471451` and
+`sha256:3a7bd213326dc4958f295b218480f56b3519af284f035e18343c002bb59ca973`
+with 34 events. The native API returned the same checksum and 34 configured dividend
+events, gross return 7.5327525, net return 7.5319956, final hypothetical equity USD 853199.56.
+This is bounded retrospective buy-and-hold research with cash dividends, no reinvestment
+or investment recommendation. The native detail endpoint caps the displayed equity curve. Indexed read-only database
+verification confirmed all 2,170 persisted equity points, 34 dividend entitlements and 34
+payments, and the exact checksum. The current scheduler returned Completed with 8/8
+instruments and execution authority NONE; EODHD cadence remained Healthy through December 10. SPY legacy checksum
+`sha256:3296235b435f856bf375540e8584c266ff11aa3a3b4fff2172b029a5cec4bd36`
+and both WIKI checksums remain unchanged. The live research catalog retains all 18,092
+Alpaca and 154,345 Google observations; the current source-use hold is active on all 18
+Google revisions. No canonical eligibility or prospective/adaptive grant was added.
+
+## Cash-dividend session settlement v2 — local implementation, 2026-12-12
+
+Bounded BB-045/073/082 engine work starts from main
+`280dd3908589bb12a8a52054ea16b1caea601ede`, branch
+`checkpoint/finance-dividend-settlement-20261212`. The concrete v1 limitation is that
+`BacktestCashDividendLineage.Validate` requires a payable-date bar and the engine assumes
+`AtOpen(payable)` exists. A weekend payable date therefore cannot replay under v1.
+
+`single-instrument-cash-dividends-v2` is an explicit opt-in settlement contract. It preserves
+the original payable date and resolves the first scheduled session on or after it using the
+existing configured calendar. Resolution skips only calendar-known non-session dates, then
+requires that exact session's bar in the pinned instrument/revision and replay bounds.
+It never searches for a later available bar. Unknown closures remain missing expected bars;
+the existing calendar and its limited exceptional-closure coverage are unchanged.
+Payable or booking dates beyond the interval fail closed, including an interval ending on
+the payable weekend; this bounded contract requires every event to settle inside the interval.
+
+Exact positive decimal amounts, ordered unique ex-dates, announcement < ex-date <= record
+date <= payable date, at most 100 events, exact instrument/revision, source/acquisition
+lineage and required ex/prior sessions retain their validation. Entitlement uses carried
+shares before ex-date open fills; purchases at/after that open receive nothing, while sales
+at/after it preserve the receivable. It remains in equity, unavailable as cash, until the
+booking session. Settlement transfers it once before that session's fills, without double
+counting or automatic reinvestment. This is daily replay, not an intraday execution model.
+
+V2 uses the existing native configuration, events and persistence. Event detail includes
+`payableDate`, `bookingSession`, `bookingTimeUtc`, `timing=BEFORE_SESSION_OPEN_FILLS` and
+`calendarVersion`; booking fields remain null on entitlement and identify actual booking on
+payment. Event session/time identify ex-date accrual or settlement open. Exact source decimal
+amounts and entitlements are retained; displayed equity points retain the engine's existing
+cent rounding. Announcement knowledge remains retrospective, not prospective acquisition
+evidence. Changing future events cannot change earlier decisions or cash.
+
+V1's payable-session requirement, event detail, limitation text and native JSON/hash remain
+unchanged. The MSFT source-qualified entry explicitly stays v1-only; no raw-equity admission,
+source rights, schema, package, scheduler, trading capability or split support is added.
+PR152 actual MSFT evidence above and PR153 ETF/WIKI/EODHD evidence remain untouched.
+
+Before changing production code, the unchanged generated MSFT fixture on `280dd390` yielded
+`backtest-cb08e6650d45b633`, result checksum
+`sha256:9d71eba171529328ecf6189ca4aae7118788dc7f18fb9502319ee14c975ac90d`,
+and SHA-256 of the full Web-default result JSON
+`4febef39665d3257b93675611684ca2e6431e0dddae173cfd60d29b66982cf1a`.
+These measured values replace the interrupted assertion placeholder. They pin synthetic
+compatibility only; no actual MSFT artifact or production result was read or replayed here.
+
+Local validation on 2026-12-12: Release test-project build with `--no-restore -m:1
+-p:UseSharedCompilation=false -nodeReuse:false` PASS, zero warnings/errors; existing packages
+were restored from the local cache only. The xUnit in-process runner passed **249 tests,
+zero failed/skipped**, selecting `FinanceCashDividend*`, `FinanceMsftDividendReplayTests`,
+`FinanceDeterministicBacktestTests`, `FinanceBacktestPersistenceTests`,
+`FinanceBoundedHistoricalResearchTests`, `FinanceAlpacaHistoricalResearch*`,
+`FinanceEtfResearchSchedulerTests`, `FinanceWikiResearchSchedulerTests` and
+`FinanceResearchSchedulerTests`. Coverage includes exact weekend/holiday settlement,
+entitlement around replay purchases/sales, unavailable receivables, no earlier effect from
+future events, missing expected bars, interval bounds, shared booking dates, native persistence
+and idempotence, source/version rejection, v1 full JSON regression and legacy replay checks.
+Changed-file `dotnet format whitespace . --folder --verify-no-changes`, documentation validation,
+new link/anchor checks and `git diff --check` PASS. Prior intake/module evidence text and the
+roadmap/backlog/status were verified byte-identical to main apart from these new sections.
+These generated-fixture checks establish the settlement behavior and v1 compatibility.
+The checkpoint has no qualified v2 data activation.
+
+### Additional equity source findings — Work evidence, 2026-12-12
+
+The owner supplied Work's three read-only Alpaca Basic SIP comparisons against the exact
+retained raw receipt URLs, changing only `adjustment=split,spin-off` and preserving
+`asof=2026-12-03`. JPM, JNJ and XOM each returned HTTP 200, 2,170 rows with identical dates
+and O/H/L/C/volume, and no continuation. Retained raw receipt SHA-256 identities are:
+
+| Symbol | Retained raw receipt SHA-256 |
+| --- | --- |
+| JPM | `c4fe78856371f83ef34b1c12266f756174086daf5f0f76c8da9716d34d8dbf18` |
+| JNJ | `0ba07c70150efe2350e9bcc9cab8f10211608bc0e13c3ef498fddd74c24049e2` |
+| XOM | `4de643e8dc23a978531c8d0383ce22d02076165bbbeb2669da91c55032a8195d` |
+
+This establishes provider-observed continuity only, not complete corporate-action coverage.
+Codex did not repeat the requests or read actual artifacts. Existing revisions, evidence IDs,
+checksums and purpose decisions are unchanged; these observations confer no source entitlement.
+
+Work identified the JPMorgan issuer [dividend history](https://jpmorganchaseco.gcs-web.com/ir/shareholder-information/dividend-history)
+as a candidate containing calendar payable dates on non-session days, including Sunday
+2021-01-31 and Saturday 2022-04-30. Its [split history](https://jpmorganchaseco.gcs-web.com/ir/shareholder-information/stock-split-history)
+lists the most recent Chase predecessor split in June 2000. Those findings do not establish
+an exact qualified dividend artifact. Work reports that the generic JPMorgan
+[terms](https://www.jpmorganchase.com/legal/terms-and-conditions) restrict authored material;
+no new raw issuer artifact, production source rights or general issuer importer is admitted.
+The SEC [reuse FAQ](https://www.sec.gov/about/webmaster-frequently-asked-questions) explicitly
+permits reuse of public EDGAR filing content, but exact, complete dividend event data for
+this use remains unverified. Work owns further source qualification and release.
+Apple's [2020 second-quarter filing](https://www.sec.gov/Archives/edgar/data/320193/000032019320000062/aapl-20200627.htm)
+records the 4:1 split and 2020-08-31 as the first split-adjusted trading session; split replay
+remains a separate engine change. Johnson & Johnson's [investor-site terms](https://investor.jnj.com/corporate/legal-notice/)
+allow personal non-commercial downloads, with limits on modification and further reproduction.
+This does not qualify a normalized JNJ event artifact or a recurring collector.
+BB-045/073/082 and the Data Foundation DoD remain open; the master roadmap is unchanged.
+
+## Google Finance replacement and PR145 preparation — 2026-12-12
+
+The owner prioritized replacing the required research uses and planning source-specific
+retirement within BB-045/073/082. The current source hold remains active. Deletion requires
+separate explicit confirmation after the exact plan is verified. This is not permission
+from either Google or Yahoo to copy, export, restore or process their data.
+
+### Metadata inventory and replacement decisions
+
+Read-only production catalog on API/main `06acd29b1a559d7b1b509842ad2c49e3582acb48`:
+18 held workbook revisions, 154,345 observations, zero canonical promotions. All end on
+2026-08-31. The separate rejected GOOG ZIP has zero promotions and its reported 3,126
+observations are not an additional imported revision. The following periods and counts are
+persisted catalog metadata, not a reread of the held price data.
+
+| Google series | Earliest date | Observations | Qualified use or remaining gap |
+| --- | --- | ---: | --- |
+| AAPL | 1980-12-12 | 11,523 | WIKI 748 sessions, Alpaca 2,170 raw sessions, EODHD current. Old interval and split-aware total return remain gaps. |
+| MSFT | 1986-03-13 | 10,195 | WIKI 748, Alpaca 2,170 raw, EODHD current. Issuer cash dividends verified in the bounded MSFT replay. Old interval remains a gap. |
+| JPM | 1980-01-02 | 11,761 | WIKI 748, Alpaca 2,170 raw, EODHD current. Full cash-action history remains a gap. |
+| JNJ | 1980-01-02 | 11,759 | WIKI 748, Alpaca 2,170 raw, EODHD current. Full cash-action history remains a gap. |
+| XOM | 1980-01-02 | 11,763 | WIKI 730, Alpaca 2,170 raw, EODHD current. Full cash-action history remains a gap. |
+| SPY | 1993-01-29 | 8,455 | Alpaca 2,414 raw sessions with scheduled price-only replay, EODHD current. Pre-2016 and total-return coverage remain gaps. |
+| QQQ | 1999-03-10 | 6,894 | Alpaca 2,414 raw sessions with scheduled price-only replay, EODHD current. This ETF cannot replace the Nasdaq Composite level. |
+| IWM | 2000-05-30 | 6,599 | Alpaca 2,414 raw sessions with scheduled price-only replay, EODHD current. Pre-2016 and total-return coverage remain gaps. |
+| GOOG | 2014-03-27 | 3,126 | Public-domain WIKI research revision with 378 verified pre-successor Class C sessions in production. Later coverage and action accounting remain open. |
+| USDSEK | 2003-12-01 | 7,381 | Riksbank SEKUSDPMI revised-history FX, 5,022 persisted since 2006-08-17. Actual API provides 681 earlier observations through 2006-08-16. |
+| EURSEK | 2000-01-03 | 8,397 | Riksbank SEKEURPMI revised-history FX, 5,021 persisted since 2006-08-17. Actual API provides 1,662 earlier observations through 2006-08-16. Existing ECB revision is independently tagged. |
+| EURUSD | 2000-01-03 | 8,355 | ECB EXR.D.USD.EUR.SP00.A revised-history FX, 5,145 persisted since 2006-08-17. ECB lists daily reference rates since 1999-01-04. Earlier import remains open. |
+| GBPSEK | 2003-12-01 | 7,224 | Riksbank SEKGBPPMI: 5,025 observations 2003-12-01–2023-11-24 and 763 observations 2023-11-27–2026-12-11 verified directly. Separate historical revisions by source regime. |
+| SP500 | 1996-11-18 | 7,487 | FRED SP500 is a close-only price index with a rolling ten-year window and permission requirement. SPY can serve a separately labelled large-cap research proxy. |
+| NASDAQ_COMPOSITE | 1980-01-02 | 11,770 | FRED NASDAQCOM is a copyrighted close-only index candidate marked pre-approval required. Exact index context is open. |
+| DJIA | 1980-01-02 | 11,811 | FRED DJIA is a close-only index with provider copyright/permission restrictions and a limited window. Exact index context is open. |
+| VIX | 2004-04-30 | 5,607 | FRED VIXCLS cites Cboe copyright and permission granted to FRED. Private retention and processing for this use need source-specific evidence. |
+| OMXS30 | 2009-07-17 | 4,238 | No qualified implementation or source. Existing Swedish rate and FX context covers distinct uses. |
+
+The five equity Alpaca intervals are 2016-12-20–2025-08-08 (raw, exploratory only
+except the exact MSFT combined replay). The three ETF intervals are
+2016-01-04–2025-08-08 (bounded private replay, raw without actions). WIKI uses
+its original `wiki-5713d7dccfa38f56` for the five mapped equities, 2014-01-02–2016-12-19.
+Earlier history, provider boundaries and no prospective eligibility remain explicit.
+The current EODHD scheduler observed all eight ready with execution authority NONE and
+budget 0 SEK. Actual ETF scheduler completed six price-only retrospective replays and
+wrote native feature/result lineage visible in LearningOverview. Prior WIKI, SPY and
+MSFT result checksums matched after release; FRED classified 390 returns in the WIKI
+buy-and-hold regime view using revised history.
+
+[Alphabet's listing history](https://abc.xyz/investor/faqs-and-general-information/)
+and [2014 10-K](https://abc.xyz/assets/investor/static/pdf/2014_google_annual_report.pdf)
+establish GOOG Class C listed from 2014-04-03. The retained WIKI artifact has 690 GOOG
+rows from 2014-03-27, including five before that cutoff, plus 748 GOOGL rows. Keep share
+classes separate, verify the 2015 successor and 2022 split where applicable, and leave
+the first five GOOG rows out of any Class C replacement. The retained artifact hash matches, and the 685 rows through 2016-12-19 had zero invalid OHLCV rows, duplicates or action records. No active GOOG acquisition
+or larger watchlist is implied.
+
+[Riksbank API reuse terms](https://www.riksbank.se/en-gb/statistics/interest-rates-and-exchange-rates/retrieving-interest-rates-and-exchange-rates-via-api/faq--the-api-for-interest-rates-and-exchange-rates/)
+permit private reuse of indicative rates. [Riksbank publication](https://www.riksbank.se/en-gb/statistics/interest-rates-and-exchange-rates/explanations--interest-rates-and-exchange-rates/frequently-asked-questions-about-exchange-rates/)
+is at 16:15 Swedish time, with ECB-derived rates starting 2023-11-27. [ECB reuse terms](https://www.ecb.europa.eu/services/using-our-site/disclaimer/html/index.en.html)
+require attribution and disclosure of transformations. [ECB reference rates](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html)
+normally publish around 16:00 CET, and both sources give reference rates for research context.
+Historical downloads retain acquisition knowledge time and revised-history classification.
+[FRED SP500](https://fred.stlouisfed.org/series/SP500), [DJIA](https://fred.stlouisfed.org/series/DJIA),
+[NASDAQCOM](https://fred.stlouisfed.org/series/NASDAQCOM) and [VIXCLS](https://fred.stlouisfed.org/series/VIXCLS)
+remain series-specific decisions. [Cboe publishes a separate VIX historical download](https://www.cboe.com/tradable_products/vix/vix-historical-data/) from 1990. Its intended-use classification remains open. No index payload was imported.
+
+### Bounded GOOG replay and retirement follow-up
+
+With the retained public-domain WIKI file mounted read-only and no provider network,
+the candidate imported 378 pre-successor GOOG Class C observations (2014-04-03–2015-10-01)
+into a fresh isolated database. The native buy-and-hold replay yielded
+`backtest-f2afb968f911583a` with
+`sha256:682157304da0d3615bb03d10490f0e3fc829f209b6fb9611b15b87e51af5de63`.
+A repeat using the same inspection time returned the same revision and result.
+PR #157 merged at `17729e3c4a7dec4c35190558be770a293f95b89b`. Exact main CI
+48999219703 and STANDARD deployment passed on 2026-12-12. The production replay with
+the same inspection time returned the same revision, 378 sessions, run ID and checksum.
+The authenticated research catalog and backtest API returned the persisted data.
+The Google source hold remains active on all 18 revisions and Yahoo has no research
+catalog entry. Post-successor data and total return remain open. The 2015 issuer Class C
+adjustment and successor conversion are linked in the
+[module description](../../modules/finance.md#bounded-wiki-goog-replacement--2026-12-12).
+
+The older completed campaign recorded 24 attempts, all inconclusive, and zero robust
+candidates. Its source and disposition metadata can be distinguished from the numeric
+legacy GOOG replay. The December PR139 recovery snapshot also carries catalog metadata
+for all 18 held workbook revisions and both legacy dependency identities. Add that
+existing copy to the retirement scope and keep it outside new copy or restore activity.
+
+[Cboe's website content policy](https://www.cboe.com/use-of-content/) requires advance
+approval for data reuse. Existing `volatility.20` measures realized volatility from
+raw closes and is available as separately labelled research context. It has a different
+definition from VIX implied volatility.
+
+### Retirement dependencies and migration ordering
+
+The 18 research revisions reference workbook candidate `owner-drop-9ed0c61e407dabaefa708b27`
+whose generic owner-drop source label cannot identify it alone. The rejected CSV candidate
+is `owner-drop-4891dca5274b57ca303e8d0d`. Custody scope must verify both artifact identities,
+source files/drop markers, staged files, any prior copies, normalized rows and derived rows.
+Yahoo remains separately quarantined and is included in backup exclusion checks.
+
+Metadata checks found one source-linked native GOOG backtest (`backtest-75a9d3296e3f9228`,
+`research-a7f1880044c83ede`) with 6,253 events, one fill, 3,126 curve points and one
+catalog projection. One completed campaign (`campaign-cac9adb016ada14f`) references eight
+held revisions in definitions and results: AAPL, EURSEK, GBPSEK, OMXS30, QQQ, SP500, SPY
+and VIX. Checked feature revision references, robustness run references and source lists,
+shadow source revision IDs, and learning governance/finite/recurring snapshots had zero
+matches. Further release preflight must re-derive the exact dependency set and validate
+any other persisted caches/references before deletion. Retain allowed source IDs,
+checksums, lineage, counts and disposition metadata. A rerun on a qualified source has
+a new identity. Resolve the legacy run and campaign explicitly before requesting final
+deletion authorization, without copying restricted derived price values into an audit record.
+
+Use source-scoped maintenance only after replacement and explicit irreversible-action
+approval. Prove the exact retirement set and unrelated row preservation first on generated
+fixtures. Verify storage handling for deleted SQLite pages and WAL via the SQLite API and
+existing maintenance contract, plus raw/derived artifact inventory. Logical row absence
+alone is insufficient to classify a complete database copy as permitted. A generated SQLite 3.46.1 fixture verified transactional rollback, unrelated-row preservation and absence of an oversized retired marker after secure deletion and SQLite checkpoint. That fixture does not establish production custody or erasure. No manual WAL/SHM
+deletion. After permitted custody and absence are verified, follow [ADR 0028](../../adr/0028-finance-provider-tagged-backup-restore-and-cleanup.md)
+and the [full pre-migration snapshot contract](../../operations/backup-restore/README.md#befintligt-modulunderlag).
+Create the permitted complete source-tagged snapshot, verify isolated restore and schema 100
+migration/rollback on an actual current-baseline copy. No production schema migration follows
+from this inventory; the live migration ledger remains at 99.
+
+Two bounded AAPL.US probes on the active EODHD Free account returned HTTP 200 on 2026-12-12.
+For 2025-12-15–2026-12-11, dividends returned four entries with currency, ex/record/declaration/
+payment dates and adjusted/raw amount fields; splits returned an empty list. The account
+reported the Free 20-call ceiling and the post-probe usage endpoint showed two calls.
+[Plan details](https://eodhd.com/help/plans) and [personal storage terms](https://eodhd.com/help/storage)
+support the fixed free product and private provider-tagged retention. Empty splits establish
+endpoint access for the tested request only. No corporate-action payload was retained,
+and no pilot or migration was activated.
+
 ## Current source decisions (updated 2026-08-31)
 
 - WIKI mirror `kmfranz/trading_pairs`: public-domain evidence is first-party Nasdaq Data Link;

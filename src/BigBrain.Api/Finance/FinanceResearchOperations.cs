@@ -50,7 +50,8 @@ internal sealed partial class EodhdMarketMemory
 
     internal void ReconcileResearchOperations(DateTimeOffset now)
     {
-        var ids = new List<string>(); using (var c = new SqliteConnection(ConnectionString)) { c.Open(); using var x = c.CreateCommand(); x.CommandText = "SELECT opportunity_id FROM research_schedule_opportunities WHERE state='Started' ORDER BY opportunity_id"; using var r = x.ExecuteReader(); while (r.Read()) ids.Add(r.GetString(0)); }
+        // The bounded ETF job reconciles its own native results and must never regain a consumed claim.
+        var ids = new List<string>(); using (var c = new SqliteConnection(ConnectionString)) { c.Open(); using var x = c.CreateCommand(); x.CommandText = "SELECT opportunity_id FROM research_schedule_opportunities WHERE state='Started' AND scheduler_version<>'alpaca-etf-model-free-scheduler-v1' ORDER BY opportunity_id"; using var r = x.ExecuteReader(); while (r.Read()) ids.Add(r.GetString(0)); }
         foreach (var id in ids) { using var c = new SqliteConnection(ConnectionString); c.Open(); var run = ReadRunByKey(c, id); FinanceResearchOpportunity? repaired = null; if (run?.State == ResearchExperimentState.Completed) repaired = UpdateResearchOpportunity(id, FinanceResearchOpportunityState.Completed, now, run.RunId, "finance.research.scheduler.completed", null); else if (run?.State == ResearchExperimentState.Failed) repaired = UpdateResearchOpportunity(id, FinanceResearchOpportunityState.Failed, now, run.RunId, run.FailureReason ?? "finance.research.scheduler.recoveredResearchFailed", null); else if (run is null) repaired = UpdateResearchOpportunity(id, FinanceResearchOpportunityState.Deferred, now, null, "finance.research.scheduler.interruptedBeforeResearch", now); if (repaired is not null) RecordResearchOperationsEvaluation(now, repaired); }
     }
 

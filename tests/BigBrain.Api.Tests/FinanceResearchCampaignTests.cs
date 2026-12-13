@@ -16,7 +16,7 @@ public sealed class FinanceResearchCampaignTests
         // Reuse the BB-127 ingestion fixture: one OHLCV series and one close-only
         // context series, neither with immutable feature/holdout evidence.
         using var fixture = new FinanceResearchDatasetTests.Fixture();
-        fixture.WriteReadyPackage("campaign.zip");
+        fixture.WriteReadyPackage("campaign.zip", provider: "Synthetic owner fixture");
         _ = Assert.Single(fixture.Scanner.ScanOnce());
         var datasets = fixture.Store.ResearchCatalog().Datasets.OrderBy(x => x.RevisionId, StringComparer.Ordinal).ToArray();
         Assert.Equal(2, datasets.Length);

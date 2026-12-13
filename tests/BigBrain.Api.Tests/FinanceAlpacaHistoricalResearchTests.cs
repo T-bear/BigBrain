@@ -58,6 +58,19 @@ public sealed class FinanceAlpacaHistoricalResearchTests
     }
 
     [Fact]
+    public async Task NativeEtfBacktestChecksumRemainsStable()
+    {
+        using var transport = new Transport(Page(Bar(), "a+/="), Page(Bar("2024-03-11T04:00:00Z")));
+        using var source = Source(transport);
+        var mapping = Mapping();
+        var receipt = await source.AcquireOnceAsync(Catalog(mapping), mapping, From, To, Policy(), TestContext.Current.CancellationToken);
+        using var fixture = new FinanceResearchDatasetTests.Fixture();
+        var item = fixture.Store.StoreAlpacaHistoricalResearch(receipt);
+        var result = fixture.Store.RunBoundedResearchBacktest(item.RevisionId);
+        Assert.Equal("sha256:ab980276e545f148bd151bdd178053ea44ae8c57343f4a4a549421b79c09ecfb", result.Checksum);
+    }
+
+    [Fact]
     public async Task PaginationPreservesRawSourceInstantsAndHistoricalKnowledgeAndPersistsResearchOnly()
     {
         using var transport = new Transport(Page(Bar(), "a+/="), Page(Bar("2024-03-11T04:00:00Z")));

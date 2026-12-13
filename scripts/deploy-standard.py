@@ -851,11 +851,175 @@ def alpaca_equity_source_plan(revision):
             'runtimeSettings': {}, 'priorSourcePlan': prior}
 
 
+MSFT_DIVIDEND_BASE = '7d7eb378f308a8e57f5c3dce20b79803750b917c'
+MSFT_DIVIDEND_BLOBS = {
+    'src/BigBrain.Api/Finance/FinanceDatasetQuarantine.cs': {'beforeBlob': '4878e16fd56c78b2cd74cbd7687a53c9d127189e', 'afterBlob': 'beff9b49668f56fc3eaf0800621751bec19f0a46'},
+    'src/BigBrain.Api/Finance/FinanceMsftDividendReplay.cs': {'beforeBlob': None, 'afterBlob': 'f44e133be9299dfd1483009b51bfa70900761c97'},
+    'src/BigBrain.Api/Finance/FinanceResearchCampaigns.cs': {'beforeBlob': '2a0e13d368fce1486d55a8692ad77082ae9b830d', 'afterBlob': '531dafe77c9a518a99450ec702e7d5ca48e51535'},
+    'src/BigBrain.Api/Finance/FinanceResearchDatasets.cs': {'beforeBlob': '7b51ba9e8f24d524ca4113ed064f83a531994f65', 'afterBlob': 'e8b8e6185d31662d45342566217174de61e1f3bb'},
+    'src/BigBrain.Api/Program.cs': {'beforeBlob': '52619c22e5488c9bb93e0b86ccf9e3e2a1649035', 'afterBlob': '34ffdfde71f57d1412be3a42eda8df04449553b7'},
+    'src/BigBrain.Modules/Finance/BacktestCashDividends.cs': {'beforeBlob': None, 'afterBlob': '6f79efc5680f3d284ec6282ad27222eab21f5f3d'},
+    'src/BigBrain.Modules/Finance/DeterministicBacktesting.cs': {'beforeBlob': '1433ca27c1b5862aa19561e0a767ad306076ca48', 'afterBlob': 'bfe9b9b1a616818740c6b1ac5ceebfa9a1b8033b'},
+}
+
+def msft_dividend_source_plan(revision):
+    command(['git', 'merge-base', '--is-ancestor', MSFT_DIVIDEND_BASE, revision])
+    prior = alpaca_equity_source_plan(MSFT_DIVIDEND_BASE)
+    changed = set(command(['git', 'diff', '--name-only', MSFT_DIVIDEND_BASE, revision, '--',
+                           *MEDIA_INPUTS, 'infrastructure/', 'compose.test.yaml']).decode().splitlines())
+    need(changed == MSFT_DIVIDEND_BLOBS.keys(), 'MsftDividendSourceChanged')
+    for path, spec in MSFT_DIVIDEND_BLOBS.items():
+        before = spec['beforeBlob']
+        if before is None:
+            need(not command(['git', 'ls-tree', MSFT_DIVIDEND_BASE, '--', path]), 'MsftDividendBaselineChanged')
+        else:
+            need(blob_id(git_file(MSFT_DIVIDEND_BASE, path)) == before, 'MsftDividendBaselineChanged')
+        need(blob_id(git_file(revision, path)) == spec['afterBlob'], 'MsftDividendBlobChanged')
+    return {'mode': 'finance-msft-dividend-research-api', 'priorRevision': MSFT_DIVIDEND_BASE,
+            'changes': copy.deepcopy(MSFT_DIVIDEND_BLOBS), 'roles': ['api'],
+            'runtimeSettings': {}, 'priorSourcePlan': prior}
+
+
+ETF_SCHEDULER_BASE = 'fe3518fcd28abd32dc2fbab303a519db79ab8d0d'
+ETF_SCHEDULER_BLOBS = {
+    'src/BigBrain.Api/Finance/FinanceEndpoints.cs': {'beforeBlob': '1650a1ee6cf3cfac694be46e764bf79939d5cc1e', 'afterBlob': '7c78bd8adb8a167cec7ac0e98de4589a2ce112ad'},
+    'src/BigBrain.Api/Finance/FinanceEtfHistoricalResearch.cs': {'beforeBlob': None, 'afterBlob': '0631aa4905c229a2b36e81d38a91ccf3f16e666d'},
+    'src/BigBrain.Api/Finance/FinanceEtfResearchScheduler.cs': {'beforeBlob': None, 'afterBlob': '850a42e3206a3da5c1fc09d1c3b38d6615a5ce0e'},
+    'src/BigBrain.Api/Finance/FinanceLearningOverview.cs': {'beforeBlob': '1c568c9d29526bbc971d74577b1c68db5a6b5bdb', 'afterBlob': 'aead5a5fa29dc52b87822a9a536b3563eb3fbf87'},
+    'src/BigBrain.Api/Finance/FinanceMacroMemory.cs': {'beforeBlob': '8fc2d8dd83a4ce2d63edb1b6ca6d4dd53c025ec1', 'afterBlob': 'aa70366a250dc80ccd0e32cddda2a156fedab860'},
+    'src/BigBrain.Api/Finance/FinanceResearchDatasets.cs': {'beforeBlob': 'e8b8e6185d31662d45342566217174de61e1f3bb', 'afterBlob': 'a3c72dc8e5206fc6ec4104f4c0859ec804558848'},
+    'src/BigBrain.Api/Finance/FinanceResearchOperations.cs': {'beforeBlob': '62870b8c3836779ec59c1de70d620a8a1f174f9f', 'afterBlob': '049795bc24f4b9f89a77c4ed26e9f104a20afdc6'},
+    'src/BigBrain.Api/Finance/FinanceResearchScheduler.cs': {'beforeBlob': 'a265dae810b1d2976a8fbe619c73d4f1e500f8a4', 'afterBlob': '9943e57ab040709256a814309262d4708709226b'},
+    'src/BigBrain.Api/Program.cs': {'beforeBlob': '34ffdfde71f57d1412be3a42eda8df04449553b7', 'afterBlob': '99e00894962b09a49037ce2ecc169ba8f735a2ae'},
+    'src/BigBrain.Modules/Finance/DeterministicBacktesting.cs': {'beforeBlob': 'bfe9b9b1a616818740c6b1ac5ceebfa9a1b8033b', 'afterBlob': '3d119f211c05b41cfa2f6a2586b962506d2a93c6'},
+    'src/BigBrain.Modules/Finance/EtfHistoricalReplayCalendar.cs': {'beforeBlob': None, 'afterBlob': 'f6fcb85ae0da140f6f5aec347e17e5e0f4be59ee'},
+    'src/BigBrain.Modules/Finance/MacroResearch.cs': {'beforeBlob': 'a77b2bea687b73218d3f5ebdff6e972912564a21', 'afterBlob': '9bfcefc9e9f9bd56957db3338f80699f12d7b5e9'},
+}
+
+ETF_REGIME_PATH = 'src/BigBrain.Api/Finance/FinanceEndpoints.cs'
+ETF_REGIME_RUNTIME_BEFORE = 'f8324ce6a953731a99c9b6e3a3e2c3c098747500'
+
+ETF_SCHEDULER_SETTINGS = {
+    'Finance__ResearchScheduler__EtfHistorical__Enabled': 'true',
+    'Finance__ResearchScheduler__EtfHistorical__AsOfUtc': '2026-12-11T17:30:00.0000000+00:00',
+    'Finance__ResearchScheduler__EtfHistorical__RevisionSetChecksum':
+        'sha256:63d5408ef48722e42ca89f0fa3b4c2b1952ebce3d2facada46b638db1b8241ff',
+}
+
+
+def etf_scheduler_source_plan(revision):
+    command(['git', 'merge-base', '--is-ancestor', ETF_SCHEDULER_BASE, revision])
+    prior = msft_dividend_source_plan(ETF_SCHEDULER_BASE)
+    changed = set(command(['git', 'diff', '--name-only', ETF_SCHEDULER_BASE, revision, '--',
+                           *MEDIA_INPUTS, 'infrastructure/', 'compose.test.yaml']).decode().splitlines())
+    need(changed == ETF_SCHEDULER_BLOBS.keys(), 'EtfSchedulerSourceChanged')
+    for path, spec in ETF_SCHEDULER_BLOBS.items():
+        before = spec['beforeBlob']
+        if before is None:
+            need(not command(['git', 'ls-tree', ETF_SCHEDULER_BASE, '--', path]), 'EtfSchedulerBaselineChanged')
+        else:
+            need(blob_id(git_file(ETF_SCHEDULER_BASE, path)) == before, 'EtfSchedulerBaselineChanged')
+        need(blob_id(git_file(revision, path)) == spec['afterBlob'], 'EtfSchedulerBlobChanged')
+    return {'mode': 'finance-etf-scheduled-research-api', 'priorRevision': ETF_SCHEDULER_BASE,
+            'changes': copy.deepcopy(ETF_SCHEDULER_BLOBS), 'roles': ['api'],
+            'runtimeSettings': ETF_SCHEDULER_SETTINGS.copy(), 'priorSourcePlan': prior}
+
+
+def etf_scheduler_environment(env):
+    keys = {key.lower(): key for key in ETF_SCHEDULER_SETTINGS}
+    need(all(key.lower() not in keys or value == ETF_SCHEDULER_SETTINGS[keys[key.lower()]]
+             for key, value in env.items()), 'EtfSchedulerSettingsChanged')
+    return {**env, **ETF_SCHEDULER_SETTINGS}
+
+
+GBP_FX_BASE = '06acd29b1a559d7b1b509842ad2c49e3582acb48'
+GBP_FX_BLOBS = {
+    'src/BigBrain.Api/Finance/EuropeanMacroProviders.cs': {'beforeBlob': '67a95061c9f8a2e8d33a891a4d08ad6885808667', 'afterBlob': 'ba2a33ea81e0e9815a8e925486bd9aeea3acf4d1'},
+    'src/BigBrain.Api/Finance/FinanceMacroMemory.cs': {'beforeBlob': 'aa70366a250dc80ccd0e32cddda2a156fedab860', 'afterBlob': 'c11b9136c28aacae1e27341d44ce4d7e27741769'},
+    'src/BigBrain.Modules/Finance/MacroResearch.cs': {'beforeBlob': '9bfcefc9e9f9bd56957db3338f80699f12d7b5e9', 'afterBlob': '93b42946f2b1f398eed5a56f9138148cddb9199b'},
+}
+
+def gbp_fx_source_plan(revision):
+    command(['git', 'merge-base', '--is-ancestor', GBP_FX_BASE, revision])
+    prior = etf_scheduler_source_plan(GBP_FX_BASE)
+    changed = set(command(['git', 'diff', '--name-only', GBP_FX_BASE, revision, '--',
+                           *MEDIA_INPUTS, 'infrastructure/', 'compose.test.yaml']).decode().splitlines())
+    need(changed == GBP_FX_BLOBS.keys(), 'GbpFxSourceChanged')
+    for path, spec in GBP_FX_BLOBS.items():
+        need(blob_id(git_file(GBP_FX_BASE, path)) == spec['beforeBlob'], 'GbpFxBaselineChanged')
+        need(blob_id(git_file(revision, path)) == spec['afterBlob'], 'GbpFxBlobChanged')
+    return {'mode': 'finance-riksbank-gbp-fx-api', 'priorRevision': GBP_FX_BASE,
+            'changes': copy.deepcopy(GBP_FX_BLOBS), 'roles': ['api'],
+            'runtimeSettings': {}, 'priorSourcePlan': prior}
+
+
+WIKI_GOOG_BASE = '2bd6de18a39742bb5470cf8d11f7e62c34472007'
+WIKI_GOOG_BLOBS = {
+    'src/BigBrain.Api/Finance/FinanceDatasetIntake.cs': {'beforeBlob': '5d73d1f63aafa1d0c300d41e5f4e15df592ce367', 'afterBlob': '2303c119203198b23fa31f873c5c321991e8dc0e'},
+    'src/BigBrain.Api/Finance/FinanceResearchDatasets.cs': {'beforeBlob': 'a3c72dc8e5206fc6ec4104f4c0859ec804558848', 'afterBlob': 'b631ce82371139af1cc8f740b12b022eed63033d'},
+    'src/BigBrain.Api/Finance/FinanceWikiGoogResearch.cs': {'beforeBlob': None, 'afterBlob': 'a208b008af66a1aeaea50bf2e9fc408130910d33'},
+    'src/BigBrain.Api/Finance/WikiGoogResearchIntake.cs': {'beforeBlob': None, 'afterBlob': '8715513172bd15e7e286e7a8ac20b2d807d2c57e'},
+    'src/BigBrain.Modules/Finance/CanonicalMarketData.cs': {'beforeBlob': 'a6fb33f4f9446a76a0cddc0eab2fc0e744530c22', 'afterBlob': 'f666f51f77617aff71e475873cc775735f7570cf'},
+}
+
+def wiki_goog_source_plan(revision):
+    command(['git', 'merge-base', '--is-ancestor', WIKI_GOOG_BASE, revision])
+    prior = gbp_fx_source_plan(WIKI_GOOG_BASE)
+    changed = set(command(['git', 'diff', '--name-only', WIKI_GOOG_BASE, revision, '--',
+                           *MEDIA_INPUTS, 'infrastructure/', 'compose.test.yaml']).decode().splitlines())
+    need(changed == WIKI_GOOG_BLOBS.keys(), 'WikiGoogSourceChanged')
+    for path, spec in WIKI_GOOG_BLOBS.items():
+        before = spec['beforeBlob']
+        if before is None:
+            need(not command(['git', 'ls-tree', WIKI_GOOG_BASE, '--', path]), 'WikiGoogBaselineChanged')
+        else:
+            need(blob_id(git_file(WIKI_GOOG_BASE, path)) == before, 'WikiGoogBaselineChanged')
+        need(blob_id(git_file(revision, path)) == spec['afterBlob'], 'WikiGoogBlobChanged')
+    return {'mode': 'finance-wiki-goog-research-api', 'priorRevision': WIKI_GOOG_BASE,
+            'changes': copy.deepcopy(WIKI_GOOG_BLOBS), 'roles': ['api'],
+            'runtimeSettings': {}, 'priorSourcePlan': prior}
+
+
+DIVIDEND_SETTLEMENT_BASE = '17729e3c4a7dec4c35190558be770a293f95b89b'
+DIVIDEND_SETTLEMENT_PATH = 'src/BigBrain.Modules/Finance/BacktestCashDividends.cs'
+DIVIDEND_SETTLEMENT_BLOBS = {
+    'src/BigBrain.Api/Finance/FinanceMsftDividendReplay.cs': {'beforeBlob': 'f44e133be9299dfd1483009b51bfa70900761c97', 'afterBlob': '3a901952d542396d4f6d5c08f06ad8b65cf9e1b4'},
+    'src/BigBrain.Modules/Finance/BacktestCashDividends.cs': {'beforeBlob': '6f79efc5680f3d284ec6282ad27222eab21f5f3d', 'afterBlob': 'b81a894e541ba880a7587f97492cf8e77b9d9003'},
+    'src/BigBrain.Modules/Finance/DeterministicBacktesting.cs': {'beforeBlob': '3d119f211c05b41cfa2f6a2586b962506d2a93c6', 'afterBlob': '207f545ed6607e302bf75950ec0477457fb07267'},
+}
+
+
+def dividend_settlement_source_plan(revision):
+    command(['git', 'merge-base', '--is-ancestor', DIVIDEND_SETTLEMENT_BASE, revision])
+    prior = wiki_goog_source_plan(DIVIDEND_SETTLEMENT_BASE)
+    changed = set(command(['git', 'diff', '--name-only', DIVIDEND_SETTLEMENT_BASE, revision, '--',
+                           *MEDIA_INPUTS, 'infrastructure/', 'compose.test.yaml']).decode().splitlines())
+    need(changed == DIVIDEND_SETTLEMENT_BLOBS.keys(), 'DividendSettlementSourceChanged')
+    for path, spec in DIVIDEND_SETTLEMENT_BLOBS.items():
+        need(blob_id(git_file(DIVIDEND_SETTLEMENT_BASE, path)) == spec['beforeBlob'],
+             'DividendSettlementBaselineChanged')
+        need(blob_id(git_file(revision, path)) == spec['afterBlob'], 'DividendSettlementBlobChanged')
+    return {'mode': 'finance-dividend-settlement-api', 'priorRevision': DIVIDEND_SETTLEMENT_BASE,
+            'changes': copy.deepcopy(DIVIDEND_SETTLEMENT_BLOBS), 'roles': ['api'],
+            'runtimeSettings': {}, 'priorSourcePlan': prior}
+
+
 def latency_source_contract(revision):
     need(re.fullmatch(SHA, revision), 'InvalidRevision')
     command(['git', 'merge-base', '--is-ancestor', LATENCY_RUNTIME, revision])
     paths = set(command(['git', 'diff', '--name-only', LATENCY_RUNTIME, revision, '--',
                          *MEDIA_INPUTS, 'infrastructure/', 'compose.test.yaml']).decode().splitlines())
+    if 'src/BigBrain.Api/Finance/WikiGoogResearchIntake.cs' in paths:
+        if command(['git', 'diff', '--name-only', DIVIDEND_SETTLEMENT_BASE, revision, '--',
+                    DIVIDEND_SETTLEMENT_PATH]).strip():
+            return dividend_settlement_source_plan(revision)
+        return wiki_goog_source_plan(revision)
+    if 'src/BigBrain.Api/Finance/EuropeanMacroProviders.cs' in paths:
+        return gbp_fx_source_plan(revision)
+    if 'src/BigBrain.Api/Finance/FinanceEtfResearchScheduler.cs' in paths:
+        return etf_scheduler_source_plan(revision)
+    if 'src/BigBrain.Api/Finance/FinanceMsftDividendReplay.cs' in paths:
+        return msft_dividend_source_plan(revision)
     if 'src/BigBrain.Api/Finance/AlpacaHistoricalResearchScope.cs' in paths:
         return alpaca_equity_source_plan(revision)
     if 'src/BigBrain.Api/Finance/FinanceAlpacaHistoricalResearchCommand.cs' in paths:
@@ -891,11 +1055,22 @@ def latency_source_contract(revision):
 
 def latency_release_changes(revision, contract):
     prior = contract['priorRevision']
-    if prior in (WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE):
-        yield from latency_release_changes(prior, contract['priorSourcePlan'])
+    if prior in (WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE, GBP_FX_BASE, WIKI_GOOG_BASE, DIVIDEND_SETTLEMENT_BASE):
+        regime_runtime = None
+        for path, before, after in latency_release_changes(prior, contract['priorSourcePlan']):
+            if prior == ETF_SCHEDULER_BASE and path == ETF_REGIME_PATH:
+                regime_runtime = after
+            yield path, before, after
         for path, spec in contract['changes'].items():
             before = None if spec['beforeBlob'] is None else git_file(prior, path)
-            yield path, before, git_file(revision, path)
+            after = git_file(revision, path)
+            if prior == ETF_SCHEDULER_BASE and path == ETF_REGIME_PATH:
+                # The composed predecessor differs from its Git tree. Bind its exact bytes
+                # and install the accepted endpoint with the HTTP research execution denial.
+                need(regime_runtime is not None and blob_id(regime_runtime) == ETF_REGIME_RUNTIME_BEFORE,
+                     'EtfRegimeRuntimeBaselineChanged')
+                before = regime_runtime
+            yield path, before, after
         return
     if prior == SCHEMA_COMPAT_BASE:
         yield from latency_changes(prior, True, True)
@@ -913,6 +1088,11 @@ def require_preserved_eodhd_setting(plan, enable):
         need(plan['priorRevision'] != WIKI_SCHEDULER_BASE, 'WikiSchedulerSettingsChanged')
         need(plan['priorRevision'] != ALPACA_HISTORICAL_BASE, 'AlpacaHistoricalSettingsChanged')
         need(plan['priorRevision'] != ALPACA_EQUITY_BASE, 'AlpacaEquitySettingsChanged')
+        need(plan['priorRevision'] != MSFT_DIVIDEND_BASE, 'MsftDividendSettingsChanged')
+        need(plan['priorRevision'] != ETF_SCHEDULER_BASE, 'EtfSchedulerSettingsChanged')
+        need(plan['priorRevision'] != GBP_FX_BASE, 'GbpFxSettingsChanged')
+        need(plan['priorRevision'] != WIKI_GOOG_BASE, 'WikiGoogSettingsChanged')
+        need(plan['priorRevision'] != DIVIDEND_SETTLEMENT_BASE, 'DividendSettlementSettingsChanged')
 
 
 def eodhd_environment(env):
@@ -1003,7 +1183,7 @@ def latency_provenance(originals):
 
 def lineage_provenance(originals, revision=LINEAGE_BASE):
     # Reuse the same receipt validation for the one additional, fixed PR143 hop.
-    need(revision in (LINEAGE_BASE, WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE), 'LatencyPriorRevisionChanged')
+    need(revision in (LINEAGE_BASE, WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE, GBP_FX_BASE, WIKI_GOOG_BASE, DIVIDEND_SETTLEMENT_BASE), 'LatencyPriorRevisionChanged')
     api = originals['api']
     need(api['Config']['Labels'].get('org.opencontainers.image.revision') == revision, 'LatencyRuntimeChanged')
     if revision != LINEAGE_BASE:
@@ -1031,7 +1211,10 @@ def lineage_provenance(originals, revision=LINEAGE_BASE):
     predecessor = {LINEAGE_BASE: LATENCY_RUNTIME, WIKI_BASE: LINEAGE_BASE,
                    SCHEMA_COMPAT_BASE: WIKI_BASE, WIKI_SCHEDULER_BASE: SCHEMA_COMPAT_BASE,
                    ALPACA_HISTORICAL_BASE: WIKI_SCHEDULER_BASE,
-                   ALPACA_EQUITY_BASE: ALPACA_HISTORICAL_BASE}[revision]
+                   ALPACA_EQUITY_BASE: ALPACA_HISTORICAL_BASE,
+                   MSFT_DIVIDEND_BASE: ALPACA_EQUITY_BASE,
+                   ETF_SCHEDULER_BASE: MSFT_DIVIDEND_BASE, GBP_FX_BASE: ETF_SCHEDULER_BASE, WIKI_GOOG_BASE: GBP_FX_BASE,
+                   DIVIDEND_SETTLEMENT_BASE: WIKI_GOOG_BASE}[revision]
     previous_proof = latency_prior_provenance(old, predecessor)
     need(previous_proof == prior, 'LatencyPriorProvenanceChanged')
     expected = {**latency_source_contract(revision), 'acceptedMain': revision,
@@ -1071,7 +1254,7 @@ def lineage_provenance(originals, revision=LINEAGE_BASE):
 
 
 def latency_prior_provenance(originals, revision):
-    if revision in (WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE):
+    if revision in (WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE, GBP_FX_BASE, WIKI_GOOG_BASE, DIVIDEND_SETTLEMENT_BASE):
         return lineage_provenance(originals, revision)
     if revision == LINEAGE_BASE:
         return lineage_provenance(originals)
@@ -1737,6 +1920,7 @@ class Deployment:
         self.finance_latency_release = finance_latency_release
         self.enable_eodhd = enable_eodhd
         self.enable_wiki_scheduler = False
+        self.enable_etf_scheduler = False
         self.finance_operational_release = finance_operational_release or finance_latency_release
         need(not enable_deterministic_scheduler or finance_operational_release, 'ReleaseModesConflict')
         self.enable_deterministic_scheduler = enable_deterministic_scheduler
@@ -1968,6 +2152,7 @@ class Deployment:
             plan = latency_source_contract(self.revision)
             require_preserved_eodhd_setting(plan, self.enable_eodhd)
             self.enable_wiki_scheduler = plan['priorRevision'] == WIKI_SCHEDULER_BASE
+            self.enable_etf_scheduler = plan['priorRevision'] == ETF_SCHEDULER_BASE
         originals = {r: self.current(r) for r in ROLES}
         self.config = self.configuration(originals)
         for role in ROLES:
@@ -1985,7 +2170,7 @@ class Deployment:
                                   and old['Image'] == OVERVIEW_API_IMAGE)
             allowed = allowed or (self.finance_operational_release
                                   and prior['Config'].get('Labels', {}).get('org.opencontainers.image.revision') in (
-                                      (LATENCY_RUNTIME, LINEAGE_BASE, WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE) if self.finance_latency_release and role == 'api'
+                                      (LATENCY_RUNTIME, LINEAGE_BASE, WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE, GBP_FX_BASE, WIKI_GOOG_BASE, DIVIDEND_SETTLEMENT_BASE) if self.finance_latency_release and role == 'api'
                                       else (OPERATIONAL_RUNTIME,))
                                   and label == old['Config']['Labels'].get(MEDIA_COMPOSITE_LABEL))
             need(allowed or not label, 'CompositeRuntimeRequiresReview')
@@ -2281,6 +2466,10 @@ class Deployment:
             env = self.release['services']['api'].get('environment')
             need(isinstance(env, dict), 'RuntimeEnvironmentUnknown')
             self.release['services']['api']['environment'] = wiki_scheduler_environment(env)
+        if self.enable_etf_scheduler:
+            env = self.release['services']['api'].get('environment')
+            need(isinstance(env, dict), 'RuntimeEnvironmentUnknown')
+            self.release['services']['api']['environment'] = etf_scheduler_environment(env)
         if self.finance_ingress_release:
             self.apply_finance_ingress()
         for role in self.release_roles:
@@ -2582,6 +2771,8 @@ class Deployment:
             value = [k + '=' + v for k, v in scheduler_environment(dict(x.split('=', 1) for x in value)).items()]
         if role == 'api' and self.enable_wiki_scheduler and image != self.originals[role]['Image']:
             value = [k + '=' + v for k, v in wiki_scheduler_environment(dict(x.split('=', 1) for x in value)).items()]
+        if role == 'api' and self.enable_etf_scheduler and image != self.originals[role]['Image']:
+            value = [k + '=' + v for k, v in etf_scheduler_environment(dict(x.split('=', 1) for x in value)).items()]
         if role == 'api' and self.finance_ingress_release and image != self.originals[role]['Image']:
             need(self.finance_ingress_token is not None, 'FinanceSecretInvalid')
             need(not any(x.startswith(('Security__FinanceAccessRequired=',

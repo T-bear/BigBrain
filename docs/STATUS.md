@@ -10,6 +10,51 @@ Deployment och manuell acceptans kräver separat evidens. Följande ändrar inga
 [aktiv recovery](operations/codex-recovery.md) behåller sina respektive ansvar.
 Alla tidigare statusförlopp finns i [historikarkivet](history/status-before-doc-2a-20261024.md).
 
+## Finance — bounded WIKI GOOG production verification, 2026-12-12
+
+PR #157 main/API `17729e3c4a7dec4c35190558be770a293f95b89b` passed exact CI
+48999219703 and STANDARD deployment. The real WIKI file supplied 378 GOOG Class C
+sessions from 2014-04-03 through 2015-10-01. The bounded price replay produced
+`backtest-f2afb968f911583a` with the same checksum in isolation and production.
+The authenticated catalog and backtest API verified both persisted identities.
+Prior WIKI, MSFT and SPY checksums and six scheduled ETF runs survived.
+The Google source hold remains active. Finance schema remains 99.
+
+A read-only EODHD inventory counted 338 distinct sessions per symbol for all eight
+instruments, 2025-08-11 through 2026-12-11. The store has 11,581 observation rows per
+symbol across 46 revisions and 368 raw payload filenames. Repeated revision rows are
+included in the stored row count. [GOOG and retirement evidence](architecture/finance/dataset-intake-quarantine.md#bounded-goog-replay-and-retirement-follow-up).
+
+## Finance — scheduled ETF research and PR145 preparation, 2026-12-12
+
+PR #153 and its release correction #154 were deployed on API `06acd29b1a559d7b1b509842ad2c49e3582acb48`.
+Exact main CI 48939575059 and STANDARD deployment passed. The scheduled retrospective SPY,
+QQQ and IWM experiments completed six runs with source lineage in LearningOverview.
+The prior WIKI, SPY and MSFT result checksums matched. EODHD research reported 8/8 ready.
+FRED uses the selected revised-history revision for the bounded WIKI regime analysis.
+The [replacement inventory and retirement dependencies](architecture/finance/dataset-intake-quarantine.md#google-finance-replacement-and-pr145-preparation--2026-12-12)
+govern the next PR145 work. The source hold and schema 99 remain in production.
+
+## Finance — revised-history FX replacements, 2026-12-12
+
+PR #156 was deployed on API `2bd6de18a39742bb5470cf8d11f7e62c34472007`.
+Exact main CI 48968835617 and STANDARD deployment passed. Five newly verified
+source-tagged revisions added 10,119 observations. GBP/SEK has 5,788 rows in two
+source intervals. Earlier USD/SEK (681), EUR/SEK (1,662) and EUR/USD (1,988)
+rows extend actual coverage. All are revised-history reference rates. Finance schema
+remains 99. Post-release checks verified six ETF results, previous WIKI/MSFT/SPY
+checksums, and EODHD 8/8 readiness with execution authority NONE and 0 SEK budget.
+
+## Finance — bounded MSFT cash-dividend pilot, runtime 2026-12-11
+
+PR #152 main/API `fe3518fcd28abd32dc2fbab303a519db79ab8d0d`, exact CI
+48785641849 and STANDARD deployment PASS. Actual replay twice returned
+`backtest-e0702233c5471451` with identical checksum and 34 cash dividends, and the
+API returns the persisted result. The eight Alpaca revisions (18,092 observations),
+18 Google revisions (154,345 observations, current source hold active), and legacy
+SPY and both WIKI checksums are verified. [Evidence](architecture/finance/dataset-intake-quarantine.md#msft-production-verification-2026-12-11).
+PR145/schema100, rights-qualified complete backup/restore and full Data Foundation DoD remain open.
+
 ## Finance — Extended Market Memory runtime, 2026-12-11
 
 PR #150 main/API `7d7eb378f308a8e57f5c3dce20b79803750b917c` passed exact CI 48694609993

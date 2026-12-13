@@ -9,6 +9,7 @@ internal sealed record FinanceLearningOverview(DateTimeOffset GeneratedAtUtc,
     FinanceLearningLedgerView Ledger, IReadOnlyList<FinanceLearningSessionView> Sessions)
 {
     public FinanceHistoricalEvidenceView? HistoricalEvidence { get; init; }
+    public FinanceEtfHistoricalEvidenceView? EtfHistoricalEvidence { get; init; }
 }
 internal sealed record FinanceLearningLedgerView(string State, string Exposure,
     string? ProposalId, string? Question, string? Rationale, FinanceLearningEvaluationView? Evaluation,
@@ -33,7 +34,7 @@ internal sealed record FinanceLearningEvaluationView(string EvaluationId, string
 
 internal sealed partial class EodhdMarketMemory
 {
-    internal FinanceLearningOverview LearningOverview(DateTimeOffset now)
+    internal FinanceLearningOverview LearningOverview(DateTimeOffset now, FinanceEtfRevisionSet? etfRevisions = null)
     {
         // One consistent snapshot; no constructor, migration, recovery, grants or preview of future input.
         using var c = new SqliteConnection(new SqliteConnectionStringBuilder(ConnectionString)
@@ -75,7 +76,7 @@ internal sealed partial class EodhdMarketMemory
             ledger.History.Select(item => new FinanceLearningEventView(item.RecordedAtUtc, item.Outcome.ToString(),
                 item.Reason?.ToString(), item.Failure?.ToString(), item.ProposalId)).ToArray(),
             ledger.Scope is { } scope ? Source(scope.Plan) : null), sessions)
-        { HistoricalEvidence = ReadWikiEvidence(c) };
+        { HistoricalEvidence = ReadWikiEvidence(c), EtfHistoricalEvidence = ReadEtfEvidence(c, etfRevisions) };
 
         static FinanceLearningSourceView Source(EvaluationPlan plan) => new(plan.Id, plan.Version,
             plan.MarketRevisionIds, plan.FeatureRevisionId, plan.Strategy, plan.Universe, plan.From, plan.To);
