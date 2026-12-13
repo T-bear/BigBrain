@@ -186,8 +186,15 @@ public sealed class FinanceGoogleRetirementPreviewTests
             _ = new FinanceDatasetIntakeStore(Base.Options, new() { QuarantineDirectory = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Path)!, "quarantine") });
             foreach (var (id, identity, state) in new[] { (Preview.Workbook, Workbook, "ManualReviewRequired"), (Preview.Csv, Csv, "Rejected") })
             {
-                Insert("dataset_candidates", new() { ["candidate_id"] = id, ["source"] = identity.Source, ["artifact_sha256"] = identity.ArtifactSha256,
-                    ["state"] = state, ["canonical_revision_id"] = null, ["hosting_platform"] = "Owner-controlled local drop" });
+                Insert("dataset_candidates", new()
+                {
+                    ["candidate_id"] = id,
+                    ["source"] = identity.Source,
+                    ["artifact_sha256"] = identity.ArtifactSha256,
+                    ["state"] = state,
+                    ["canonical_revision_id"] = null,
+                    ["hosting_platform"] = "Owner-controlled local drop"
+                });
                 Insert("dataset_candidate_files", new() { ["candidate_id"] = id, ["sha256"] = identity.ArtifactSha256, ["path"] = "private-fixture-path" });
             }
             Insert("dataset_candidate_files", new() { ["candidate_id"] = Preview.Workbook, ["sha256"] = WorkbookHash, ["path"] = "private-fixture-path-workbook" });
@@ -195,22 +202,38 @@ public sealed class FinanceGoogleRetirementPreviewTests
             for (var i = 0; i < ids.Length; i++)
             {
                 var count = fullCounts && i == 0 ? 154_328 : 1;
-                Insert("research_dataset_revisions", new() { ["revision_id"] = ids[i], ["candidate_id"] = Preview.Workbook,
-                    ["source_claim"] = "Google Finance / GOOGLEFINANCE", ["artifact_sha256"] = Workbook.ArtifactSha256,
-                    ["workbook_sha256"] = WorkbookHash, ["dataset_fingerprint"] = "sha256:" + new string('d', 64),
-                    ["owner_decision_evidence"] = FinanceDatasetIntakeStore.OwnerWorkbookDecisionEvidence, ["observation_count"] = count,
-                    ["canonical_promoted"] = 0 });
+                Insert("research_dataset_revisions", new()
+                {
+                    ["revision_id"] = ids[i],
+                    ["candidate_id"] = Preview.Workbook,
+                    ["source_claim"] = "Google Finance / GOOGLEFINANCE",
+                    ["artifact_sha256"] = Workbook.ArtifactSha256,
+                    ["workbook_sha256"] = WorkbookHash,
+                    ["dataset_fingerprint"] = "sha256:" + new string('d', 64),
+                    ["owner_decision_evidence"] = FinanceDatasetIntakeStore.OwnerWorkbookDecisionEvidence,
+                    ["observation_count"] = count,
+                    ["canonical_promoted"] = 0
+                });
                 Execute($"WITH RECURSIVE n(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i<{count}) INSERT INTO research_dataset_observations(revision_id,session_date,close,source_row) SELECT $a,CAST(i AS TEXT),'PROTECTED_BODY',i FROM n", ids[i]);
             }
-            Insert("backtest_runs", new() { ["run_id"] = Preview.LegacyRun, ["market_revisions_json"] = JsonSerializer.Serialize(new[] { Preview.LegacyRevision }),
-                ["feature_revision_id"] = "research-no-features-v1", ["result_json"] = "PROTECTED_BODY" });
+            Insert("backtest_runs", new()
+            {
+                ["run_id"] = Preview.LegacyRun,
+                ["market_revisions_json"] = JsonSerializer.Serialize(new[] { Preview.LegacyRevision }),
+                ["feature_revision_id"] = "research-no-features-v1",
+                ["result_json"] = "PROTECTED_BODY"
+            });
             foreach (var (table, key, body, count) in new[] { ("backtest_events", "sequence", "event_json", 6253), ("backtest_fills", "fill_id", "fill_json", 1), ("backtest_equity", "session_date", "point_json", 3126) })
                 Execute($"WITH RECURSIVE n(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i<{(fullCounts ? count : 1)}) INSERT INTO {table}(run_id,{key},{body}) SELECT $a,i,'PROTECTED_BODY' FROM n", Preview.LegacyRun);
             Insert("backtest_catalog_projection", new() { ["run_id"] = Preview.LegacyRun });
             Execute("DELETE FROM backtest_catalog_pending");
-            Insert("research_campaigns", new() { ["campaign_id"] = Preview.LegacyCampaign,
+            Insert("research_campaigns", new()
+            {
+                ["campaign_id"] = Preview.LegacyCampaign,
                 ["definition_json"] = JsonSerializer.Serialize(new { datasetRevisionIds = ids.Take(8) }),
-                ["status"] = "Completed", ["results_json"] = JsonSerializer.Serialize(Enumerable.Range(0, 24).Select(i => new { datasetRevisionId = ids[i % 8] })) });
+                ["status"] = "Completed",
+                ["results_json"] = JsonSerializer.Serialize(Enumerable.Range(0, 24).Select(i => new { datasetRevisionId = ids[i % 8] }))
+            });
             Insert("backtest_runs", new() { ["run_id"] = "unrelated-run", ["market_revisions_json"] = "[\"unrelated-revision\"]", ["result_json"] = "UNRELATED_PROTECTED_BODY" });
         }
         internal Preview.Report Read() => Preview.Read(Path, Workbook, Csv);

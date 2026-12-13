@@ -56,8 +56,12 @@ internal sealed class FinanceGoogleRetirementPreview
         catch (Exception e) when (e is ArgumentException or IOException or InvalidDataException or SqliteException or JsonException or InvalidOperationException or FormatException or OverflowException or UnauthorizedAccessException)
         {
             // No path, configuration, payload or exception text in output.
-            output.WriteLine(JsonSerializer.Serialize(new { status = "PreviewUnavailable", coverage = "Unverified",
-                reason = e is ArgumentException ? "ExpectedCommandStoreAndTwoSourceSha256Pairs" : "IdentitySchemaOrReadBoundNotVerified" }, OutputJson));
+            output.WriteLine(JsonSerializer.Serialize(new
+            {
+                status = "PreviewUnavailable",
+                coverage = "Unverified",
+                reason = e is ArgumentException ? "ExpectedCommandStoreAndTwoSourceSha256Pairs" : "IdentitySchemaOrReadBoundNotVerified"
+            }, OutputJson));
             return 1;
         }
     }
