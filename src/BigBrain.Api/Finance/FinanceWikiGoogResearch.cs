@@ -9,13 +9,17 @@ internal sealed partial class FinanceDatasetIntakeStore
     // The full WIKI source and the Google Finance source are never copied here.
     internal FinanceResearchDatasetItem StoreWikiGoogResearch(WikiGoogResearchReceipt receipt)
     {
+        var successor = receipt.Request.InstrumentId == WikiGoogResearchIntake.SuccessorInstrument;
+        var version = successor ? WikiGoogResearchIntake.SuccessorVersion : WikiGoogResearchIntake.Version;
         using var scienceLease = FinanceScientificLease.Enter(ConnectionString);
         var bytes = receipt.Artifact.ToArray();
         var id = receipt.Request.DestinationRevision.Id.Value;
         if (Convert.ToHexStringLower(SHA256.HashData(bytes)) != receipt.ArtifactSha256 ||
             id != "wiki-goog-research-" + receipt.ArtifactSha256 || receipt.Rows.IsEmpty ||
             receipt.Normalized.Journal.Outcome != AcquisitionOutcome.Accepted ||
-            receipt.Rows.Any(x => x.Date < WikiGoogResearchIntake.Listed || x.Date >= WikiGoogResearchIntake.Successor))
+            receipt.Rows.Any(x => successor
+                ? x.Date < WikiGoogResearchIntake.FirstSuccessorSession || x.Date > WikiGoogResearchIntake.SourceEnd
+                : x.Date < WikiGoogResearchIntake.Listed || x.Date >= WikiGoogResearchIntake.Successor))
             throw new InvalidDataException("WIKI GOOG sealed receipt rejected.");
         var existing = ResearchCatalog().Datasets.SingleOrDefault(x => x.RevisionId == id);
         if (existing is not null)
@@ -28,7 +32,7 @@ internal sealed partial class FinanceDatasetIntakeStore
                 "https://docs.data.nasdaq.com/v1.0/docs/in-depth-usage", new(2026, 12, 12),
                 "Retained first-party Nasdaq WIKI public-domain evidence; owner-supplied Work artifact verification.",
                 DatasetEvidenceResult.Pass, true, "Nasdaq Data Link WIKI EOD"),
-            "Qualified pre-successor GOOG Class C subset; source SHA-256 " + receipt.SourceSha256,
+            (successor ? "Bounded Alphabet Class C subset; source SHA-256 " : "Qualified pre-successor GOOG Class C subset; source SHA-256 ") + receipt.SourceSha256,
             DatasetPriceBasis.Raw, DatasetSurvivorshipBias.SurvivorshipUnknown,
             OwnerRightsDecision: DatasetOwnerRightsDecision.ApprovedByOwner, OwnerRightsEvidence: WikiGoogResearchIntake.OwnerEvidence,
             OwnerDeclaredPriceBasis: "Raw", CanonicalProduct: "PRICES");
@@ -59,6 +63,13 @@ internal sealed partial class FinanceDatasetIntakeStore
             "RetrospectiveEndOfSourceDayClockNotOriginalPublicationTime",
             "SourceArtifactSha256:" + receipt.SourceSha256
         };
+        if (successor)
+        {
+            limitations.Remove("SuccessorCutoffExclusive:2015-10-02");
+            limitations.Remove("SuccessorIdentityUnresolvedLaterRowsNotRetained");
+            limitations.Add("AlphabetClassCOnly:02079K107:2015-10-05:2016-12-19");
+            limitations.Add("October2TransitionAndClassAExcluded");
+        }
         if (missing > 0) limitations.Add("MissingSessionsNotFilled");
         if (receipt.IsFixture) limitations.Add("DeterministicFixtureNotAcquiredMarketEvidence");
         var eligibility = ResearchDatasetEligibilityPolicyV1.Evaluate(new(ResearchDatasetClass.DailyOhlcv,
@@ -68,10 +79,10 @@ internal sealed partial class FinanceDatasetIntakeStore
         eligibility = eligibility with
         {
             Capabilities = eligibility.Capabilities.Select(x => x.Purpose is ResearchDatasetPurpose.ExploratoryStatistics or ResearchDatasetPurpose.BoundedHistoricalBacktest
-                ? x : new ResearchCapabilityDecision(x.Purpose, ResearchEligibilityState.Ineligible, ["scope.wikiGoogPriceOnlyPreSuccessor"])).ToArray()
+                ? x : new ResearchCapabilityDecision(x.Purpose, ResearchEligibilityState.Ineligible, [successor ? "scope.wikiGoogPriceOnlySuccessor" : "scope.wikiGoogPriceOnlyPreSuccessor"])).ToArray()
         };
         var rows = receipt.Rows.Select(x => new ResearchObservation(x.Date, x.Open, x.High, x.Low, x.Close, x.Volume, x.SourceRow)).ToList();
-        var dataset = new ParsedResearchDataset(id, WikiGoogResearchIntake.Version, "GOOG", "NASDAQ-WIKI / " + WikiGoogResearchIntake.Version,
+        var dataset = new ParsedResearchDataset(id, version, "GOOG", "NASDAQ-WIKI / " + version,
             "Equity", "GOOG", "XNAS", ResearchDatasetClass.DailyOhlcv, receipt.ArtifactSha256, "", receipt.ArtifactSha256,
             rows, rows.Count, 0, 0, 0, 0, 0, 0, 0, 0, missing, 0, 0, DatasetEvidenceResult.Pass,
             DatasetOwnerRightsDecision.ApprovedByOwner, DatasetEvidenceResult.Pass, "Raw", eligibility, limitations);

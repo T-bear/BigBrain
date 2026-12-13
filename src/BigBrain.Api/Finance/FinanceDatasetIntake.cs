@@ -284,19 +284,21 @@ internal static class FinanceDatasetMaintenanceCommand
     internal static bool TryRun(string[] args, IConfiguration configuration)
     {
         if (args.Length == 0 || args[0] is not ("finance-dataset-intake" or "finance-owner-drop-scan" or
-            "finance-research-dataset-catalog" or "finance-research-backtest" or "finance-wiki-goog-research" or "finance-candidate-research-eligibility" or "finance-research-campaign")) return false;
+            "finance-research-dataset-catalog" or "finance-research-backtest" or "finance-wiki-goog-research" or "finance-wiki-goog-successor-research" or "finance-candidate-research-eligibility" or "finance-research-campaign")) return false;
         var market = configuration.GetSection(EodhdFinanceOptions.Section).Get<EodhdFinanceOptions>() ?? new();
         var options = configuration.GetSection(FinanceDatasetOptions.Section).Get<FinanceDatasetOptions>() ?? new();
-        if (args[0] == "finance-wiki-goog-research")
+        if (args[0] is "finance-wiki-goog-research" or "finance-wiki-goog-successor-research")
         {
             if (args.Length != 2 || !DateTimeOffset.TryParseExact(args[1], "O", CultureInfo.InvariantCulture,
                     DateTimeStyles.None, out var inspected) || inspected.Offset != TimeSpan.Zero || inspected > DateTimeOffset.UtcNow)
-                throw new ArgumentException("Use finance-wiki-goog-research <inspection-time-utc-in-roundtrip-format>.");
+                throw new ArgumentException($"Use {args[0]} <inspection-time-utc-in-roundtrip-format>.");
             var path = Path.Combine(options.QuarantineDirectory, "runtime-input", "WIKI_PRICES.csv");
             if (new FileInfo(path).LinkTarget is not null)
                 throw new InvalidDataException("A linked WIKI artifact is outside the retained-source boundary.");
             using var source = File.OpenRead(path);
-            var receipt = WikiGoogResearchIntake.PrepareRetained(source, inspected);
+            var receipt = args[0] == "finance-wiki-goog-successor-research"
+                ? WikiGoogResearchIntake.PrepareSuccessorRetained(source, inspected)
+                : WikiGoogResearchIntake.PrepareRetained(source, inspected);
             var researchStore = FinanceDatasetIntakeStore.OpenInitializedForHistoricalImport(market, options);
             var dataset = researchStore.StoreWikiGoogResearch(receipt);
             var result = researchStore.RunBoundedResearchBacktest(dataset.RevisionId);
