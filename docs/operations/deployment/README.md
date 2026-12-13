@@ -31,6 +31,14 @@ was extended from the original PR146 checkpoint to the exact deployed WIKI succe
 The API still installs through schema 99, and the WIKI result was verified through Learning API.
 The corporate action pilot remains unexecutable; full-volume recovery is unresolved.
 
+On 2026-12-13 the Git-only proof also passed against exact deployed main
+`aaca9df06350605a337efbd0e195a501ec668bc7`. The current source plan pins the four
+corporate-action files and resolves the accepted prior STANDARD composition, including WIKI
+GOOG and cash-dividend settlement. It stays source-only. The owner-directed Google retirement
+preview verified the known references and reported incomplete broader coverage. Permitted full
+backup, isolated restoration and schema rollback evidence on an actual current-baseline copy
+are still open.
+
 Original Git-only source plan:
 `python3 scripts/deploy-standard.py --revision 669696cbc756071f285a9664c3c8411c650e2033 --finance-corporate-actions-plan --source-plan`.
 It pins exactly four API blobs on PR146 `8c69b190798609b9daf6ab2e683b46456ad66b9f`,

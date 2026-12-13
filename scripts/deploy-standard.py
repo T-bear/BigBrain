@@ -699,6 +699,7 @@ CORPORATE_ACTION_BASE = '8c69b190798609b9daf6ab2e683b46456ad66b9f'
 CORPORATE_ACTION_WIKI_BASE = 'f18d827b50a8be0aef952fc2186fe1e520c30309'
 CORPORATE_ACTION_ALPACA_BASE = '4b5fd5ba5cd0b8f23c5deaa29f5c869acd89cd2d'
 CORPORATE_ACTION_EQUITY_BASE = '7d7eb378f308a8e57f5c3dce20b79803750b917c'
+CORPORATE_ACTION_DECEMBER_BASE = 'aaca9df06350605a337efbd0e195a501ec668bc7'
 CORPORATE_ACTION_BLOBS = {
     'src/BigBrain.Api/Finance/EodhdCorporateActions.cs': {
         'beforeBlob': None, 'afterBlob': '230f0c87077951fe9b1965fac89f81474971fd98'},
@@ -724,15 +725,15 @@ def corporate_action_source_plan(revision):
     with_wiki = 'src/BigBrain.Api/Finance/FinanceWikiResearchScheduler.cs' in paths
     with_alpaca = 'src/BigBrain.Api/Finance/FinanceAlpacaHistoricalResearchCommand.cs' in paths
     with_equity = 'src/BigBrain.Api/Finance/AlpacaHistoricalResearchScope.cs' in paths
-    base = CORPORATE_ACTION_EQUITY_BASE if with_equity else CORPORATE_ACTION_ALPACA_BASE if with_alpaca else CORPORATE_ACTION_WIKI_BASE if with_wiki else CORPORATE_ACTION_BASE
+    if command(['git', 'merge-base', CORPORATE_ACTION_DECEMBER_BASE, revision]).decode().strip() == CORPORATE_ACTION_DECEMBER_BASE:
+        base = CORPORATE_ACTION_DECEMBER_BASE
+    else:
+        base = (CORPORATE_ACTION_EQUITY_BASE if with_equity else CORPORATE_ACTION_ALPACA_BASE if with_alpaca
+                else CORPORATE_ACTION_WIKI_BASE if with_wiki else CORPORATE_ACTION_BASE)
     command(['git', 'merge-base', '--is-ancestor', base, revision])
     baseline = latency_source_contract(base)
     compatibility = baseline
-    if with_equity:
-        compatibility = compatibility['priorSourcePlan']
-    if with_alpaca:
-        compatibility = compatibility['priorSourcePlan']
-    if with_wiki:
+    while 'priorSourcePlan' in compatibility:
         compatibility = compatibility['priorSourcePlan']
     changed = set(command(['git', 'diff', '--name-only', base, revision, '--',
                            *MEDIA_INPUTS, 'infrastructure/', 'compose.test.yaml']).decode().splitlines())
