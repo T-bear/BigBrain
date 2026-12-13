@@ -550,6 +550,50 @@ workbook has no separate matching candidate-file entry in the database, and the 
 scope still needs independent custody and lineage verification. This receipt authorizes no
 mutation or copy.
 
+#### Bounded synthetic retirement rehearsal — 2026-12-13
+
+[FinanceGoogleRetirementRehearsalTests](../../../tests/BigBrain.Api.Tests/FinanceGoogleRetirementRehearsalTests.cs)
+reuses the preview's generated native fixture, initialized at schema 99 for this run. The
+fixture contains 18 revisions, 154,345 placeholder observations, one native run and one
+24-attempt campaign. It exercises a single source-scoped transaction, commit and injected rollback
+after derived-row removal and immediately before commit. Exact candidate IDs, artifact
+hashes and revision/run/campaign IDs select rows; a similar candidate ID with the same
+source display label survives. Qualified synthetic research and unrelated native rows are
+compared in full, with FK enforcement, `foreign_key_check`, explicit checks for links without
+declared FKs, and native retention-count reconciliation. No runtime deletion path is added.
+The committed fixture enables SQLite `secure_delete` and uses SQLite's truncate
+checkpoint. A generated marker confirmed present before retirement was absent from the
+fixture DB and WAL afterward. This measures the generated SQLite files only.
+Local verification on 2026-12-13: **PASS**, 21/21 focused preview/rehearsal tests.
+
+Covered removal inventory: `dataset_candidates`, `dataset_candidate_files`,
+`dataset_corporate_actions`, `research_dataset_revisions`, `research_dataset_observations`,
+`backtest_runs`, `backtest_events`, `backtest_fills`, `backtest_equity`, `research_campaigns`,
+plus trigger-maintained `backtest_catalog_projection`, `backtest_catalog_pending` and
+`finance_retention_counts`. Unrelated canonical, feature, robustness and shadow sentinels
+remain unchanged. A test-local, serializable receipt retains only source/revision IDs,
+hashes, fingerprints, lineage, counts and run/campaign disposition (24 inconclusive, zero
+robust candidates); price/result bodies, arbitrary JSON and file paths are excluded. This
+proves a metadata representation, not a deployed or durably atomic audit receipt facility.
+
+Separately supplied production metadata reported one matching direct native run among
+1,690 runs, no linked robustness results, no matching sources in 50 feature and 64 robustness
+revision metadata rows, no direct shadow references, no ledger scope/result and zero
+finite/recurring snapshots. A separate bounded read verified 2,386,755 feature-value
+source references against the 18 held revision IDs, with zero matches. The checked
+row count matched the sum in the feature revision headers. No market or feature
+values were selected.
+Embedded result/manifest/cache references, transitive/encoded links and other persisted
+relations remain unverified; preview coverage is still `PartialExactRelationsOnly`.
+File metadata confirmed two package ZIPs and two ready markers in the bound owner drop,
+and two separate single-link staged files per Google candidate in quarantine. The
+database has one candidate-file record per ZIP and no Google corporate-action records.
+The older two logical backup manifests identify NASDAQ-WIKI alone. The prior PR139
+snapshot contains the held Google revision metadata. File disposition, other copies
+and that snapshot's retirement remain separate from this test. Logical removal does not prove a permitted safe full backup or secure erasure:
+SQLite free pages, WAL/SHM and physical remanence are outside this rehearsal. No actual Google
+or Yahoo inputs, production data, raw files or backups are opened, copied or retired.
+
 Use source-scoped maintenance only after replacement and explicit irreversible-action
 approval. Prove the exact retirement set and unrelated row preservation first on generated
 fixtures. Verify storage handling for deleted SQLite pages and WAL via the SQLite API and

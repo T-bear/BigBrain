@@ -33,6 +33,39 @@ show that all offered shares were accepted from tendering shareholders. A passiv
 replay must not fabricate an automatic Kenvue distribution. These issuer facts do not
 qualify other third-party action feeds or a generic total-return claim.
 
+### Alpaca Basic corporate-action endpoint probe, 2026-12-13
+
+The existing observation-transport account returned HTTP 200 from the
+[Market Data corporate-action endpoint](https://docs.alpaca.markets/us/reference/corporateactions-1).
+One bounded response for AAPL, MSFT, JPM, JNJ and XOM with process dates 2016-12-20–2025-10-31
+contained 176 cash dividends and one forward split, with no continuation. No feed was
+activated, and only aggregate diagnostics were retained. Restricting ex-dates to the
+existing raw equity price window, 2016-12-20–2025-08-08, yielded 171 dividends.
+
+| Symbol | Distinct in-window dividend ex-dates | Missing or empty record date, payable date, rate or CUSIP | Weekend payable date |
+| --- | ---: | ---: | ---: |
+| AAPL | 34 | 13 | 0 |
+| MSFT | 34 | 13 | 0 |
+| JPM | 35 | 13 | 7 |
+| JNJ | 34 | 13 | 0 |
+| XOM | 34 | 12 | 0 |
+
+Alpaca documents process-date filtering, possible delivery delays and older processed rows
+that can still be incomplete under `data_quality=complete`. The observed dividend payload
+has ex-date, process date and optional record/payable dates. It supplies no announcement
+date in the returned rows. The vendor rate for Apple's August 2020 cash dividend and the
+4:1 split date and ratio matched [Apple's issuer release](https://www.apple.com/newsroom/2020/07/apple-reports-third-quarter-results/).
+That comparison establishes these examples. It leaves whole-history rate basis,
+corporate-action completeness and announcement knowledge open. Seven JPM weekend payable
+dates align with the need for the deployed versioned settlement contract.
+
+The [existing private-use clarification](../../reports/features/finance/finance-alpaca-owner-support-evidence-20260906.md)
+covers historical bars and explicitly leaves separate corporate-action/reference datasets
+open. API access alone grants no persistent action-retention classification. Retain the
+existing issuer-qualified MSFT replay. Any new combined replay needs qualified action
+evidence, source-specific retention, and split-aware accounting for AAPL. There is no
+retained Alpaca action payload, new subscription, scheduler setting or trading permission.
+
 ### Source recheck and ETF gap measurement, 2026-12-04
 
 - **Google Finance.** Rechecked the [Sheets function restrictions](https://support.google.com/docs/answer/3093281?hl=en)

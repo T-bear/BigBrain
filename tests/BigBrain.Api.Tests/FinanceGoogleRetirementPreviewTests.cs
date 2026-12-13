@@ -174,7 +174,7 @@ public sealed class FinanceGoogleRetirementPreviewTests
         Assert.Equal(1, Preview.Run([Preview.Command], output));
     }
 
-    private sealed class Fixture : IDisposable
+    internal sealed class Fixture : IDisposable
     {
         internal OverviewFixture Base { get; } = new();
         internal static readonly Preview.Identity Workbook = new("OWNER-DROP-UNKNOWN", "sha256:" + new string('a', 64));
