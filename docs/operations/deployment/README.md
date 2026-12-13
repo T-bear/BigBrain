@@ -34,7 +34,9 @@ The corporate action pilot remains unexecutable; full-volume recovery is unresol
 On 2026-12-13 the Git-only proof also passed against exact deployed main
 `aaca9df06350605a337efbd0e195a501ec668bc7`. The current source plan pins the four
 corporate-action files and resolves the accepted prior STANDARD composition, including WIKI
-GOOG and cash-dividend settlement. It stays source-only. The owner-directed Google retirement
+GOOG and cash-dividend settlement. A separate read-only probe verified both healthy current
+images and the completed STANDARD receipt chain on BigBrain. The pilot plan stays source-only.
+The owner-directed Google retirement
 preview verified the known references and reported incomplete broader coverage. Permitted full
 backup, isolated restoration and schema rollback evidence on an actual current-baseline copy
 are still open.

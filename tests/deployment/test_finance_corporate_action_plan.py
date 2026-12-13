@@ -22,6 +22,13 @@ class SourceTests(unittest.TestCase):
         self.assertFalse(plan['executeSupported'])
         self.assertEqual(plan['financeSnapshotRestoreProof'], 'NOT_CHECKED')
 
+    def test_routes_current_december_receipt_through_shared_provenance(self):
+        originals = {}
+        with patch.object(d, 'lineage_provenance', return_value={'verified': True}) as verify:
+            self.assertEqual(d.latency_prior_provenance(originals, d.CORPORATE_ACTION_DECEMBER_BASE),
+                             {'verified': True})
+            verify.assert_called_once_with(originals, d.CORPORATE_ACTION_DECEMBER_BASE)
+
     def test_current_equity_main_composition(self):
         candidate = "8443da4ce166feb74303079201d8c8dbe82a9003"
         with patch.object(d, 'command', side_effect=local_git):
