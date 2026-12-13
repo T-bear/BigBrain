@@ -411,6 +411,43 @@ checksums, lineage, counts and disposition metadata. A rerun on a qualified sour
 a new identity. Resolve the legacy run and campaign explicitly before requesting final
 deletion authorization, without copying restricted derived price values into an audit record.
 
+Preparatory implementation (2026-12-12): `finance-google-retirement-preview STORE
+WORKBOOK_SOURCE WORKBOOK_SHA256 CSV_SOURCE CSV_SHA256` in the existing Finance host opens
+only an explicitly supplied existing STORE, read-only with `query_only`, before host/configuration
+startup. The source arguments must exactly match persisted source values for the two candidate
+IDs above; hashes use the persisted `sha256:<64 lowercase hex>` format. These are identity
+inputs, not an approval mechanism. Full artifact hashes are not recorded in this section and
+must not be guessed from filenames. It checks catalog/file-reference hash agreement without
+opening raw artifacts. Candidate IDs, original revision/fingerprint/evidence references and
+run/campaign checksums remain unchanged. No source display-name search selects candidates.
+
+One deferred read snapshot covers the shared schema guard (99 or the exact compatible 100
+pilot), metadata identity checks, canonical-promotion references, row counts, feature and native
+backtest lineage, robustness run/source references, shadow references and bounded campaign
+definition/result metadata. Limits are 15 seconds / 50 million SQLite VM steps, 10,000 returned
+metadata rows, 8 MiB cumulative metadata, 256 KiB per JSON field and depth 64. Oversized or
+unsupported metadata is reported, never treated as zero dependencies. Observation values and
+native result/event/fill/curve bodies are not selected; campaign JSON is never emitted wholesale.
+
+Output always says `PartialExactRelationsOnly`: learning governance/finite/recurring snapshots
+can embed price/results and are not read; embedded native result/manifest/cache references,
+further transitive references and uninspected tables remain explicitly unverified. Source or
+dependency drift is reported without expanding the selected candidates. Exit 0 means the
+supported preview completed without findings, 2 means findings, and 1 means no usable preview;
+none establishes deletion/copy safety. Existing backups (including PR139), raw custody, SQLite
+erasure and final deletion confirmation remain outside this preparatory checkpoint. No execute,
+delete, copy, cleanup, scheduler, schema or rights change is implemented. All replacement gaps
+and PR145 recovery prerequisites below remain in force.
+
+The 2026-12-13 read-only appliance preview on schema 99 matched 18 revisions and 154,345
+stored rows, with zero canonical promotions. The indexed lookup confirmed the legacy GOOG
+run, 6,253 events, one fill, 3,126 curve points, one catalog projection and no pending
+projection. The legacy campaign retained eight source references and 24 completed attempts.
+A broader dependency search did not complete within the preview bounds. The extracted
+workbook has no separate matching candidate-file entry in the database, and the cleanup
+scope still needs independent custody and lineage verification. This receipt authorizes no
+mutation or copy.
+
 Use source-scoped maintenance only after replacement and explicit irreversible-action
 approval. Prove the exact retirement set and unrelated row preservation first on generated
 fixtures. Verify storage handling for deleted SQLite pages and WAL via the SQLite API and
