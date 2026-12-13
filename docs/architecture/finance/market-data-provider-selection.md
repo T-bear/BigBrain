@@ -66,6 +66,22 @@ existing issuer-qualified MSFT replay. Any new combined replay needs qualified a
 evidence, source-specific retention, and split-aware accounting for AAPL. There is no
 retained Alpaca action payload, new subscription, scheduler setting or trading permission.
 
+### AAPL issuer split qualification, 2026-12-13
+
+Apple's [SEC-filed 10-Q](https://www.sec.gov/Archives/edgar/data/320193/000032019320000062/aapl-20200627.htm)
+identifies announcement on 2020-07-30, record date 2020-08-24 and the first split-adjusted
+trading session on 2020-08-31, with a forward ratio of 4:1. The
+[SEC's reuse statement](https://www.sec.gov/about/webmaster-frequently-asked-questions)
+covers the public filing. This pins one event separately from any Alpaca corporate-action dataset.
+
+A read-only check on BigBrain found the 2020-08-28 and 2020-08-31 bars in the fixed qualified
+Alpaca raw equity revision. The split-session open divided by the prior close is below 0.30.
+Applying the issuer's fourfold position conversion makes the gross marked-value change
+less than ten percent across those marks before simulated costs. No individual market
+prices were exported. The event is qualified for a bounded retrospective split calculation.
+Native share, cost-basis and fill treatment, plus missing complete dividend evidence and
+independent scope for vendor action retention, remain open. No new source or strategy was activated.
+
 ### Source recheck and ETF gap measurement, 2026-12-04
 
 - **Google Finance.** Rechecked the [Sheets function restrictions](https://support.google.com/docs/answer/3093281?hl=en)

@@ -594,6 +594,29 @@ and that snapshot's retirement remain separate from this test. Logical removal d
 SQLite free pages, WAL/SHM and physical remanence are outside this rehearsal. No actual Google
 or Yahoo inputs, production data, raw files or backups are opened, copied or retired.
 
+#### Retirement decision scope
+
+The preview records exact candidate-file checksums and a hash of each persisted file
+locator, without emitting the locator. It derives the legacy campaign's four counts
+from the declared disposition and identity fields. Direct experiment-to-robustness
+and experiment-to-run references use native table columns. Embedded result bodies
+remain outside that proof. The sorted metadata scope has a SHA-256 review identity.
+An altered disposition or scope produces a different digest. This identity grants
+neither removal authority nor permission to copy or restore the current store.
+
+| Item | Proposed disposition | Evidence still needed before irreversible action |
+| --- | --- | --- |
+| Workbook and CSV candidates, 18 research revisions and 154,345 rows | Keep a metadata receipt with candidate/revision IDs, both package checksums, workbook and dataset fingerprints, original provenance, counts and disposition. Remove only the two exact candidates and the rows joined to their scoped revisions. | Reconcile the decision receipt with the exact current baseline. Close relevant embedded lineage across retained records without acquiring held price/result values. |
+| Known native GOOG run and completed campaign | Keep original IDs/checksums and 24-inconclusive/zero-robust disposition. Remove only the scoped native run bodies and projection and the exact campaign bodies. | Verify that retained archives and result caches have no operational dependency on those bodies. |
+| Two ZIPs and two ready markers in the owner drop, two separate ZIP/extracted pairs in quarantine | Bind paths to the respective candidate and retire each confirmed original once. The container drop view is a bind alias. | Resolve the separate extracted workbook custody receipt and verify the exact set immediately before a confirmed operation. |
+| December PR139 full SQLite snapshot | Keep protected in its existing custody during preparation. Replace its recovery role with an eligible backup that clears the isolated restore proof. | Resolve source-specific retirement of the exact old snapshot and any independently verified copies. |
+| Unrelated provider data and evidence | Preserve unchanged. Keep Yahoo outside the authorized backup scope. | Verify remaining classes and obtain explicit confirmation for the final irreversible Google scope. |
+
+The intended sequence is exact-scope verification and receipt preservation, separately
+approved source retirement, absence and SQLite storage verification, permitted
+provider-tagged backup, isolated restore, schema-100 migration and predecessor readback.
+A qualified WIKI-only isolated proof can exercise that last path before the full store is eligible.
+
 Use source-scoped maintenance only after replacement and explicit irreversible-action
 approval. Prove the exact retirement set and unrelated row preservation first on generated
 fixtures. Verify storage handling for deleted SQLite pages and WAL via the SQLite API and

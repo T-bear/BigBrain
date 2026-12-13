@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
 
@@ -24,15 +26,21 @@ internal sealed class FinanceGoogleRetirementPreview
     internal sealed record Dataset(string RevisionId, string CandidateId, string SourceClaim, string ArtifactSha256,
         string WorkbookSha256, string DatasetFingerprint, string OwnerDecisionEvidence, long CatalogCount, long StoredCount, bool CanonicalPromoted, long CanonicalRows, long CanonicalRevisions);
     internal sealed record Relation(string Table, string Identity, string[] References, long Count, string? Checksum = null, string? State = null);
+    internal sealed record FileReference(string CandidateId, string LocatorSha256, long SizeBytes, string Sha256);
+    internal sealed record CampaignDisposition(string CampaignId, long Attempts, long Inconclusive, long Robust, long Unknown);
+    internal sealed record Decision(string Status, string ScopeSha256, bool ExecutionAuthorized, bool CopyRestoreSafe);
     internal sealed record Report(string Status, string Coverage, int SchemaVersion, Source[] Sources,
-        Dataset[] Datasets, Relation[] Relations, string[] CheckedRelations, string[] Unverified, string[] Findings);
+        Dataset[] Datasets, Relation[] Relations, string[] CheckedRelations, string[] Unverified, string[] Findings,
+        FileReference[] Files, CampaignDisposition[] CampaignDispositions, Decision Decision);
 
     private readonly SqliteConnection connection;
     private readonly List<Relation> relations = [];
+    private readonly List<FileReference> files = [];
+    private readonly List<CampaignDisposition> dispositions = [];
     private readonly HashSet<string> checkedRelations = new(StringComparer.Ordinal);
     private readonly HashSet<string> inspectedTables = new(StringComparer.Ordinal);
     private readonly List<string> unverified = [
-        "Raw custody, source/drop markers, staged files, prior copies and all backups: outside preview; not opened.",
+        "Raw custody, source/drop markers, staged files, prior copies and all backups: metadata plan only; not opened or reverified.",
         "UninspectedColumns:backtest_runs.result_json; robustness_evaluations.result_json; backtest_catalog_projection.summary_json; dataset_candidates.manifest_json/validation_json; research_campaigns.scorecard_json; other unlisted columns.",
         "Further transitive/encoded references and unknown schema extensions: unverified; listed relations are not a complete closure.",
         "SQLite deleted pages/WAL custody and erasure: not assessed; no deletion or copy safety conclusion."
@@ -152,16 +160,14 @@ internal sealed class FinanceGoogleRetirementPreview
         predictions.UnionWith(Direct("shadow_predictions", "prediction_id", "feature_revision_id", featureIds));
         var outcomes = Direct("shadow_outcomes", "outcome_id", "source_revision_id", revisionIds);
         outcomes.UnionWith(Direct("shadow_outcomes", "outcome_id", "prediction_id", predictions));
+        InspectExperiments(evaluationIds);
         var targets = new HashSet<string>(revisionIds, StringComparer.Ordinal) { Workbook, Csv };
         targets.UnionWith(featureIds); targets.UnionWith(runIds); targets.UnionWith(evaluationIds); targets.UnionWith(predictions); targets.UnionWith(outcomes);
         var campaigns = MetadataReferences("research_campaigns", "campaign_id", ["definition_json", "results_json"], targets);
         if (!campaigns.Contains(LegacyCampaign)) findings.Add("LegacyCampaignMissingOrUnlinked");
         if (campaigns.Any(x => x != LegacyCampaign)) findings.Add("DependencyDrift:additionalCampaigns");
-        // A direct scan without a source index can exhaust the remaining metadata query budget.
-        // Leave the indexed run and campaign evidence available if this final scan cannot complete.
+        // A final bounded metadata query cannot hide earlier indexed and campaign evidence.
         featureIds.UnionWith(Direct("feature_values", "revision_id", "source_revision_id", revisionIds));
-        // These legacy snapshots can embed bars/features/results, not just lineage metadata.
-        // Do not load their JSON in a metadata-only preview.
         unverified.Add("UnverifiedReferences:learning_governance.snapshot_json; learning_finite_session.snapshot_json; recurring_research_program.snapshot_json (may embed price/result bodies).");
         if (featureIds.Count > 0 || evaluationIds.Count > 0 || predictions.Count > 0 || outcomes.Count > 0)
             findings.Add("DependencyDrift:featureRobustnessOrShadowReferences");
@@ -169,7 +175,8 @@ internal sealed class FinanceGoogleRetirementPreview
             if (!inspectedTables.Contains(row[0]) && row[0] != "finance_schema_migrations")
                 unverified.Add("UninspectedTable:" + row[0]);
         return new("PREVIEW", "PartialExactRelationsOnly", version, sources, datasets.ToArray(), relations.ToArray(),
-            checkedRelations.Order(StringComparer.Ordinal).ToArray(), unverified.ToArray(), findings.Distinct(StringComparer.Ordinal).ToArray());
+            checkedRelations.Order(StringComparer.Ordinal).ToArray(), unverified.ToArray(), findings.Distinct(StringComparer.Ordinal).ToArray(),
+            files.ToArray(), dispositions.ToArray(), BuildDecision(sources, datasets));
     }
 
     private Source VerifySource(string id, Identity expected)
@@ -181,6 +188,11 @@ internal sealed class FinanceGoogleRetirementPreview
         if (rows[0][4].Length != 0) findings.Add("CanonicalPromotion:dataset_candidates:" + id);
         var files = Count("dataset_candidate_files", "candidate_id=$a AND sha256=$b", id, expected.ArtifactSha256);
         if (files == 0) throw new InvalidDataException("Artifact reference missing.");
+        foreach (var row in Rows("dataset_candidate_files", "path,size_bytes,sha256", "candidate_id=$a", id))
+        {
+            if (!Hash(row[2]) || Number(row[1]) < 0) throw new InvalidDataException("Invalid file metadata.");
+            this.files.Add(new(id, Digest(row[0]), Number(row[1]), row[2]));
+        }
         return new(id, rows[0][1], rows[0][2], rows[0][3], rows[0][4].Length == 0 ? null : rows[0][4], files, Count("dataset_corporate_actions", "candidate_id=$a", id));
     }
 
@@ -230,11 +242,10 @@ internal sealed class FinanceGoogleRetirementPreview
         TryRelation(table + "." + column, () =>
         {
             // Grouping reads identity columns only, even when the row also contains protected values.
-            foreach (var target in targets.Order(StringComparer.Ordinal))
-                foreach (var row in Rows(table, key + ",COUNT(*)", column + "=$a GROUP BY " + key, target))
-                { result.Add(row[0]); relations.Add(new(table, row[0], [target], Number(row[1]))); }
-            // Validate even an empty target set; missing tables must not look like zero matches.
-            if (targets.Count == 0) Rows(table, key + "," + column, "0=1");
+            foreach (var row in Rows(table, key + "," + column + ",COUNT(*)",
+                         column + " IN (SELECT value FROM json_each($a)) GROUP BY " + key + "," + column,
+                         JsonSerializer.Serialize(targets.Order(StringComparer.Ordinal))))
+            { result.Add(row[0]); relations.Add(new(table, row[0], [row[1]], Number(row[2]))); }
         });
         return result;
     }
@@ -248,17 +259,32 @@ internal sealed class FinanceGoogleRetirementPreview
             {
                 var matches = new HashSet<string>(StringComparer.Ordinal);
                 var sourceReferences = new HashSet<string>(StringComparer.Ordinal);
-                long attempts = 0;
-                foreach (var value in row.Skip(1).Take(columns.Length))
+                using var definition = Parse(row[1]);
+                using var results = Parse(row[2]);
+                // ResearchCampaignDefinition / ResearchCampaignResult: only declared identity fields.
+                if (definition.RootElement.ValueKind != JsonValueKind.Object || results.RootElement.ValueKind != JsonValueKind.Array)
+                    throw new InvalidDataException("Unsupported campaign metadata.");
+                if (definition.RootElement.TryGetProperty("datasetRevisionIds", out var ids))
+                    foreach (var id in StringArray(ids)) sourceReferences.Add(id);
+                long attempts = results.RootElement.GetArrayLength(), inconclusive = 0, robust = 0, unknown = 0;
+                var runReferences = new HashSet<string>(StringComparer.Ordinal);
+                foreach (var result in results.RootElement.EnumerateArray())
                 {
-                    using var document = Parse(value);
-                    FindReferences(document.RootElement, targets, matches);
-                    if (table == "research_campaigns")
+                    if (result.ValueKind != JsonValueKind.Object || !result.TryGetProperty("datasetRevisionId", out var revision) ||
+                        revision.ValueKind != JsonValueKind.String) throw new InvalidDataException("Unsupported campaign result identity.");
+                    sourceReferences.Add(revision.GetString()!);
+                    if (result.TryGetProperty("backtestRunId", out var run) && run.ValueKind != JsonValueKind.Null)
                     {
-                        FindDatasetReferences(document.RootElement, sourceReferences);
-                        if (document.RootElement.ValueKind == JsonValueKind.Array) attempts = document.RootElement.GetArrayLength();
+                        if (run.ValueKind != JsonValueKind.String) throw new InvalidDataException("Unsupported campaign run identity.");
+                        runReferences.Add(run.GetString()!);
                     }
+                    var disposition = ReadDisposition(result);
+                    if (disposition == ResearchCampaignDisposition.InconclusiveNotEvaluable) inconclusive++;
+                    if (disposition == ResearchCampaignDisposition.RobustCandidate) robust++;
+                    if (disposition is null) unknown++;
                 }
+                matches.UnionWith(sourceReferences.Where(targets.Contains));
+                matches.UnionWith(runReferences.Where(targets.Contains));
                 if (matches.Count == 0) continue;
                 found.Add(row[0]);
                 if (table == "research_campaigns")
@@ -267,6 +293,11 @@ internal sealed class FinanceGoogleRetirementPreview
                     if (row[0] == LegacyCampaign && sourceReferences.Count != 8) findings.Add("LegacyCampaignSourceCountDrift");
                     if (row[0] == LegacyCampaign && (attempts != 24 || row[^1] != "Completed")) findings.Add("LegacyCampaignDispositionDrift");
                     matches.UnionWith(sourceReferences);
+                    matches.UnionWith(runReferences);
+                    dispositions.Add(new(row[0], attempts, inconclusive, robust, unknown));
+                    if (unknown != 0) unverified.Add("UnverifiedCampaignDisposition:" + row[0]);
+                    if (row[0] == LegacyCampaign && (inconclusive != 24 || robust != 0 || runReferences.Any(x => !targets.Contains(x))))
+                        findings.Add("LegacyCampaignDispositionDrift");
                 }
                 relations.Add(new(table, row[0], matches.Order(StringComparer.Ordinal).ToArray(), attempts, row[^2], row[^1]));
                 if (table != "research_campaigns") findings.Add("DependencyDrift:" + table + ":" + row[0]);
@@ -275,33 +306,63 @@ internal sealed class FinanceGoogleRetirementPreview
         return found;
     }
 
-    private static void FindReferences(JsonElement element, HashSet<string> targets, HashSet<string> matches)
+    private static string[] StringArray(JsonElement value)
     {
-        if (element.ValueKind == JsonValueKind.String && targets.Contains(element.GetString()!)) matches.Add(element.GetString()!);
-        else if (element.ValueKind == JsonValueKind.Array)
-            foreach (var child in element.EnumerateArray()) FindReferences(child, targets, matches);
-        else if (element.ValueKind == JsonValueKind.Object)
-            foreach (var property in element.EnumerateObject()) FindReferences(property.Value, targets, matches);
+        if (value.ValueKind != JsonValueKind.Array || value.EnumerateArray().Any(x => x.ValueKind != JsonValueKind.String))
+            throw new InvalidDataException("Unsupported identity array.");
+        return value.EnumerateArray().Select(x => x.GetString()!).ToArray();
     }
 
-    private static void FindDatasetReferences(JsonElement element, HashSet<string> references)
+    private static ResearchCampaignDisposition? ReadDisposition(JsonElement result)
     {
-        if (element.ValueKind == JsonValueKind.Array)
-            foreach (var child in element.EnumerateArray()) FindDatasetReferences(child, references);
-        else if (element.ValueKind == JsonValueKind.Object)
-            foreach (var property in element.EnumerateObject())
-            {
-                if (property.Name.Equals("datasetRevisionId", StringComparison.OrdinalIgnoreCase) && property.Value.ValueKind == JsonValueKind.String)
-                    references.Add(property.Value.GetString()!);
-                else if (property.Name.Equals("datasetRevisionIds", StringComparison.OrdinalIgnoreCase) && property.Value.ValueKind == JsonValueKind.Array)
-                    foreach (var child in property.Value.EnumerateArray())
-                    {
-                        if (child.ValueKind != JsonValueKind.String) throw new InvalidDataException("Unsupported campaign reference.");
-                        references.Add(child.GetString()!);
-                    }
-                else FindDatasetReferences(property.Value, references);
-            }
+        if (!result.TryGetProperty("disposition", out var value)) return null;
+        if (value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number) && Enum.IsDefined((ResearchCampaignDisposition)number))
+            return (ResearchCampaignDisposition)number;
+        if (value.ValueKind == JsonValueKind.String && Enum.TryParse<ResearchCampaignDisposition>(value.GetString(), out var parsed) &&
+            Enum.IsDefined(parsed) && parsed.ToString() == value.GetString()) return parsed;
+        return null;
     }
+
+    private void InspectExperiments(HashSet<string> evaluations)
+    {
+        var experiments = Direct("research_experiments", "experiment_id", "robustness_evaluation_id", evaluations);
+        var runs = Direct("research_run_experiments", "run_id", "experiment_id", experiments);
+        // Both the join table and later denormalized run_id exist in the native model.
+        foreach (var id in experiments.Order(StringComparer.Ordinal))
+            TryRelation("research_experiments.run_id:" + id, () =>
+            {
+                foreach (var row in Rows("research_experiments", "run_id", "experiment_id=$a", id))
+                    if (row[0].Length != 0) runs.Add(row[0]);
+            });
+        foreach (var id in runs.Order(StringComparer.Ordinal))
+            TryRelation("research_runs.run_id:" + id, () =>
+            {
+                foreach (var row in Rows("research_runs", "run_id,state", "run_id=$a", id))
+                    relations.Add(new("research_runs", row[0], experiments.Order(StringComparer.Ordinal).ToArray(), 1, State: row[1]));
+            });
+        if (experiments.Count != 0 || runs.Count != 0) findings.Add("DependencyDrift:researchExperimentsOrRuns");
+        unverified.Add("UninspectedColumns:research_runs.result_json; research_experiments.result_json (direct robustness IDs and run relationships were checked).");
+    }
+
+    private Decision BuildDecision(Source[] sources, List<Dataset> datasets)
+    {
+        // This digest identifies a review scope, never an approval or proof of erasure.
+        var metadata = JsonSerializer.Serialize(new
+        {
+            Sources = sources.OrderBy(x => x.CandidateId, StringComparer.Ordinal),
+            Datasets = datasets.OrderBy(x => x.RevisionId, StringComparer.Ordinal),
+            Files = files.OrderBy(x => x.LocatorSha256, StringComparer.Ordinal),
+            Relations = relations.OrderBy(x => x.Table, StringComparer.Ordinal)
+                .ThenBy(x => x.Identity, StringComparer.Ordinal)
+                .ThenBy(x => string.Join(',', x.References), StringComparer.Ordinal),
+            Campaigns = dispositions.OrderBy(x => x.CampaignId, StringComparer.Ordinal),
+            Findings = findings.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal),
+            Unverified = unverified.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)
+        });
+        return new("ReviewOnly", Digest(metadata), false, false);
+    }
+
+    private static string Digest(string value) => "sha256:" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
 
     private void TryRelation(string name, Action inspect)
     {

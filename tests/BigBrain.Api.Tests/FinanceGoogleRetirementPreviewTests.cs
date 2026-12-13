@@ -38,6 +38,15 @@ public sealed class FinanceGoogleRetirementPreviewTests
         Assert.All(result.Datasets, d => { Assert.False(d.CanonicalPromoted); Assert.Equal(0, d.CanonicalRows); });
         Assert.Contains(result.Relations, r => r.Table == "research_campaigns" && r.Identity == Preview.LegacyCampaign && r.References.Length == 8 && r.Count == 24 && r.State == "Completed");
         Assert.Contains(result.Relations, r => r.Table == "backtest_events" && r.Count == 6253);
+        Assert.Equal("ReviewOnly", result.Decision.Status);
+        Assert.False(result.Decision.ExecutionAuthorized || result.Decision.CopyRestoreSafe);
+        Assert.Equal(result.Decision.ScopeSha256, f.Read().Decision.ScopeSha256);
+        Assert.Contains(result.Files, file => file.CandidateId == Preview.Workbook &&
+            file.Sha256 == Fixture.Workbook.ArtifactSha256 && file.LocatorSha256.StartsWith("sha256:", StringComparison.Ordinal));
+        var campaign = Assert.Single(result.CampaignDispositions);
+        Assert.Equal(24, campaign.Inconclusive);
+        Assert.Equal(0, campaign.Robust);
+        Assert.Equal(0, campaign.Unknown);
         Assert.DoesNotContain(reads, x => x.EndsWith(".close", StringComparison.Ordinal) || x.EndsWith(".volume", StringComparison.Ordinal) ||
             x.EndsWith(".result_json", StringComparison.Ordinal) || x.EndsWith(".event_json", StringComparison.Ordinal) ||
             x.EndsWith(".snapshot_json", StringComparison.Ordinal) || x.EndsWith(".fill_json", StringComparison.Ordinal) || x.EndsWith(".point_json", StringComparison.Ordinal));
@@ -118,6 +127,19 @@ public sealed class FinanceGoogleRetirementPreviewTests
         Assert.DoesNotContain("PROTECTED_BODY", JsonSerializer.Serialize(report), StringComparison.Ordinal);
         f.Execute("UPDATE research_campaigns SET definition_json='{}'");
         Assert.DoesNotContain(f.Read().Relations, x => x.Table == "research_campaigns");
+    }
+
+    [Fact]
+    public void ChangedLegacyDispositionChangesReviewScopeAndNeverGrantsAuthority()
+    {
+        using var f = new Fixture();
+        var before = f.Read();
+        f.Execute("UPDATE research_campaigns SET results_json=json_set(results_json,'$[0].disposition','RobustCandidate')");
+        var after = f.Read();
+        Assert.NotEqual(before.Decision.ScopeSha256, after.Decision.ScopeSha256);
+        Assert.Contains("LegacyCampaignDispositionDrift", after.Findings);
+        Assert.Equal(1, Assert.Single(after.CampaignDispositions).Robust);
+        Assert.False(after.Decision.ExecutionAuthorized || after.Decision.CopyRestoreSafe);
     }
 
     [Theory]
@@ -232,7 +254,7 @@ public sealed class FinanceGoogleRetirementPreviewTests
                 ["campaign_id"] = Preview.LegacyCampaign,
                 ["definition_json"] = JsonSerializer.Serialize(new { datasetRevisionIds = ids.Take(8) }),
                 ["status"] = "Completed",
-                ["results_json"] = JsonSerializer.Serialize(Enumerable.Range(0, 24).Select(i => new { datasetRevisionId = ids[i % 8] }))
+                ["results_json"] = JsonSerializer.Serialize(Enumerable.Range(0, 24).Select(i => new { datasetRevisionId = ids[i % 8], disposition = (int)ResearchCampaignDisposition.InconclusiveNotEvaluable }))
             });
             Insert("backtest_runs", new() { ["run_id"] = "unrelated-run", ["market_revisions_json"] = "[\"unrelated-revision\"]", ["result_json"] = "UNRELATED_PROTECTED_BODY" });
         }
