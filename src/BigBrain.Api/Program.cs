@@ -37,12 +37,18 @@ public partial class Program
             Console.WriteLine("revision=" + BuildRevision.Current);
             return;
         }
+        var aaplSplit = args.Length > 0 && args[0] == FinanceAaplSplitReplay.Command;
         var msftDividend = args.Length > 0 && args[0].StartsWith(FinanceMsftDividendReplay.Command, StringComparison.Ordinal);
         var alpacaHistorical = FinanceAlpacaHistoricalResearchCommand.IsCommand(args);
         var historical = FinanceHistoricalResearchCommand.IsCommand(args);
         var enrollment = FinanceRecurringMaintenanceCommand.IsCommand(args);
         var oneShot = FinanceObservationMaintenanceCommand.IsCommand(args);
-        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = oneShot || enrollment || historical || alpacaHistorical || msftDividend ? [] : args, ApplicationName = typeof(Program).Assembly.FullName });
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = oneShot || enrollment || historical || alpacaHistorical || msftDividend || aaplSplit ? [] : args, ApplicationName = typeof(Program).Assembly.FullName });
+        if (aaplSplit)
+        {
+            Environment.ExitCode = FinanceAaplSplitReplay.RunPreview(args, builder.Configuration, TimeProvider.System, Console.Out);
+            return;
+        }
         if (msftDividend)
         {
             Environment.ExitCode = FinanceMsftDividendReplay.Run(args, builder.Configuration, TimeProvider.System, Console.Out);

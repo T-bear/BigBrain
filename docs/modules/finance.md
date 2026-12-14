@@ -1,5 +1,14 @@
 # Finance module
 
+## AAPL 4:1 split research seam — local implementation, 2026-12-13
+
+An explicit single-event native replay now supports Apple's 2020-08-31 forward split on the
+pinned Raw AAPL equity revision. It converts carried shares and per-share basis before open
+fills, uses conservative costs and preserves raw prices. The read-only maintenance preview
+verified four sessions and one issuer-qualified split on retained Alpaca data. The scope
+covers this split only. Dividends, total return and generic admission remain outside it.
+[Contract, source qualification, validation and exact remaining integration](../reports/features/finance/aapl-split-research-20261213.md).
+
 ## Cash-dividend session settlement v2 — local implementation, 2026-12-12
 
 The optional native replay lineage `single-instrument-cash-dividends-v2` retains the issuer's

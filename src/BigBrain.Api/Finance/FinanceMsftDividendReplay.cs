@@ -192,7 +192,15 @@ internal sealed partial class FinanceDatasetIntakeStore
 
     internal List<BacktestMarketBar> ReadMsftPinnedPrices(SqliteConnection db, FinanceResearchDatasetItem item, out string snapshot)
     {
-        var path = Path.Combine(_options.QuarantineDirectory, item.CandidateId, "artifact", "historical-receipt.json");
+        var bars = ReadPinnedAlpacaPrices(db, item, _options.QuarantineDirectory, FinanceMsftDividendReplay.Instrument);
+        snapshot = FinanceMsftDividendReplay.Hash(JsonSerializer.SerializeToUtf8Bytes(bars));
+        return bars;
+    }
+
+    internal static List<BacktestMarketBar> ReadPinnedAlpacaPrices(SqliteConnection db, FinanceResearchDatasetItem item,
+        string quarantineDirectory, string instrument)
+    {
+        var path = Path.Combine(quarantineDirectory, item.CandidateId, "artifact", "historical-receipt.json");
         var info = new FileInfo(path);
         if (info.LinkTarget is not null || info.Length is <= 0 or > 16_000_000)
             throw new InvalidDataException("Raw price custody unavailable.");
@@ -203,7 +211,7 @@ internal sealed partial class FinanceDatasetIntakeStore
         var root = artifact.RootElement;
         if (root.GetProperty("Provider").GetString() != "Alpaca" || root.GetProperty("Origin").GetString() != "AcquiredProviderHistory" ||
             root.GetProperty("Product").GetString() != AlpacaHistoricalResearchScope.Equity.Product ||
-            root.GetProperty("Mapping").GetProperty("InstrumentId").GetProperty("Value").GetString() != FinanceMsftDividendReplay.Instrument)
+            root.GetProperty("Mapping").GetProperty("InstrumentId").GetProperty("Value").GetString() != instrument)
             throw new InvalidDataException("Raw source identity mismatch.");
         var source = new Dictionary<DateOnly, (decimal Open, decimal High, decimal Low, decimal Close, long Volume)>();
         var zone = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
@@ -211,7 +219,7 @@ internal sealed partial class FinanceDatasetIntakeStore
         {
             var payload = Convert.FromBase64String(page.GetProperty("PayloadBase64").GetString()!);
             using var json = JsonDocument.Parse(payload);
-            if (json.RootElement.GetProperty("symbol").GetString() != "MSFT") throw new InvalidDataException("Raw price symbol mismatch.");
+            if (json.RootElement.GetProperty("symbol").GetString() != item.Symbol) throw new InvalidDataException("Raw price symbol mismatch.");
             foreach (var bar in json.RootElement.GetProperty("bars").EnumerateArray())
             {
                 var date = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(bar.GetProperty("t").GetDateTimeOffset(), zone).DateTime);
@@ -230,11 +238,10 @@ internal sealed partial class FinanceDatasetIntakeStore
             var values = (decimal.Parse(reader.GetString(1), CultureInfo.InvariantCulture), decimal.Parse(reader.GetString(2), CultureInfo.InvariantCulture),
                 decimal.Parse(reader.GetString(3), CultureInfo.InvariantCulture), decimal.Parse(reader.GetString(4), CultureInfo.InvariantCulture), reader.GetInt64(5));
             if (!source.Remove(date, out var raw) || values != raw) throw new InvalidDataException("Stored OHLCV differs from pinned receipt.");
-            bars.Add(new(new(FinanceMsftDividendReplay.Instrument), item.RevisionId, date, raw.Open, raw.Close,
+            bars.Add(new(new(instrument), item.RevisionId, date, raw.Open, raw.Close,
                 new(date.ToDateTime(TimeOnly.MaxValue), TimeSpan.Zero), raw.Volume));
         }
         if (source.Count != 0) throw new InvalidDataException("Stored prices omit pinned receipt rows.");
-        snapshot = FinanceMsftDividendReplay.Hash(JsonSerializer.SerializeToUtf8Bytes(bars));
         return bars;
     }
 
