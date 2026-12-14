@@ -81,18 +81,7 @@ internal sealed partial class FinanceDatasetIntakeStore
         { DataSource = _market.DatabasePath, Mode = SqliteOpenMode.ReadWrite, Pooling = false }.ToString());
         db.Open();
         // Preflight every native result table before writing any custody metadata. No schema100 dependency.
-        using (var preflight = db.CreateCommand())
-        {
-            preflight.CommandText = """
-                SELECT result_json FROM backtest_runs LIMIT 0;
-                SELECT event_json FROM backtest_events LIMIT 0;
-                SELECT fill_json FROM backtest_fills LIMIT 0;
-                SELECT point_json FROM backtest_equity LIMIT 0;
-                SELECT summary_json FROM backtest_catalog_projection LIMIT 0;
-                SELECT run_id FROM backtest_catalog_pending LIMIT 0;
-                """;
-            using var reader = preflight.ExecuteReader(); while (reader.NextResult()) { }
-        }
+        FinanceBacktestPersistence.RequireInitializedResultTables(db);
         var item = ResearchCatalog().Datasets.Single(x => x.RevisionId == FinanceMsftDividendReplay.PriceRevision);
         FinanceMsftDividendReplay.RequirePriceIdentity(item);
         var bars = ReadMsftPinnedPrices(db, item, out var snapshot);

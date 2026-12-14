@@ -63,7 +63,10 @@ from 2020-08-27 through 2020-09-01. It produced one native split event with:
 
 `finance-aapl-split-preview` opens existing Finance data read-only and runs before
 web host startup. It writes no dataset, backtest result or ledger entry and performs
-no migration. A persisted release would further need native result-table preflight,
-the existing scientific lease and native backtest persistence. This receipt records
-a candidate evaluation against retained inputs. Production deployment, native
-persistence and Learning Ledger readback remain outstanding.
+no migration. The evidence timestamp rounds the recorded boundary proof at
+12:14:51 UTC up to the next minute. `finance-aapl-split-replay` uses that same
+pinned identity, preflights existing native result tables, enters the existing
+scientific lease and persists through the idempotent native writer. Generated
+fixtures tested persistence and readback after reopening. The retained-data
+receipt above comes from the read-only preview. Release, actual native persistence
+and Learning Ledger readback remain outstanding.

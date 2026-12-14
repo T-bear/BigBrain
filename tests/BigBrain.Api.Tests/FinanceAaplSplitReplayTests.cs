@@ -1,7 +1,6 @@
 using System.Text.Json;
 using BigBrain.Api.Finance;
 using BigBrain.Modules.Finance;
-using Microsoft.Data.Sqlite;
 
 namespace BigBrain.Api.Tests;
 
@@ -181,9 +180,8 @@ public sealed class FinanceAaplSplitReplayTests
         var bars = Bars(); var item = Item(); var before = JsonSerializer.Serialize(item);
         var result = FinanceAaplSplitReplay.Evaluate(item, bars, Lineage(bars));
         using var fixture = new FinanceResearchDatasetTests.Fixture();
-        using var db = new SqliteConnection($"Data Source={fixture.Market.DatabasePath}"); db.Open();
-        Assert.True(FinanceBacktestPersistence.PersistBacktest(db, result));
-        Assert.False(FinanceBacktestPersistence.PersistBacktest(db, result));
+        Assert.True(FinanceAaplSplitReplay.Persist(fixture.Market.DatabasePath, result));
+        Assert.False(FinanceAaplSplitReplay.Persist(fixture.Market.DatabasePath, result));
         var stored = new EodhdMarketMemory(fixture.Market).BacktestResult(result.RunId)!;
         Assert.Equal(result.Checksum, Run(stored.Configuration, bars).Checksum);
         Assert.Equal(JsonSerializer.Serialize(result, JsonSerializerOptions.Web), JsonSerializer.Serialize(stored, JsonSerializerOptions.Web));
