@@ -67,6 +67,10 @@ no migration. The evidence timestamp rounds the recorded boundary proof at
 12:14:51 UTC up to the next minute. `finance-aapl-split-replay` uses that same
 pinned identity, preflights existing native result tables, enters the existing
 scientific lease and persists through the idempotent native writer. Generated
-fixtures tested persistence and readback after reopening. The retained-data
-receipt above comes from the read-only preview. Release, actual native persistence
-and Learning Ledger readback remain outstanding.
+fixtures tested persistence and readback after reopening. A separate network-disabled
+isolated run projected only the 2,170 qualified AAPL observations and their pinned
+Alpaca receipt. Two native runs across process restarts produced byte-identical
+output matching the read-only preview. SQLite readback confirmed one result, four
+equity points, one split event, one catalog projection, no leftover scientific
+lease and a passing quick check. Production release and Learning Ledger readback
+remain outstanding.
