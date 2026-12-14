@@ -488,10 +488,15 @@ legacy GOOG replay. The December PR139 recovery snapshot also carries catalog me
 for all 18 held workbook revisions and both legacy dependency identities. Add that
 existing copy to the retirement scope and keep it outside new copy or restore activity.
 
-[Cboe's website content policy](https://www.cboe.com/use-of-content/) requires advance
-approval for data reuse. Existing `volatility.20` measures realized volatility from
-raw closes and is available as separately labelled research context. It has a different
-definition from VIX implied volatility.
+The [Cboe VIX history page](https://www.cboe.com/tradable-products/vix/vix-historical-data)
+offers daily closing history from 1990. The [website terms](https://www.cboe.com/terms/)
+allow one personal, non-commercial copy under stated conditions and restrict other
+electronic storage, modification and derivative use without prior written consent.
+The [FRED VIXCLS series](https://fred.stlouisfed.org/series/VIXCLS) identifies Cboe
+copyright and FRED's permission. These sources leave reusable local Finance ingestion
+unqualified. No VIX observations were acquired. Existing `volatility.20` measures
+realized volatility from raw closes and is available as separately labelled research
+context. VIX measures implied volatility.
 
 ### Retirement dependencies and migration ordering
 
