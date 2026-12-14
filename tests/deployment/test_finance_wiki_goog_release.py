@@ -78,7 +78,7 @@ class FinanceDividendSettlementReleaseTests(unittest.TestCase):
 
 
 class FinanceWikiGoogSuccessorReleaseTests(unittest.TestCase):
-    candidate = '630b0dbc72c1c5795f75799142b483b366e90dea'
+    candidate = 'e59c4eafbeff5524971dbafa0369631f048e8714'
 
     def test_exact_overlay_retains_prior_sources_and_settings(self):
         with patch.object(d, 'command', side_effect=local_git):
