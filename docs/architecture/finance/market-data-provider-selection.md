@@ -41,6 +41,18 @@ show that all offered shares were accepted from tendering shareholders. A passiv
 replay must not fabricate an automatic Kenvue distribution. These issuer facts do not
 qualify other third-party action feeds or a generic total-return claim.
 
+### Retained WIKI corporate actions, 2026-12-14
+
+A read-only indexed inventory of the promoted `wiki-5713d7dccfa38f56` candidate
+found 57 positive cash-dividend entries and one non-unit split ratio in the
+2014-01-02–2016-12-19 canonical equity window. AAPL has 11 dividends and one
+split, JNJ, JPM and MSFT have 12 dividends each, and XOM has 10. The five
+per-symbol row counts are 748, 748, 748, 748 and 730 (3,722 total). These are
+candidate-linked ex-date and split-ratio records. The stored action shape does
+not supply declaration, record or payable dates. Future use must preserve that
+limitation and apply matching raw or adjusted price semantics. Keep this archive
+revision distinct from the later Alpaca action coverage.
+
 ### Alpaca Basic corporate-action endpoint probe, 2026-12-13
 
 The existing observation-transport account returned HTTP 200 from the
