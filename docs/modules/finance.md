@@ -39,6 +39,28 @@ and [successor conversion](https://www.sec.gov/Archives/edgar/data/1652044/00011
 make the source limitations material. A zero action count in this slice does not establish
 a complete corporate-action history. The original WIKI and Google research identities are retained.
 
+## Bounded WIKI Alphabet Class C successor — local implementation, 2026-12-13
+
+`finance-wiki-goog-successor-research <inspection-time-utc>` reuses the retained WIKI
+hash validation, reader, normalizer and research-only persistence/backtest lane. Its purpose
+is additional price-only replacement coverage: Alphabet Inc. Class C, CUSIP 02079K107,
+2015-10-05–2016-12-19, in a separate immutable revision. The
+[issuer 8-K](https://www.sec.gov/Archives/edgar/data/1652044/000119312515336577/d82837d8k12b.htm)
+records the October 2 one-for-one conversion; the
+[SEC-filed pricing supplement](https://www.sec.gov/Archives/edgar/data/1666268/000183988221007859/ms1568_424b2-04898.htm)
+identifies October 5 as the first Alphabet trading session. October 2 and Class A are excluded;
+there is no stitching to Google Inc. or the held Google Finance source. The original command,
+378-row artifact serialization, revision and backtest remain unchanged.
+
+The original 307 deferred rows are not all successor observations. The new retained-source
+path fails closed unless they comprise 306 selected sessions plus October 2, with the exact
+start/end, unique dates, valid OHLCV and pinned source hash. These are candidate expectations,
+not a claim that actual-source proof has run. Generated fixtures cover boundaries and wrong
+sources. Public-domain WIKI rights/provenance remain attached; raw prices and zero source
+actions do not qualify corporate-action completeness, total return, actual fills or adaptive
+admission. No provider download or scheduling is added.
+[Regression and Work proof plan](../architecture/finance/dataset-intake-quarantine.md#bounded-alphabet-successor--local-implementation-2026-12-13).
+
 ## Scheduled historical ETF research — local implementation, 2026-12-11
 
 Published checkpoint `checkpoint/finance-alpaca-scheduled-research-20261211` incorporates
