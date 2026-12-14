@@ -728,7 +728,7 @@ def corporate_action_source_plan(revision):
     with_equity = 'src/BigBrain.Api/Finance/AlpacaHistoricalResearchScope.cs' in paths
     if command(['git', 'merge-base', CORPORATE_ACTION_CURRENT_BASE, revision]).decode().strip() == CORPORATE_ACTION_CURRENT_BASE:
         base = CORPORATE_ACTION_CURRENT_BASE
-    elif command(['git', 'merge-base', WIKI_GOOG_SUCCESSOR_BASE, revision]).decode().strip() == WIKI_GOOG_SUCCESSOR_BASE and command(['git', 'merge-base', AAPL_SPLIT_BASE, revision]).decode().strip() == AAPL_SPLIT_BASE:
+    elif command(['git', 'merge-base', AAPL_SPLIT_BASE, revision]).decode().strip() == AAPL_SPLIT_BASE:
         base = AAPL_SPLIT_BASE
     elif command(['git', 'merge-base', CORPORATE_ACTION_DECEMBER_BASE, revision]).decode().strip() == CORPORATE_ACTION_DECEMBER_BASE:
         base = CORPORATE_ACTION_DECEMBER_BASE

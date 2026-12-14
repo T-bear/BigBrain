@@ -22,6 +22,16 @@ class SourceTests(unittest.TestCase):
         self.assertFalse(plan['executeSupported'])
         self.assertEqual(plan['financeSnapshotRestoreProof'], 'NOT_CHECKED')
 
+    def test_current_main_preserves_wiki_successor_and_aapl_before_schema_change(self):
+        candidate = '689a37d9205c101d2496cb6b3f71c3c87156cee1'
+        with patch.object(d, 'command', side_effect=local_git):
+            plan = d.corporate_action_source_plan(candidate)
+            self.assertEqual(plan['priorRevision'], d.CORPORATE_ACTION_CURRENT_BASE)
+            self.assertEqual(plan['priorSourcePlan']['mode'], 'finance-aapl-split-api')
+            self.assertEqual(plan['priorSourcePlan']['priorSourcePlan']['mode'], 'finance-wiki-goog-successor-api')
+            self.assertEqual(plan['schemaTransition'], {'before': 99, 'after': 100})
+            self.assertFalse(plan['executeSupported'])
+
     def test_routes_current_december_receipt_through_shared_provenance(self):
         originals = {}
         with patch.object(d, 'lineage_provenance', return_value={'verified': True}) as verify:
