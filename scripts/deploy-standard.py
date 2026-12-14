@@ -967,11 +967,43 @@ def wiki_goog_successor_source_plan(revision):
             'runtimeSettings': {}, 'priorSourcePlan': prior}
 
 
+AAPL_SPLIT_BASE = '8bfb535646ee112059dcfe07b8b568099ea131aa'
+AAPL_SPLIT_PATH = 'src/BigBrain.Api/Finance/FinanceAaplSplitReplay.cs'
+AAPL_SPLIT_BLOBS = {
+    'src/BigBrain.Api/Finance/FinanceAaplSplitReplay.cs': {'beforeBlob': None, 'afterBlob': '0300e08b05478b2f23b46ba80fb95ac26e8e6cc3'},
+    'src/BigBrain.Api/Finance/FinanceBacktestPersistence.cs': {'beforeBlob': 'bdaff365b9dde22b017c89cb4fa730bf07428841', 'afterBlob': '980b7473c17235f1231b0020a20efebc5aee864b'},
+    'src/BigBrain.Api/Finance/FinanceMsftDividendReplay.cs': {'beforeBlob': '3a901952d542396d4f6d5c08f06ad8b65cf9e1b4', 'afterBlob': '8a1560343f25d1e7f623b454c7968d57311c1a31'},
+    'src/BigBrain.Api/Program.cs': {'beforeBlob': '99e00894962b09a49037ce2ecc169ba8f735a2ae', 'afterBlob': 'c11ac8999d738a53f85c7120f3a0f7531eb02251'},
+    'src/BigBrain.Modules/Finance/BacktestAaplSplit.cs': {'beforeBlob': None, 'afterBlob': 'e5ce3c2d933a862490acf49b4d01b4e8b3f3ae88'},
+    'src/BigBrain.Modules/Finance/DeterministicBacktesting.cs': {'beforeBlob': '207f545ed6607e302bf75950ec0477457fb07267', 'afterBlob': '9b061a9ebba4df00879ba0684f39169ed068a019'},
+}
+
+
+def aapl_split_source_plan(revision):
+    command(['git', 'merge-base', '--is-ancestor', AAPL_SPLIT_BASE, revision])
+    prior = wiki_goog_successor_source_plan(AAPL_SPLIT_BASE)
+    changed = set(command(['git', 'diff', '--name-only', AAPL_SPLIT_BASE, revision, '--',
+                           *MEDIA_INPUTS, 'infrastructure/', 'compose.test.yaml']).decode().splitlines())
+    need(changed == AAPL_SPLIT_BLOBS.keys(), 'AaplSplitSourceChanged')
+    for path, spec in AAPL_SPLIT_BLOBS.items():
+        before = spec['beforeBlob']
+        if before is None:
+            need(not command(['git', 'ls-tree', AAPL_SPLIT_BASE, '--', path]), 'AaplSplitBaselineChanged')
+        else:
+            need(blob_id(git_file(AAPL_SPLIT_BASE, path)) == before, 'AaplSplitBaselineChanged')
+        need(blob_id(git_file(revision, path)) == spec['afterBlob'], 'AaplSplitBlobChanged')
+    return {'mode': 'finance-aapl-split-api', 'priorRevision': AAPL_SPLIT_BASE,
+            'changes': copy.deepcopy(AAPL_SPLIT_BLOBS), 'roles': ['api'],
+            'runtimeSettings': {}, 'priorSourcePlan': prior}
+
+
 def latency_source_contract(revision):
     need(re.fullmatch(SHA, revision), 'InvalidRevision')
     command(['git', 'merge-base', '--is-ancestor', LATENCY_RUNTIME, revision])
     paths = set(command(['git', 'diff', '--name-only', LATENCY_RUNTIME, revision, '--',
                          *MEDIA_INPUTS, 'infrastructure/', 'compose.test.yaml']).decode().splitlines())
+    if AAPL_SPLIT_PATH in paths:
+        return aapl_split_source_plan(revision)
     if 'src/BigBrain.Api/Finance/WikiGoogResearchIntake.cs' in paths:
         if (command(['git', 'merge-base', WIKI_GOOG_SUCCESSOR_BASE, revision]).decode().strip() == WIKI_GOOG_SUCCESSOR_BASE
                 and command(['git', 'diff', '--name-only', WIKI_GOOG_SUCCESSOR_BASE, revision, '--',
@@ -1022,7 +1054,7 @@ def latency_source_contract(revision):
 
 def latency_release_changes(revision, contract):
     prior = contract['priorRevision']
-    if prior in (WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE, GBP_FX_BASE, WIKI_GOOG_BASE, DIVIDEND_SETTLEMENT_BASE, WIKI_GOOG_SUCCESSOR_BASE):
+    if prior in (WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE, GBP_FX_BASE, WIKI_GOOG_BASE, DIVIDEND_SETTLEMENT_BASE, WIKI_GOOG_SUCCESSOR_BASE, AAPL_SPLIT_BASE):
         regime_runtime = None
         for path, before, after in latency_release_changes(prior, contract['priorSourcePlan']):
             if prior == ETF_SCHEDULER_BASE and path == ETF_REGIME_PATH:
@@ -1061,6 +1093,7 @@ def require_preserved_eodhd_setting(plan, enable):
         need(plan['priorRevision'] != WIKI_GOOG_BASE, 'WikiGoogSettingsChanged')
         need(plan['priorRevision'] != DIVIDEND_SETTLEMENT_BASE, 'DividendSettlementSettingsChanged')
         need(plan['priorRevision'] != WIKI_GOOG_SUCCESSOR_BASE, 'WikiGoogSuccessorSettingsChanged')
+        need(plan['priorRevision'] != AAPL_SPLIT_BASE, 'AaplSplitSettingsChanged')
 
 
 def eodhd_environment(env):
@@ -1151,7 +1184,7 @@ def latency_provenance(originals):
 
 def lineage_provenance(originals, revision=LINEAGE_BASE):
     # Reuse the same receipt validation for the one additional, fixed PR143 hop.
-    need(revision in (LINEAGE_BASE, WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE, GBP_FX_BASE, WIKI_GOOG_BASE, DIVIDEND_SETTLEMENT_BASE, WIKI_GOOG_SUCCESSOR_BASE), 'LatencyPriorRevisionChanged')
+    need(revision in (LINEAGE_BASE, WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE, GBP_FX_BASE, WIKI_GOOG_BASE, DIVIDEND_SETTLEMENT_BASE, WIKI_GOOG_SUCCESSOR_BASE, AAPL_SPLIT_BASE), 'LatencyPriorRevisionChanged')
     api = originals['api']
     need(api['Config']['Labels'].get('org.opencontainers.image.revision') == revision, 'LatencyRuntimeChanged')
     if revision != LINEAGE_BASE:
@@ -1183,7 +1216,8 @@ def lineage_provenance(originals, revision=LINEAGE_BASE):
                    MSFT_DIVIDEND_BASE: ALPACA_EQUITY_BASE,
                    ETF_SCHEDULER_BASE: MSFT_DIVIDEND_BASE, GBP_FX_BASE: ETF_SCHEDULER_BASE, WIKI_GOOG_BASE: GBP_FX_BASE,
                    DIVIDEND_SETTLEMENT_BASE: WIKI_GOOG_BASE,
-                   WIKI_GOOG_SUCCESSOR_BASE: DIVIDEND_SETTLEMENT_BASE}[revision]
+                   WIKI_GOOG_SUCCESSOR_BASE: DIVIDEND_SETTLEMENT_BASE,
+                   AAPL_SPLIT_BASE: WIKI_GOOG_SUCCESSOR_BASE}[revision]
     previous_proof = latency_prior_provenance(old, predecessor)
     need(previous_proof == prior, 'LatencyPriorProvenanceChanged')
     expected = {**latency_source_contract(revision), 'acceptedMain': revision,
@@ -1223,7 +1257,7 @@ def lineage_provenance(originals, revision=LINEAGE_BASE):
 
 
 def latency_prior_provenance(originals, revision):
-    if revision in (WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE, GBP_FX_BASE, WIKI_GOOG_BASE, DIVIDEND_SETTLEMENT_BASE, WIKI_GOOG_SUCCESSOR_BASE):
+    if revision in (WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE, GBP_FX_BASE, WIKI_GOOG_BASE, DIVIDEND_SETTLEMENT_BASE, WIKI_GOOG_SUCCESSOR_BASE, AAPL_SPLIT_BASE):
         return lineage_provenance(originals, revision)
     if revision == LINEAGE_BASE:
         return lineage_provenance(originals)
@@ -2139,7 +2173,7 @@ class Deployment:
                                   and old['Image'] == OVERVIEW_API_IMAGE)
             allowed = allowed or (self.finance_operational_release
                                   and prior['Config'].get('Labels', {}).get('org.opencontainers.image.revision') in (
-                                      (LATENCY_RUNTIME, LINEAGE_BASE, WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE, GBP_FX_BASE, WIKI_GOOG_BASE, DIVIDEND_SETTLEMENT_BASE, WIKI_GOOG_SUCCESSOR_BASE) if self.finance_latency_release and role == 'api'
+                                      (LATENCY_RUNTIME, LINEAGE_BASE, WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE, GBP_FX_BASE, WIKI_GOOG_BASE, DIVIDEND_SETTLEMENT_BASE, WIKI_GOOG_SUCCESSOR_BASE, AAPL_SPLIT_BASE) if self.finance_latency_release and role == 'api'
                                       else (OPERATIONAL_RUNTIME,))
                                   and label == old['Config']['Labels'].get(MEDIA_COMPOSITE_LABEL))
             need(allowed or not label, 'CompositeRuntimeRequiresReview')
