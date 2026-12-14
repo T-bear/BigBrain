@@ -20,13 +20,21 @@ provider-observed continuity, not proof of action completeness. Apple's
 [issuer announcement](https://www.apple.com/newsroom/2020/07/apple-reports-third-quarter-results/)
 identifies its four-for-one split and trading on the split basis from 2020-08-31.
 
-[JPMorgan's issuer dividend table](https://jpmorganchaseco.gcs-web.com/ir/shareholder-information/dividend-history?mobile=1)
-lists 35 cash dividends with declared, ex, record and payable dates within the existing
-equity interval (2017-01-04 through 2025-07-03 ex-dates). Some payable dates are weekends;
-a daily replay must preserve the actual payable date and model availability without
-inventing a trading-session event. The issuer's [split history](https://jpmorganchaseco.gcs-web.com/ir/shareholder-information/stock-split-history)
-lists predecessor splits with the latest in 2000. This is candidate evidence, not an imported
-or backtested dividend dataset. For JNJ, the issuer's
+[JPMorgan's investor site](https://jpmorganchaseco.gcs-web.com/ir/shareholder-information/dividend-history?mobile=1)
+displays 35 cash events within the Alpaca equity interval (2017-01-04 through 2025-07-03
+ex-dates). Its footer identifies Mergent as the data supplier and describes the table
+as informational. The observed dates remain comparison metadata. Persistent use of
+the Mergent series is unqualified. JPMorgan's own [May 19, 2025 declaration](https://www.jpmorganchase.com/ir/news/2025/jpmc-declares-common-stock-dividend-5-19)
+independently confirms the regular USD 1.40 common-share cash amount, July 3 record
+date and July 31 payable date for one event. The July 3 comparison ex-date agrees
+with the standard effective [NYSE Rule 235](https://www.nyse.com/publicdocs/nyse/markets/nyse/rule-filings/filings/2024/SR-NYSE-2024-19.pdf)
+under T+1. The rule has a case-specific exception, so a replay should preserve the
+basis for each date and confirm coverage before asserting full return accounting.
+Seven sample payable dates are weekends, which calls for retaining the issuer's
+calendar dates and applying the existing versioned settlement model. JPMorgan's
+[split history](https://jpmorganchaseco.gcs-web.com/ir/shareholder-information/stock-split-history)
+lists predecessor splits with the latest in 2000.
+For JNJ, the issuer's
 [2023 Kenvue exchange offer](https://www.investor.jnj.com/investor-news/news-details/2023/Johnson--Johnson-Launches-Exchange-Offer-for-Separation-of-Kenvue-Inc/default.aspx)
 was voluntary, and its [final results](https://www.investor.jnj.com/investor-news/news-details/2023/Johnson--Johnson-Announces-Final-Results-of-Exchange-Offer-and-Finalizes-Separation-of-Kenvue-Inc/default.aspx)
 show that all offered shares were accepted from tendering shareholders. A passive non-tender
