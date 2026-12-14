@@ -10,17 +10,17 @@ Deployment och manuell acceptans kräver separat evidens. Följande ändrar inga
 [aktiv recovery](operations/codex-recovery.md) behåller sina respektive ansvar.
 Alla tidigare statusförlopp finns i [historikarkivet](history/status-before-doc-2a-20261024.md).
 
-## Finance — Data Foundation delivery check, 2026-12-13
+## Finance — Data Foundation delivery check, 2026-12-14
 
 | DoD | Verified state |
 | --- | --- |
 | 1. Inventory, validation and reuse | Actual metadata inventory covers Google and Yahoo quarantine, WIKI, Alpaca, macro/FX and EODHD. Qualified WIKI, Alpaca, macro/FX and EODHD data are in use. Google retirement custody and broader lineage remain open. |
-| 2. Historical depth, instrument breadth and collection | Live WIKI GOOG and FX extend the retained alternatives. Alpaca spans eight instruments. EODHD collection and research reported 8/8 ready. Exact index context and action-complete equity depth remain open. |
+| 2. Historical depth, instrument breadth and collection | Live WIKI GOOG and Alphabet Class C revisions cover 378 and 306 sessions separately. The five FX revisions add 10,119 observations. Alpaca spans eight instruments. EODHD collection previously verified 8/8 ready on a research day. The latest runtime check followed the non-research-day path with eight configured instruments. Exact index context and action-complete equity depth remain open. |
 | 3. Source and library decisions | Google and Yahoo rights reviews retained the source restrictions. Alpaca uses the existing direct C# REST path in its verified scope. EODHD Free supplied bounded authenticated action probes. See [provider decisions](architecture/finance/market-data-provider-selection.md). |
-| 4. Prices, actions, FX and macro | Live MSFT cash-dividend replay and calendar-aware settlement code are verified. Full action coverage for other Alpaca equities remains open. Revised-history macro/FX and bounded point-in-time vintage coverage retain separate semantics. |
+| 4. Prices, actions, FX and macro | Live MSFT cash-dividend replay and calendar-aware settlement code are verified. The AAPL 4:1 split replay passed isolated native persistence on the retained revision. Full action coverage remains open. Revised-history macro/FX and bounded point-in-time vintage coverage retain separate semantics. |
 | 5. Research use | WIKI and three Alpaca ETFs have scheduled historical evidence in LearningOverview. Native WIKI GOOG and MSFT replays were reproduced. Broader qualified-source integration in the Learning Ledger remains open. |
 | 6. Existing requirements and architecture | The master roadmap is byte-identical to the accepted baseline, including R1–R19, SB1–SB12 and PM1–PM3. Existing checksums and retained WIKI, ETF, SPY and MSFT evidence were reproduced after deployment. |
-| 7. Release and runtime | PRs 155–157 passed CI, merge, STANDARD and actual verification. PR145's exact source and current release receipt proofs passed. Permitted full backup, isolated restore and schema-100 migration/rollback remain open. |
+| 7. Release and runtime | PRs 155–157 and 159 passed CI, merge, STANDARD and actual verification. PR160 is merged. PR145 passed the exact current-main source plan and an actual isolated WIKI schema-100 drill against the prior released baseline. The permitted complete production backup, exact-baseline restore and production migration remain open. |
 | 8. Cost and authority | The scheduler reports 0 SEK and execution authority NONE. The current delivery reuses the Finance store, scheduler, research API and backtester. |
 
 Data Foundation remains open. Analysis engine is the next roadmap phase after its data dependencies are satisfied.
