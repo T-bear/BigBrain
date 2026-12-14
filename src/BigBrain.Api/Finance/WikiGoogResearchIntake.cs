@@ -12,6 +12,11 @@ internal static class WikiGoogResearchIntake
 {
     internal const string SourceSha256 = "dd5127aae478d270150904fcbad6e96a42e461e13c3d48a1587edb9b89cea43e";
     internal const string Version = "wiki-goog-class-c-pre-successor-v1";
+    internal const string SuccessorVersion = "wiki-goog-alphabet-class-c-successor-v1";
+    internal const string ConversionEvidence = "https://www.sec.gov/Archives/edgar/data/1652044/000119312515336577/d82837d8k12b.htm";
+    internal const string FirstTradingEvidence = "https://www.sec.gov/Archives/edgar/data/1666268/000183988221007859/ms1568_424b2-04898.htm";
+    internal static readonly DateOnly FirstSuccessorSession = new(2015, 10, 5);
+    internal static readonly InstrumentId SuccessorInstrument = new("research:alphabet-inc-class-c:02079K107:20151005-20161219");
     internal const string OwnerEvidence = "OWNER-WIKI-GOOG-REPLACEMENT-2026-12-12";
     internal const string ListingEvidence = "https://abc.xyz/assets/investor/static/pdf/2014_google_annual_report.pdf";
     internal const string SuccessorEvidence = "https://abc.xyz/assets/d4/4f/a48b94d548d0b2fdc029a95e8c63/2022-alphabet-annual-report.pdf";
@@ -24,7 +29,10 @@ internal static class WikiGoogResearchIntake
     internal static WikiGoogResearchReceipt PrepareRetained(Stream source, DateTimeOffset inspectedAtUtc) => Prepare(source, inspectedAtUtc, false);
     internal static WikiGoogResearchReceipt PrepareFixture(Stream source, DateTimeOffset inspectedAtUtc) => Prepare(source, inspectedAtUtc, true);
 
-    private static WikiGoogResearchReceipt Prepare(Stream source, DateTimeOffset inspectedAtUtc, bool fixture)
+    internal static WikiGoogResearchReceipt PrepareSuccessorRetained(Stream source, DateTimeOffset inspectedAtUtc) => Prepare(source, inspectedAtUtc, false, true);
+    internal static WikiGoogResearchReceipt PrepareSuccessorFixture(Stream source, DateTimeOffset inspectedAtUtc) => Prepare(source, inspectedAtUtc, true, true);
+
+    private static WikiGoogResearchReceipt Prepare(Stream source, DateTimeOffset inspectedAtUtc, bool fixture, bool successor = false)
     {
         FinanceTime.RequireUtc(inspectedAtUtc, nameof(inspectedAtUtc));
         if (inspectedAtUtc < new DateTimeOffset(2026, 12, 12, 0, 0, 0, TimeSpan.Zero) ||
@@ -59,8 +67,9 @@ internal static class WikiGoogResearchIntake
             if (volume <= 0 || volume > long.MaxValue || decimal.Truncate(volume) != volume ||
                 Number(fields[7]) != 0 || Number(fields[8]) != 1)
                 throw new InvalidDataException("WIKI GOOG positive volume or no-action scope rejected.");
-            // Later issuer identity is unresolved here: count/validate shape, never retain those values.
-            if (date >= Successor) { deferred++; continue; }
+            // Preserve the original deferred count; successor selection is a separate revision.
+            if (date >= Successor) deferred++;
+            if (successor ? date < FirstSuccessorSession : date >= Successor) continue;
             selected.Add(new(date, open, high, low, close, (long)volume, ordinal, line));
         }
         var sourceHash = Convert.ToHexStringLower(hash.Hash ?? throw new InvalidDataException("WIKI hash incomplete."));
@@ -68,14 +77,53 @@ internal static class WikiGoogResearchIntake
             dates.Count != 685 || dates.Min() != Listed || dates.Max() != SourceEnd || selected.Count < 2 || deferred == 0)
             throw new InvalidDataException("WIKI pinned artifact or GOOG qualification counts rejected.");
         var rows = selected.OrderBy(x => x.Date).ToImmutableArray();
+        if (successor && (rows[0].Date != FirstSuccessorSession || rows[^1].Date != SourceEnd ||
+            rows.Any(x => !UsMarketCalendar.IsSession(x.Date)) ||
+            (!fixture && (deferred != 307 || rows.Length != 306 || !dates.Contains(Successor)))))
+            throw new InvalidDataException("WIKI Alphabet bounded coverage rejected.");
+        var version = successor ? SuccessorVersion : Version;
         var venue = new MarketVenue("XNAS", "Nasdaq Global Select Market");
         // Local research identity only; deliberately not US:XNAS:GOOG or an EODHD watchlist entry.
         var instrument = new CanonicalInstrument(Instrument, InstrumentType.Equity,
             "Google Inc. Class C (bounded WIKI research)", new("USD"), venue, "XNAS", InstrumentLifecycle.Active, Listed, Successor.AddDays(-1));
         var mapping = new ProviderInstrumentMapping(instrument.Id, Provider, Product, "GOOG", venue, "XNAS", Listed, Successor.AddDays(-1),
             new(ListingEvidence + "; Class C exchange listing 2014-04-03; old Class A renamed GOOGL; exclude successor from 2015-10-02: " + SuccessorEvidence));
-        var policy = Policy();
-        var artifact = JsonSerializer.SerializeToUtf8Bytes(new
+        if (successor)
+        {
+            instrument = new CanonicalInstrument(SuccessorInstrument, InstrumentType.Equity,
+                "Alphabet Inc. Class C CUSIP 02079K107 (bounded WIKI research)", new("USD"), venue, "XNAS",
+                InstrumentLifecycle.Active, FirstSuccessorSession, SourceEnd);
+            mapping = new ProviderInstrumentMapping(instrument.Id, Provider, Product, "GOOG", venue, "XNAS",
+                FirstSuccessorSession, SourceEnd, new(ConversionEvidence +
+                    "; 2015-10-02 conversion 1:1, Class C CUSIP 02079K107; first Alphabet session 2015-10-05: " +
+                    FirstTradingEvidence + "; exclude October 2 and Class A; no stitching"));
+        }
+        var policy = Policy(version);
+        var artifact = successor ? JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            Version = version,
+            Origin = fixture ? "DeterministicFixture" : "RetainedPublicDomainArtifact",
+            SourceArtifact = "WIKI_PRICES.csv",
+            SourceSha256 = sourceHash,
+            OwnerEvidence,
+            ConversionEvidence,
+            FirstTradingEvidence,
+            FirstSuccessorSession,
+            SourceEnd,
+            SourceGoogRows = goog,
+            SourceGooglRows = googl,
+            PreListingExcluded = excluded,
+            AcceptedShapeRows = dates.Count,
+            OriginalSuccessorRowsDeferred = deferred,
+            SelectedRows = rows.Length,
+            TransitionRowsExcluded = dates.Count(x => x >= Successor && x < FirstSuccessorSession),
+            Basis = "Raw",
+            Policy = policy,
+            Mapping = mapping,
+            InspectedAtUtc = inspectedAtUtc,
+            Header = header,
+            Rows = rows
+        }) : JsonSerializer.SerializeToUtf8Bytes(new
         {
             Version,
             Origin = fixture ? "DeterministicFixture" : "RetainedPublicDomainArtifact",
@@ -101,8 +149,8 @@ internal static class WikiGoogResearchIntake
         });
         var artifactHash = Convert.ToHexStringLower(SHA256.HashData(artifact));
         var id = "wiki-goog-research-" + artifactHash;
-        var revision = new DatasetRevision(new(id), new(Version), null, Provider, Product,
-            new(Version), new("wiki-prices-csv-v1"), new("sha256:" + artifactHash), inspectedAtUtc, inspectedAtUtc, DatasetRevisionStatus.Quarantined);
+        var revision = new DatasetRevision(new(id), new(version), null, Provider, Product,
+            new(version), new("wiki-prices-csv-v1"), new("sha256:" + artifactHash), inspectedAtUtc, inspectedAtUtc, DatasetRevisionStatus.Quarantined);
         var request = new HistoricalDataAcquisitionRequest(new(id), AcquisitionSourceKind.ExternalProvider, Provider, Product,
             instrument.Id, "GOOG", "XNAS", rows[0].Date, rows[^1].Date, MarketDataInterval.Daily, PriceAdjustment.Raw,
             inspectedAtUtc, "America/New_York", policy.Reference, revision);
@@ -110,7 +158,7 @@ internal static class WikiGoogResearchIntake
             new(Provider, Product, "GOOG", "XNAS", row.Date, row.Open, row.High, row.Low, row.Close, row.Volume,
                 new("USD"), PriceAdjustment.Raw, "WIKI raw fields; no total return or successor continuity",
                 new DateTimeOffset(row.Date.ToDateTime(TimeOnly.MaxValue), TimeSpan.Zero), inspectedAtUtc,
-                revision.Id, policy.Reference, new(Version), new("wiki-prices-csv-v1")))).ToArray();
+                revision.Id, policy.Reference, new(version), new("wiki-prices-csv-v1")))).ToArray();
         var batch = new HistoricalDataAcquisitionBatch(new(id), request.Id, Provider, Product, inspectedAtUtc,
             AcquisitionCompleteness.Complete, new("sha256:" + artifactHash), bars, [], [], []);
         var normalized = new HistoricalDataIngestionPipeline(new([instrument], [mapping])).Prepare(request, policy, new BufferedAdapter(batch));
@@ -122,10 +170,10 @@ internal static class WikiGoogResearchIntake
     private static decimal Number(string value) => decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var number)
         ? number : throw new InvalidDataException("WIKI numeric value rejected.");
 
-    private static MarketDataEntitlementPolicy Policy()
+    private static MarketDataEntitlementPolicy Policy(string version)
     {
         var reviewed = new DateTimeOffset(2026, 12, 12, 0, 0, 0, TimeSpan.Zero);
-        return new(new(Version), new("1"), Provider, Product,
+        return new(new(version), new("1"), Provider, Product,
             new("https://docs.data.nasdaq.com/v1.0/docs/in-depth-usage; retained WIKI public-domain evidence; " + OwnerEvidence),
             reviewed, reviewed, null, new Dictionary<MarketDataUse, EntitlementDecision>
             {

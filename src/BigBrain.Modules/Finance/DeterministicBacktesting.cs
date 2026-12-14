@@ -90,6 +90,8 @@ public sealed record BacktestRunConfiguration(IReadOnlyList<string> MarketRevisi
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public BacktestCashDividendLineage? CashDividendLineage { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public BacktestAaplSplitLineage? AaplSplitLineage { get; init; }
 }
 public sealed record BacktestFill(string FillId, string InstrumentId, DateOnly IntentSession, DateOnly FillSession,
     string Side, int Quantity, decimal ReferenceOpen, decimal FillPrice, decimal Commission, decimal EstimatedSlippage,
@@ -133,6 +135,8 @@ public static class DeterministicBacktestEngine
             configuration.MarketRevisionIds.Contains(x.MarketRevisionId, StringComparer.Ordinal) && IsSession(x.SessionDate, configuration.SessionCalendar))
             .OrderBy(x => x.SessionDate).ThenBy(x => x.InstrumentId.Value, StringComparer.Ordinal).ToArray();
         if (bars.Length == 0) throw new ArgumentException("The exact pinned market revisions contain no bars in scope.", nameof(market));
+        if (configuration.AaplSplitLineage is { } splitLineage)
+            splitLineage.Validate(configuration, strategy, bars, features.Any(), benchmarkReturn);
         var settlementSessions = configuration.CashDividendLineage?.Validate(configuration, bars);
         var dividends = configuration.CashDividendLineage?.Events ?? [];
         var receivables = new Dictionary<DateOnly, decimal>();
@@ -149,6 +153,33 @@ public static class DeterministicBacktestEngine
         var realizedWins = 0; var realizedLosses = 0; decimal peak = configuration.InitialCapital; var sequence = 0;
         foreach (var sessionGroup in bars.GroupBy(x => x.SessionDate).OrderBy(x => x.Key))
         {
+            if (configuration.AaplSplitLineage is { } split && sessionGroup.Key == split.FirstAdjustedSession)
+            {
+                var id = split.InstrumentId;
+                var before = positions[id]; var costBefore = averageCosts[id];
+                var markBefore = lastMarks.GetValueOrDefault(id);
+                positions[id] = checked(before * 4);
+                grossPositions[id] = checked(grossPositions[id] * 4);
+                averageCosts[id] /= 4m;
+                if (lastMarks.ContainsKey(id)) lastMarks[id] /= 4m;
+                events.Add(new(++sequence, sessionGroup.Key, id, "STOCK_SPLIT", AtOpen(sessionGroup.Key),
+                    new(split.AnnouncementDate.ToDateTime(TimeOnly.MaxValue), TimeSpan.Zero), null, split.MarketRevisionId, null,
+                    JsonSerializer.Serialize(new
+                    {
+                        split.EventChecksum,
+                        split.NewShares,
+                        split.OldShares,
+                        PositionBefore = before,
+                        PositionAfter = positions[id],
+                        GrossPositionAfter = grossPositions[id],
+                        AverageCostBefore = costBefore,
+                        AverageCostAfter = averageCosts[id],
+                        LastMarkBefore = markBefore,
+                        LastMarkAfter = lastMarks.GetValueOrDefault(id),
+                        Timing = "BEFORE_SESSION_OPEN_FILLS"
+                    }, JsonOptions),
+                    cash, positions[id], lastMarks.GetValueOrDefault(id), cash + positions[id] * lastMarks.GetValueOrDefault(id)));
+            }
             // Entitlement uses the carried position, before any fill at this session's open.
             foreach (var dividend in dividends.Where(x => x.ExDate == sessionGroup.Key))
             {
@@ -260,7 +291,7 @@ public static class DeterministicBacktestEngine
         var runId = "backtest-" + Hash(Canonical(configuration))[7..23];
         var provisional = new BacktestResult(runId, "", configuration, metrics, fills, events, curve, "RESEARCH",
             ["Raw OHLC is not corporate-action adjusted; results are engineering/research evidence only.",
-                configuration.HistoricalLineage is null && configuration.CashDividendLineage is null ? "One-year current-survivor universe is not robust validation." : "A fixed historical slice with unknown prior exposure is not robust or prospective validation.",
+                configuration.HistoricalLineage is null && configuration.CashDividendLineage is null && configuration.AaplSplitLineage is null ? "One-year current-survivor universe is not robust validation." : "A fixed historical slice with unknown prior exposure is not robust or prospective validation.",
                 "Spread and slippage are explicit simulation assumptions, not observed quotes or intraday execution evidence.", "Next-session-open fills assume full liquidity; daily volume is not used as proof of intraday capacity and partial fills are not modeled."], attempts);
         if (configuration.HistoricalLineage is { } historical)
             provisional = provisional with { Limitations = provisional.Limitations.Concat(historical.Limitations).Distinct(StringComparer.Ordinal).ToArray() };
@@ -273,6 +304,15 @@ public static class DeterministicBacktestEngine
                     : "Versioned cash dividends only: carried position at ex-date open, receivable until payable-date open; no automatic reinvestment or split accounting.",
                 "Historical acquisition is retrospective; announcement dates are source claims, not prospective observations.",
                 "Qualified cash events and observed price continuity do not establish complete corporate actions, total return or robustness."
+            ]).ToArray()
+            };
+        if (configuration.AaplSplitLineage is not null)
+            provisional = provisional with
+            {
+                Limitations = provisional.Limitations.Concat([
+                "Only the qualified AAPL 2020-08-31 4:1 forward split is accounted for; fills retain actual raw prices.",
+                "Retrospective issuer evidence only; no dividends, total-return, complete corporate-action coverage, prospective or adaptive admission.",
+                "Alpaca provider action retention remains unverified; this issuer event grants no provider capability."
             ]).ToArray()
             };
         return provisional with { Checksum = Hash(JsonSerializer.Serialize(provisional, JsonOptions)) };

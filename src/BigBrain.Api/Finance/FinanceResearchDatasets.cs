@@ -170,6 +170,7 @@ internal sealed partial class FinanceDatasetIntakeStore
         using var reader = command.ExecuteReader(); var bars = new List<BacktestMarketBar>();
         var boundedIdentity = item.DatasetId == WikiGoogResearchIntake.Version
             ? WikiGoogResearchIntake.Instrument.Value
+            : item.DatasetId == WikiGoogResearchIntake.SuccessorVersion ? WikiGoogResearchIntake.SuccessorInstrument.Value
             : new InstrumentId($"owner-research:{item.VenueClaim}:{item.Symbol}").Value;
         while (reader.Read())
         {

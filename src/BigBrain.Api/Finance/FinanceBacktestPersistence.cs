@@ -10,6 +10,22 @@ internal static class FinanceBacktestPersistence
 {
     private static readonly JsonSerializerOptions BacktestJson = new(JsonSerializerDefaults.Web);
 
+    internal static void RequireInitializedResultTables(SqliteConnection db)
+    {
+        using (var preflight = db.CreateCommand())
+        {
+            preflight.CommandText = """
+                SELECT result_json FROM backtest_runs LIMIT 0;
+                SELECT event_json FROM backtest_events LIMIT 0;
+                SELECT fill_json FROM backtest_fills LIMIT 0;
+                SELECT point_json FROM backtest_equity LIMIT 0;
+                SELECT summary_json FROM backtest_catalog_projection LIMIT 0;
+                SELECT run_id FROM backtest_catalog_pending LIMIT 0;
+                """;
+            using var reader = preflight.ExecuteReader(); while (reader.NextResult()) { }
+        }
+    }
+
     internal static bool PersistBacktest(SqliteConnection connection, BacktestResult result)
     {
         var existing = ScalarTextOrNull(connection, "SELECT checksum FROM backtest_runs WHERE run_id=$id", ("$id", result.RunId));

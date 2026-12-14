@@ -489,6 +489,51 @@ catalog entry. Post-successor data and total return remain open. The 2015 issuer
 adjustment and successor conversion are linked in the
 [module description](../../modules/finance.md#bounded-wiki-goog-replacement--2026-12-12).
 
+### Bounded Alphabet successor — local implementation, 2026-12-13
+
+The separate `wiki-goog-alphabet-class-c-successor-v1` revision uses research identity
+`research:alphabet-inc-class-c:02079K107:20151005-20161219`. Source provenance and purpose
+are recorded in the [module contract](../../modules/finance.md#bounded-wiki-alphabet-class-c-successor--local-implementation-2026-12-13).
+The retained SHA-256 remains `dd5127aae478d270150904fcbad6e96a42e461e13c3d48a1587edb9b89cea43e`;
+the source is never rewritten or copied wholesale. Existing public-domain retention and
+publication classification are unchanged. The source code and generated tests contain no
+retained market payload, private inputs or credentials.
+
+Actual retained-source verification used a fresh network-disabled isolated SQLite store.
+The original GOOG command returned the exact previously retained research revision and
+backtest checksum. Two executions of the successor command returned byte-identical
+summaries for 306 sessions, 2015-10-05 through 2016-12-19, and run
+`backtest-b8b6e17b485cf703` with
+`sha256:194c2337012d8612800b51c342b88bbc54b77a1300e4be6bc382d2d0dd9bd8cf`.
+The actual-source proof is isolated and does not establish production installation.
+
+Regression uses generated data and hard assertions captured against accepted main
+`aaca9df06350605a337efbd0e195a501ec668bc7`: 378 rows/307 deferred,
+artifact `beff377861eb526bb2284a3a3d79a678206f0b4510882968e31eace27a58154b`, normalized
+SHA-256 `d46916b8ccd4b3c00b11bb516089e43fcb655f5f660d9ac31c69e1e257b8e492`, revision
+`wiki-goog-research-beff377861eb526bb2284a3a3d79a678206f0b4510882968e31eace27a58154b`,
+run `backtest-2da0659034900e22`, checksum
+`sha256:4295b96494a163d50cd4aa5539ce74bbbcfdc79ab2242001600bb88d913594e8`.
+These synthetic values are distinct from the actual replay evidence above.
+Local verification on 2026-12-13: build PASS (zero warnings/errors), 50 focused WIKI,
+research-dataset and bounded-history tests PASS via the xUnit in-process runner, API publish
+PASS, diff whitespace PASS. Documentation validation PASS using the unchanged checks with
+a precomputed Git file list because the sandbox denied Node's Git subprocess. The standard
+VSTest runner was unavailable due to sandbox socket restrictions; no tests were skipped in
+the direct run.
+
+Work's actual-source proof/publication remains pending. With the retained input read-only,
+reuse the original inspection timestamp and normal command in an isolated initialized
+research database. Compare original artifact bytes, artifact hash, revision, normalized
+lineage, run ID and checksum against accepted-main evidence before and after the successor
+command. Require the original 378 rows and actual run/checksum recorded above unchanged.
+Then verify the successor's 306 rows, October 5/December 19 endpoints, October 2 exclusion,
+Class C-only mapping, distinct revision and repeat/reopen identity. If the pinned data do not
+support those counts, stop and report the mismatch; do not alter the original contract.
+Verify the normal research catalog/backtest entrypoints and preserved source hash. Publish
+only the public-domain subset/provenance and sanitized evidence within Work's authorization.
+No actual-source, production, publication or deployment step was run by this implementation.
+
 The older completed campaign recorded 24 attempts, all inconclusive, and zero robust
 candidates. Its source and disposition metadata can be distinguished from the numeric
 legacy GOOG replay. The December PR139 recovery snapshot also carries catalog metadata
