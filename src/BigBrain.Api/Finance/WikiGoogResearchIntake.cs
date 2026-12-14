@@ -103,12 +103,26 @@ internal static class WikiGoogResearchIntake
         {
             Version = version,
             Origin = fixture ? "DeterministicFixture" : "RetainedPublicDomainArtifact",
-            SourceArtifact = "WIKI_PRICES.csv", SourceSha256 = sourceHash, OwnerEvidence,
-            ConversionEvidence, FirstTradingEvidence, FirstSuccessorSession, SourceEnd,
-            SourceGoogRows = goog, SourceGooglRows = googl, PreListingExcluded = excluded,
-            AcceptedShapeRows = dates.Count, OriginalSuccessorRowsDeferred = deferred,
-            SelectedRows = rows.Length, TransitionRowsExcluded = dates.Count(x => x >= Successor && x < FirstSuccessorSession),
-            Basis = "Raw", Policy = policy, Mapping = mapping, InspectedAtUtc = inspectedAtUtc, Header = header, Rows = rows
+            SourceArtifact = "WIKI_PRICES.csv",
+            SourceSha256 = sourceHash,
+            OwnerEvidence,
+            ConversionEvidence,
+            FirstTradingEvidence,
+            FirstSuccessorSession,
+            SourceEnd,
+            SourceGoogRows = goog,
+            SourceGooglRows = googl,
+            PreListingExcluded = excluded,
+            AcceptedShapeRows = dates.Count,
+            OriginalSuccessorRowsDeferred = deferred,
+            SelectedRows = rows.Length,
+            TransitionRowsExcluded = dates.Count(x => x >= Successor && x < FirstSuccessorSession),
+            Basis = "Raw",
+            Policy = policy,
+            Mapping = mapping,
+            InspectedAtUtc = inspectedAtUtc,
+            Header = header,
+            Rows = rows
         }) : JsonSerializer.SerializeToUtf8Bytes(new
         {
             Version,

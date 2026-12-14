@@ -949,7 +949,7 @@ WIKI_GOOG_SUCCESSOR_BLOBS = {
     'src/BigBrain.Api/Finance/FinanceDatasetIntake.cs': {'beforeBlob': '2303c119203198b23fa31f873c5c321991e8dc0e', 'afterBlob': '0a02b30a86ac4b2de9bbf87b76c337967457a479'},
     'src/BigBrain.Api/Finance/FinanceResearchDatasets.cs': {'beforeBlob': 'b631ce82371139af1cc8f740b12b022eed63033d', 'afterBlob': 'b5ee81447ca539de231787a6711a5a74bea85aed'},
     'src/BigBrain.Api/Finance/FinanceWikiGoogResearch.cs': {'beforeBlob': 'a208b008af66a1aeaea50bf2e9fc408130910d33', 'afterBlob': 'fd5bd00d054817cf29ab79ff0819bb50ada4e483'},
-    'src/BigBrain.Api/Finance/WikiGoogResearchIntake.cs': {'beforeBlob': '8715513172bd15e7e286e7a8ac20b2d807d2c57e', 'afterBlob': 'd07a07acc3b33cb24b0da990262db9917b3ad609'},
+    'src/BigBrain.Api/Finance/WikiGoogResearchIntake.cs': {'beforeBlob': '8715513172bd15e7e286e7a8ac20b2d807d2c57e', 'afterBlob': '12444fee9b6a0a464b785927444c10676caa7bbe'},
 }
 
 
