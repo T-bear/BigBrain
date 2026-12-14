@@ -37,7 +37,7 @@ lists predecessor splits with the latest in 2000.
 For JNJ, the issuer's
 [2023 Kenvue exchange offer](https://www.investor.jnj.com/investor-news/news-details/2023/Johnson--Johnson-Launches-Exchange-Offer-for-Separation-of-Kenvue-Inc/default.aspx)
 was voluntary, and its [final results](https://www.investor.jnj.com/investor-news/news-details/2023/Johnson--Johnson-Announces-Final-Results-of-Exchange-Offer-and-Finalizes-Separation-of-Kenvue-Inc/default.aspx)
-show that all offered shares were accepted from tendering shareholders. A passive non-tender
+show that the oversubscribed exchange accepted a prorated portion of eligible tenders, with the published odd-lot exception. A passive non-tender
 replay must not fabricate an automatic Kenvue distribution. These issuer facts do not
 qualify other third-party action feeds or a generic total-return claim.
 
@@ -52,6 +52,21 @@ candidate-linked ex-date and split-ratio records. The stored action shape does
 not supply declaration, record or payable dates. Future use must preserve that
 limitation and apply matching raw or adjusted price semantics. Keep this archive
 revision distinct from the later Alpaca action coverage.
+
+### Individually verified common-share declarations, 2026-12-14
+
+| Company | Issuer evidence | Retained Alpaca raw coverage checked |
+| --- | --- | --- |
+| JNJ | The [April 15, 2025 declaration](https://www.investor.jnj.com/investor-news/news-details/2025/Johnson--Johnson-Announces-63rd-Consecutive-Year-of-Dividend-Increase-Raises-Quarterly-Dividend-by-4-8/default.aspx) specifies USD 1.30, May 27 ex and record date, and June 10 payable date. The last split in its [issuer table](https://www.investor.jnj.com/stock-info/Stock-Split-Information/default.aspx) paid out on June 12, 2001. | Prior session, ex-date and payable date present. |
+| XOM | The [May 2, 2025 filing exhibit](https://www.sec.gov/Archives/edgar/data/34088/000003408825000022/livef8k1q25991.htm) specifies USD 0.99, May 15 record date and June 10 payable date. The [issuer's split table](https://investor.exxonmobil.com/stock-info/stock-split-history) lists June 20, 2001 as its latest ExxonMobil entry. The filed declaration does not provide an exchange ex-date. | May 14, May 15 and June 10 sessions present. |
+| JPM | The already sourced May 19, 2025 declaration supplies July 3 record and July 31 payable dates. July 3 is the quoted comparison ex-date. | July 2, July 3 and July 31 sessions present. |
+
+The retained catalog shows 2,170 raw, rights-qualified observations per instrument.
+These checks qualify specific source facts and the relevant observed session coverage.
+Full corporate-action completeness, normalized ingestion and native replay remain
+open. The [XOM investor dividend page](https://investor.exxonmobil.com/stock-info/dividends)
+shows a QuoteMedia market-data notice and did not expose a history table in the
+public read. No bulk table or new provider payload was acquired.
 
 ### Alpaca Basic corporate-action endpoint probe, 2026-12-13
 

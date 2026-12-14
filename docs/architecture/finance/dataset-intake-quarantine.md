@@ -606,12 +606,28 @@ its original member filename.
 | CSV | `artifact/BigBrain-GOOG-GoogleFinance-drop-package.zip` | 53,488 |
 | CSV | `extracted/googlefinance-goog-raw-daily-ohlcv.csv` | 154,432 |
 
-Each file had one hard link. The extracted workbook length matches the documented handoff.
-This binds the observed path to the importer layout. An independent content-identity
-receipt for the extracted workbook remains unavailable. File disposition, other copies
-and that snapshot's retirement remain separate from this test. Logical removal does not prove a permitted safe full backup or secure erasure:
-SQLite free pages, WAL/SHM and physical remanence are outside this rehearsal. No actual Google
-or Yahoo inputs, production data, raw files or backups are opened, copied or retired.
+Each file had one hard link. Read-only custody verification matched both owner-drop
+ZIPs and both staged ZIPs against the persisted package SHA-256. The SHA-256 of
+each staged extracted file matched its corresponding ZIP member, using streaming
+hashes with no file extraction, retained copy or spreadsheet processing.
+
+| Staged extracted file | Verified SHA-256 |
+| --- | --- |
+| `owner-workbook.xlsx` | `ca59dc3440ea148359f83a84d080fdec502041913f07b8dad97790284f9b8b73` |
+| `googlefinance-goog-raw-daily-ohlcv.csv` | `4751bde6f03eabeda859971088a76616283848dd0503c78889de6ffadf5c0934` |
+
+Both owner-drop ready markers are independent zero-byte files. The preview
+finding `UnverifiedExtractedWorkbookArtifactReference` describes the missing
+SQLite artifact-file reference. The independent stream check verifies the
+actual staged file despite that catalog gap. Historical snapshot and filesystem
+disposition remain open.
+
+On the released schema-99 baseline, bounded read-only native JSON checks matched
+one known projection in 1,692 summary rows, the two known candidates in 15
+manifests, and no scoped IDs in 14 validation records and one campaign scorecard.
+Only exact identifier matches were returned. This coverage adds to the direct
+native-column check. Embedded result bodies and transitive or encoded references
+outside those checked fields remain unverified.
 
 #### Retirement decision scope
 
@@ -627,7 +643,7 @@ neither removal authority nor permission to copy or restore the current store.
 | --- | --- | --- |
 | Workbook and CSV candidates, 18 research revisions and 154,345 rows | Keep a metadata receipt with candidate/revision IDs, both package checksums, workbook and dataset fingerprints, original provenance, counts and disposition. Remove only the two exact candidates and the rows joined to their scoped revisions. | Reconcile the decision receipt with the exact current baseline. Close relevant embedded lineage across retained records without acquiring held price/result values. |
 | Known native GOOG run and completed campaign | Keep original IDs/checksums and 24-inconclusive/zero-robust disposition. Remove only the scoped native run bodies and projection and the exact campaign bodies. | Verify that retained archives and result caches have no operational dependency on those bodies. |
-| Two ZIPs and two ready markers in the owner drop, two separate ZIP/extracted pairs in quarantine | Bind paths to the respective candidate and retire each confirmed original once. The container drop view is a bind alias. | Resolve the separate extracted workbook custody receipt and verify the exact set immediately before a confirmed operation. |
+| Two ZIPs and two ready markers in the owner drop, two separate ZIP/extracted pairs in quarantine | Bind paths to the respective candidate and retire each confirmed original once. The container drop view is a bind alias. | Re-verify the matched package, extracted-file hashes and ready markers immediately before a confirmed operation. |
 | December PR139 full SQLite snapshot | Keep protected in its existing custody during preparation. Replace its recovery role with an eligible backup that clears the isolated restore proof. | Resolve source-specific retirement of the exact old snapshot and any independently verified copies. |
 | Unrelated provider data and evidence | Preserve unchanged. Keep Yahoo outside the authorized backup scope. | Verify remaining classes and obtain explicit confirmation for the final irreversible Google scope. |
 
