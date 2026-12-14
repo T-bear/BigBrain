@@ -589,7 +589,21 @@ File metadata confirmed two package ZIPs and two ready markers in the bound owne
 and two separate single-link staged files per Google candidate in quarantine. The
 database has one candidate-file record per ZIP and no Google corporate-action records.
 The older two logical backup manifests identify NASDAQ-WIKI alone. The prior PR139
-snapshot contains the held Google revision metadata. File disposition, other copies
+snapshot contains the held Google revision metadata. The 2026-12-14 file metadata check found these four distinct regular staged files.
+Path association for the workbook is additionally corroborated by the existing importer's
+fixed extraction target within the exact candidate directory. The CSV target retains
+its original member filename.
+
+| Candidate | Staged relative path under candidate directory | Bytes |
+| --- | --- | ---: |
+| Workbook | `artifact/BigBrain-GoogleFinance-XLSX-Codex-package.zip` | 5,390,177 |
+| Workbook | `extracted/owner-workbook.xlsx` | 6,064,540 |
+| CSV | `artifact/BigBrain-GOOG-GoogleFinance-drop-package.zip` | 53,488 |
+| CSV | `extracted/googlefinance-goog-raw-daily-ohlcv.csv` | 154,432 |
+
+Each file had one hard link. The extracted workbook length matches the documented handoff.
+This binds the observed path to the importer layout. An independent content-identity
+receipt for the extracted workbook remains unavailable. File disposition, other copies
 and that snapshot's retirement remain separate from this test. Logical removal does not prove a permitted safe full backup or secure erasure:
 SQLite free pages, WAL/SHM and physical remanence are outside this rehearsal. No actual Google
 or Yahoo inputs, production data, raw files or backups are opened, copied or retired.
