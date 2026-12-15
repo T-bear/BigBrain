@@ -417,7 +417,7 @@ persisted catalog metadata, not a reread of the held price data.
 
 | Google series | Earliest date | Observations | Qualified use or remaining gap |
 | --- | --- | ---: | --- |
-| AAPL | 1980-12-12 | 11,523 | WIKI 748 sessions, Alpaca 2,170 raw sessions, EODHD current. The AAPL 4:1 split is issuer-qualified and verified in a four-session native replay on an isolated copy of the exact Alpaca revision. Earlier history and full return accounting remain open. [PR160](https://github.com/T-bear/BigBrain/pull/160) |
+| AAPL | 1980-12-12 | 11,523 | WIKI 748 sessions, Alpaca 2,170 raw sessions, EODHD current. The AAPL 4:1 split is issuer-qualified and verified in the production four-session native replay on the exact Alpaca revision. Earlier history and full return accounting remain open. [PR160](https://github.com/T-bear/BigBrain/pull/160) |
 | MSFT | 1986-03-13 | 10,195 | WIKI 748, Alpaca 2,170 raw, EODHD current. Issuer cash dividends verified in the bounded MSFT replay. Old interval remains a gap. |
 | JPM | 1980-01-02 | 11,761 | WIKI 748, Alpaca 2,170 raw, EODHD current. Full cash-action history remains a gap. |
 | JNJ | 1980-01-02 | 11,759 | WIKI 748, Alpaca 2,170 raw, EODHD current. Full cash-action history remains a gap. |
@@ -425,11 +425,11 @@ persisted catalog metadata, not a reread of the held price data.
 | SPY | 1993-01-29 | 8,455 | Alpaca 2,414 raw sessions with scheduled price-only replay, EODHD current. Pre-2016 and total-return coverage remain gaps. |
 | QQQ | 1999-03-10 | 6,894 | Alpaca 2,414 raw sessions with scheduled price-only replay, EODHD current. This ETF cannot replace the Nasdaq Composite level. |
 | IWM | 2000-05-30 | 6,599 | Alpaca 2,414 raw sessions with scheduled price-only replay, EODHD current. Pre-2016 and total-return coverage remain gaps. |
-| GOOG | 2014-03-27 | 3,126 | Public-domain WIKI has 378 verified pre-successor Class C sessions in production. The separate post-successor revision has 306 sessions through 2016-12-19, verified in isolated replay and merged in [PR159](https://github.com/T-bear/BigBrain/pull/159). Later prices and action accounting remain open. |
-| USDSEK | 2003-12-01 | 7,381 | Riksbank SEKUSDPMI revised-history FX, 5,022 persisted since 2006-08-17. Actual API provides 681 earlier observations through 2006-08-16. |
-| EURSEK | 2000-01-03 | 8,397 | Riksbank SEKEURPMI revised-history FX, 5,021 persisted since 2006-08-17. Actual API provides 1,662 earlier observations through 2006-08-16. Existing ECB revision is independently tagged. |
-| EURUSD | 2000-01-03 | 8,355 | ECB EXR.D.USD.EUR.SP00.A revised-history FX, 5,145 persisted since 2006-08-17. ECB lists daily reference rates since 1999-01-04. Earlier import remains open. |
-| GBPSEK | 2003-12-01 | 7,224 | Riksbank SEKGBPPMI: 5,025 observations 2003-12-01–2023-11-24 and 763 observations 2023-11-27–2026-12-11 verified directly. Separate historical revisions by source regime. |
+| GOOG | 2014-03-27 | 3,126 | Public-domain WIKI has 378 verified pre-successor Class C sessions in production. The separate post-successor revision has 306 sessions through 2016-12-19, verified in production after [PR159](https://github.com/T-bear/BigBrain/pull/159). Later prices and action accounting remain open. |
+| USDSEK | 2003-12-01 | 7,381 | Riksbank SEKUSDPMI revised-history FX, 5,022 persisted since 2006-08-17 plus 681 earlier observations in the separate deployed PR156 revision. |
+| EURSEK | 2000-01-03 | 8,397 | Riksbank SEKEURPMI revised-history FX, 5,021 persisted since 2006-08-17 plus 1,662 earlier observations in the separate deployed PR156 revision. Existing ECB revision is independently tagged. |
+| EURUSD | 2000-01-03 | 8,355 | ECB EXR.D.USD.EUR.SP00.A revised-history FX, 5,145 persisted since 2006-08-17 plus 1,988 earlier observations in the separate deployed PR156 revision. |
+| GBPSEK | 2003-12-01 | 7,224 | Riksbank SEKGBPPMI: 5,025 observations 2003-12-01–2023-11-24 and 763 observations 2023-11-27–2026-12-11 deployed in PR156 as separate historical revisions by source regime. |
 | SP500 | 1996-11-18 | 7,487 | FRED SP500 is a close-only price index with a rolling ten-year window and permission requirement. SPY can serve a separately labelled large-cap research proxy. |
 | NASDAQ_COMPOSITE | 1980-01-02 | 11,770 | FRED NASDAQCOM is a copyrighted close-only index candidate marked pre-approval required. Exact index context is open. |
 | DJIA | 1980-01-02 | 11,811 | FRED DJIA is a close-only index with provider copyright/permission restrictions and a limited window. Exact index context is open. |
@@ -628,6 +628,19 @@ manifests, and no scoped IDs in 14 validation records and one campaign scorecard
 Only exact identifier matches were returned. This coverage adds to the direct
 native-column check. Embedded result bodies and transitive or encoded references
 outside those checked fields remain unverified.
+
+On 2026-12-15 there were no exact scoped identifiers in the bounded embedded metadata of
+nine research runs, 18 research experiments, one learning governance row or 67 robustness
+evaluations. Finite/recurring learning and prospective candidate/result tables held no
+payloads in the checked snapshot. The large native backtest-body inventory was stopped
+before completion to avoid a whole-store read. Exact native run revision columns and
+the separately verified projections remain the evidence for that relation.
+
+The backup path inventory in the Finance volume found the known source-tagged WIKI
+manifests, the two legacy pre-v93 SQLite copies, the restore-staging drill copy, and
+the PR139 snapshot. The PR139 SQLite file had one hard link and was 8,937,517,056 bytes.
+Earlier catalog evidence identifies the held Google revisions inside that snapshot. Its
+disposition and effective custody outside the checked Finance paths remain open.
 
 #### Retirement decision scope
 

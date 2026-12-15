@@ -23,6 +23,13 @@ Alla tidigare statusförlopp finns i [historikarkivet](history/status-before-doc
 | 7. Release and runtime | PRs 155–157, 159 and 160 passed CI, merge, STANDARD and actual verification. PR145 passed CI and isolated provider-tagged WIKI and Alpaca backup, restore, schema-100 replay and predecessor readback against released API `3154308fc79fc518708e705031eaeb95a5f28816`. The permitted complete production backup and production migration remain open. |
 | 8. Cost and authority | The scheduler reports 0 SEK and execution authority NONE. The current delivery reuses the Finance store, scheduler, research API and backtester. |
 
+Learning Ledger preparation verified the retained WIKI AAPL binding (748 sessions, fixed
+500-session evaluation), the retained Qwen3-1.7B model checksum, and six native runtime
+manifest files. The historical cgroup path is no longer provisioned. The released API has
+no recurring authority/profile configuration or model mount. The recorded 30.2-second
+experimental reply does not establish completion within the current 30-second invocation
+limit. The standing historical operator contract governs the bounded grant and journal custody.
+
 Data Foundation remains open. Analysis engine is the next roadmap phase after its data dependencies are satisfied.
 
 ## Finance — bounded WIKI GOOG production verification, 2026-12-12
