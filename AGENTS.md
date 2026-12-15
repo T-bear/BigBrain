@@ -94,6 +94,8 @@ Reserverade ägarbeslut (nytt scope, ny kostnad eller ekonomisk risk, upptining)
 
 ## 9. Avbrott och blockerad implementation
 
+En blockerare gäller den berörda arbetsuppgiften. Dokumentera den verifierade orsaken på befintlig plats och fortsätt självständigt med nästa meningsfulla arbetsuppgift inom mandatet. Avsluta helhetsuppdraget först när ett godkänt avslutningsvillkor är uppfyllt.
+
 Vid avbrott: bevara giltigt working-tree-arbete. Ofullständigt arbete får publiceras som REVIEW CHECKPOINT, aldrig som obestyrkt Merge Candidate. Använd endast [codex-recovery](docs/operations/codex-recovery.md) för återhämtningsnoten, med `INTERRUPTED — SAFE TO RESUME` eller `INTERRUPTED — MANUAL REVIEW REQUIRED`, utan hemligheter.
 [Avbrott och blocker-handoff](docs/operations/checkpoint-workflow.md#9-avbrott-och-blockerad-implementation) gäller; en blocker-branch får inte mergas.
 
