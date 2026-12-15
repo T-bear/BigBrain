@@ -41,6 +41,14 @@ preview verified the known references and reported incomplete broader coverage. 
 backup, isolated restoration and schema rollback evidence on an actual current-baseline copy
 are still open.
 
+On 2026-12-15 the existing STANDARD source composer was verified for the isolated
+reader drill. It reconstructs the exact rollback and schema-100 candidate archives
+from the same reviewed plan, with only the four corporate-action blobs different.
+The current production reader remains `3154308fc79fc518708e705031eaeb95a5f28816`.
+The Git-only plan is revalidated by the composer. Modified plans and normal latency
+release admission of the pilot are rejected. The checks read no live receipts or
+volumes and grant no migration execution.
+
 Original Git-only source plan:
 `python3 scripts/deploy-standard.py --revision 669696cbc756071f285a9664c3c8411c650e2033 --finance-corporate-actions-plan --source-plan`.
 It pins exactly four API blobs on PR146 `8c69b190798609b9daf6ab2e683b46456ad66b9f`,

@@ -2,6 +2,7 @@
 import copy
 import io
 import json
+import tarfile
 import unittest
 from unittest.mock import patch
 
@@ -9,9 +10,64 @@ from test_finance_wiki_release import d, local_git
 import test_finance_wiki_release as wiki
 
 CANDIDATE = '669696cbc756071f285a9664c3c8411c650e2033'
+CURRENT_CANDIDATE = '06f83f1017d5a5edc321b7229411e2fc17db9b46'
 
 
 class SourceTests(unittest.TestCase):
+    def test_exact_rollback_and_candidate_archives_for_reader_drill(self):
+        def archive(revision, *paths):
+            with tarfile.open(fileobj=io.BytesIO(local_git(['git', 'archive', revision, *paths]))) as bundle:
+                return {entry.name: bundle.extractfile(entry).read()
+                        for entry in bundle if entry.isfile()}
+
+        def apply(source, changes):
+            for path, before, after in changes:
+                self.assertEqual(source.get(path), before, path)
+                source[path] = after
+
+        with patch.object(d, 'command', side_effect=local_git), \
+             patch.object(d, 'docker', side_effect=AssertionError('No Docker')), \
+             patch.object(d, 'private_release_file', side_effect=AssertionError('No receipts')):
+            # Reconstruct the common STANDARD archive, including its composed hunks.
+            common = archive(d.PR129_BASE)
+            self.assertEqual(d.blob_id(common[d.PR129_PATH]), d.PR129_BEFORE)
+            common[d.PR129_PATH] = d.git_file(d.PR129_SOURCE, d.PR129_PATH)
+            common.update(archive(d.OVERVIEW_WEB_BASE, 'src/BigBrain.Web/'))
+            apply(common, d.overview_changes())
+            apply(common, d.operational_changes())
+            for candidate, predecessor in ((CANDIDATE, d.CORPORATE_ACTION_BASE),
+                                           (CURRENT_CANDIDATE, d.CORPORATE_ACTION_CURRENT_BASE)):
+                with self.subTest(candidate=candidate):
+                    plan = d.corporate_action_source_plan(candidate)
+                    self.assertEqual(plan['priorRevision'], predecessor)
+                    prior = list(d.latency_release_changes(predecessor, plan['priorSourcePlan']))
+                    changes = list(d.latency_release_changes(candidate, plan))
+                    self.assertEqual(changes[:-len(plan['changes'])], prior)
+                    rollback, migrated = common.copy(), common.copy()
+                    apply(rollback, prior)
+                    apply(migrated, changes)
+                    self.assertEqual({p for p in rollback.keys() | migrated.keys()
+                                      if rollback.get(p) != migrated.get(p)}, set(d.CORPORATE_ACTION_BLOBS))
+                    for path, spec in plan['changes'].items():
+                        before = rollback.get(path)
+                        self.assertEqual(d.blob_id(before) if before is not None else None, spec['beforeBlob'])
+                        self.assertEqual(d.blob_id(migrated[path]), spec['afterBlob'])
+                    if predecessor == d.CORPORATE_ACTION_CURRENT_BASE:
+                        for path in (*d.AAPL_SPLIT_BLOBS, *d.WIKI_GOOG_SUCCESSOR_BLOBS):
+                            self.assertEqual(migrated[path], rollback[path])
+                        self.assertIn(b'finance.research.httpExecutionDisabled', migrated[d.ETF_REGIME_PATH])
+
+    def test_source_composition_rejects_modified_plan_or_mismatched_revision(self):
+        with patch.object(d, 'command', side_effect=local_git):
+            plan = d.corporate_action_source_plan(CURRENT_CANDIDATE)
+            for key, value in (('priorRevision', d.CORPORATE_ACTION_BASE),
+                               ('priorSourcePlan', {}), ('changes', {}),
+                               ('executeSupported', True), ('runtimeSettings', {'unexpected': 'true'})):
+                with self.subTest(key=key), self.assertRaisesRegex(d.Blocked, 'CorporateActionPlanChanged'):
+                    list(d.latency_release_changes(CURRENT_CANDIDATE, {**plan, key: value}))
+            with self.assertRaisesRegex(d.Blocked, 'CorporateActionPlanChanged'):
+                list(d.latency_release_changes(CANDIDATE, plan))
+
     def test_current_december_main_composition(self):
         candidate = '3f0794a7126470248cc666f7998826ac3b7b20f0'
         with patch.object(d, 'command', side_effect=local_git):
@@ -133,9 +189,11 @@ class SourceTests(unittest.TestCase):
             d.corporate_action_source_plan(CANDIDATE)
 
     def test_existing_latency_mode_does_not_admit_pilot(self):
-        with patch.object(d, 'command', side_effect=local_git), \
-             self.assertRaisesRegex(d.Blocked, 'SchemaCompatibilitySourceChanged'):
-            d.latency_source_contract(CANDIDATE)
+        for candidate, error in ((CANDIDATE, 'SchemaCompatibilitySourceChanged'),
+                                 (CURRENT_CANDIDATE, 'AaplSplitSourceChanged')):
+            with self.subTest(candidate=candidate), patch.object(d, 'command', side_effect=local_git), \
+                 self.assertRaisesRegex(d.Blocked, error):
+                d.latency_source_contract(candidate)
 
     def test_prior_source_modes_match_pr146(self):
         prior = {'__name__': 'pr146_standard', '__file__': str(d.ROOT / 'scripts/deploy-standard.py')}
