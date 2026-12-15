@@ -677,9 +677,13 @@ outside those checked fields remain unverified.
 On 2026-12-15 there were no exact scoped identifiers in the bounded embedded metadata of
 nine research runs, 18 research experiments, one learning governance row or 67 robustness
 evaluations. Finite/recurring learning and prospective candidate/result tables held no
-payloads in the checked snapshot. The large native backtest-body inventory was stopped
-before completion to avoid a whole-store read. Exact native run revision columns and
-the separately verified projections remain the evidence for that relation.
+payloads in the checked snapshot. The large native backtest-body inventory was stopped to avoid a whole-store read.
+A separate bounded SQLite incremental read checked only the configuration header of all
+1,761 other native runs, excluding the known held run. It cross-checked native IDs,
+checksums and market revision lists against the corresponding columns. The scan read
+approximately 11.1 MB and found no scoped identifier in those configurations. Native
+metrics, events, fills, equity and result-body fields beyond the header were outside
+this read.
 
 The backup path inventory in the Finance volume found the known source-tagged WIKI
 manifests, the two legacy pre-v93 SQLite copies, the restore-staging drill copy, and
