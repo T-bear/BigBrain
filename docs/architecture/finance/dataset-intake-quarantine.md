@@ -729,6 +729,17 @@ remain outside that proof. The sorted metadata scope has a SHA-256 review identi
 An altered disposition or scope produces a different digest. This identity grants
 neither removal authority nor permission to copy or restore the current store.
 
+The latest native preview verified scope
+`sha256:7ac45d377e42bc6fe077b7c28082500c0d3a99767a7ea00252cd4a37d2237d96`
+on schema 99. The known legacy Google run `backtest-75a9d3296e3f9228` has 6,253
+event rows, one fill, 3,126 equity points and one catalog projection. The single
+known campaign retains 24 completed inconclusive dispositions and zero robust
+results. Metadata proved an empty native Learning Governance seed and zero
+finite/recurring roots. The exact scope also binds the 18 held price revisions,
+both candidates and their checksums. The native feature-values check reached
+its combined read limit. The earlier independent exact feature reference
+check and staged workbook file hash remain separate evidence.
+
 | Item | Proposed disposition | Evidence still needed before irreversible action |
 | --- | --- | --- |
 | Workbook and CSV candidates, 18 research revisions and 154,345 rows | Keep a metadata receipt with candidate/revision IDs, both package checksums, workbook and dataset fingerprints, original provenance, counts and disposition. Remove only the two exact candidates and the rows joined to their scoped revisions. | Reconcile the decision receipt with the exact current baseline. Close relevant embedded lineage across retained records without acquiring held price/result values. |
@@ -755,7 +766,12 @@ from this inventory; the live migration ledger remains at 99.
 
 Two bounded AAPL.US probes on the active EODHD Free account returned HTTP 200 on 2026-12-12.
 For 2025-12-15–2026-12-11, dividends returned four entries with currency, ex/record/declaration/
-payment dates and adjusted/raw amount fields; splits returned an empty list. The account
+payment dates and adjusted/raw amount fields; splits returned an empty list. On
+2026-12-16, two further explicit Free endpoint probes returned one issuer-confirmed
+split each: AAPL 4:1 on August 31, 2020, and KLAC 10:1 on June 12, 2026. Each
+bounded probe consumed one call. The account reported its 20-call ceiling, and
+the probes retained no payload or market observation. [Apple SEC notice](https://www.sec.gov/Archives/edgar/data/320193/000032019320000060/a8-kexhibit991q3202062.htm),
+[KLA SEC notice](https://www.sec.gov/Archives/edgar/data/319201/000119312526212093/d116682dex991.htm). The account
 reported the Free 20-call ceiling and the post-probe usage endpoint showed two calls.
 [Plan details](https://eodhd.com/help/plans) and [personal storage terms](https://eodhd.com/help/storage)
 support the fixed free product and private provider-tagged retention. Empty splits establish
