@@ -1498,3 +1498,59 @@ LIVE/AUTO or execution capability is introduced, and current `RESEARCH / 0 SEK /
 A result cannot become `ROBUST CANDIDATE` unless eligibility, schema, integrity, OOS, clean single-use holdout, cost and robustness gates all pass. Return cannot override a failed gate. BB-127 revisions currently lack BB-124-compatible feature/selection evidence, so the campaign reports not-evaluable evidence rather than using a weaker substitute. Finance remains `RESEARCH / 0 SEK / NONE`.
 
 Runtime campaign `campaign-cac9adb016ada14f` pinned eight independent revisions for GBPSEK, OMXS30, VIX, AAPL, SPY, QQQ, SP500 and EURSEK at knowledge time `2026-09-03T08:30:00Z`. Its 24 attempts produced 15 `DATASET_INELIGIBLE` and 9 `INSUFFICIENT_DATA`, hence 24 inconclusive/not-evaluable outcomes and zero robust candidates. A deterministic replay returned the same ID/checksum without another logical campaign. API image `sha256:ce133d43…` is healthy; Alpaca remains inactive/blocked.
+
+## BLS historical macro tables via GovInfo
+
+The explicit `provider=BLS-GOVINFO` regime-analysis selection reuses the existing
+macro memory, feature engine and read-only analysis of a saved backtest. The
+pinned artifact carries 78 observations across two monthly series (CPI-U All Items
+and civilian unemployment, both seasonally adjusted), three publication vintages,
+and 15 distinct reference months per series. The GovInfo editions
+[2015-11](https://www.govinfo.gov/app/details/ECONI-2015-11),
+[2015-12](https://www.govinfo.gov/app/details/ECONI-2015-12) and
+[2016-01](https://www.govinfo.gov/app/details/ECONI-2016-01) supply
+government-authored BLS statistical table rows. The normalized artifact preserves
+the original PDF SHA-256 digests, the cover data dates and the individual GovInfo
+PREMIS preservation records. The API uses the next New York midnight after the
+recorded archive dates (December 9, January 14 and February 16) and each US
+session's close. Those cutoffs are conservative research boundaries, independent
+of both the nominal issue date and the import time. Initial-release proof and
+daily US rate series are outside this source. With no subsequent vintage, the
+regime labels are unknown after one month from the final archive boundary.
+
+`finance-govinfo-macro-import <pinned-normalized-json>` performs the bounded
+local import and preserves the first stored acquisition time on repeat.
+`GET /api/v1/modules/finance/research/regime-analysis?provider=BLS-GOVINFO&runId=<run-id>`
+selects the exact qualified source and defaults to `PointInTimeCausal`.
+Unqualified providers and changed artifacts cannot fall back to another source.
+The existing FRED routes and default selection have separate lineage. GovInfo
+supplies no market bars, trade authority, automatic strategy input or learning
+admission.
+
+On 2026-12-16, an isolated copy of the public-domain WIKI successor case
+`backtest-b8b6e17b485cf703` retained checksum
+`sha256:194c2337012d8612800b51c342b88bbc54b77a1300e4be6bc382d2d0dd9bd8cf`.
+The authenticated analysis used revision `bls-govinfo-2b7babef3fda2450`, grouping
+67 returns under observed inflation/labor labels and 238 under unknown macro
+labels. SQLite integrity, repeat import and unauthenticated denial were checked.
+
+### GovInfo crisis-period archive
+
+The explicit `vintagePack=2020` selection carries a separate revision of 78
+seasonally adjusted CPI-U/unemployment observations from the
+[March](https://www.govinfo.gov/app/details/ECONI-2020-03),
+[April](https://www.govinfo.gov/app/details/ECONI-2020-04) and
+[May](https://www.govinfo.gov/app/details/ECONI-2020-05) issues. The conservative
+session cutoffs follow their recorded April 8, May 13 and June 9 archive dates.
+The same GovInfo selector with no vintage parameter still requests the 2015–2016
+revision. Each request uses a single exact revision and reports unavailability
+when the requested pack is absent. This interpretation leaves the existing
+first-release FRED months and the gap between the two GovInfo periods distinct.
+
+In isolated verification, the retained Alpaca MSFT historical replay
+`backtest-e0702233c5471451` kept its exact original checksum
+`sha256:3a7bd213326dc4958f295b218480f56b3519af284f035e18343c002bb59ca973`.
+The authenticated analysis selected `bls-govinfo-4ebb5f808fbfe7e1` and classified
+64 returns with observed CPI/labor context and 2,105 as unknown. The documented
+4.4%, 14.7% and 13.3% releases become visible only after their corresponding
+archive boundaries. These groups describe a bounded retrospective case.
