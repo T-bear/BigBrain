@@ -11,6 +11,38 @@
 | Alpaca Basic | Use qualified historical SIP daily bars for the bounded SPY, QQQ and IWM ETF research gap. [Basic](https://docs.alpaca.markets/us/docs/about-market-data-api) advertises 2016 onward, 200 requests/minute and a 15-minute limit. The [FAQ](https://docs.alpaca.markets/us/v1.4.2/docs/market-data-faq) confirms the historical SIP query rule. The [Alpaca terms](https://files.alpaca.markets/disclosures/library/TermsAndConditions.pdf) cover personal use and suspension of access, with no affirmative post-termination retention allowance found. The December 4 recheck established exact account access and bounded coverage; the December 10 import and replay are verified below. The existing [support evidence](../../reports/features/finance/finance-alpaca-owner-support-evidence-20260906.md) covers private storage/research in the documented scope. Direct C# REST reuses existing authentication/transport and requires only explicit parameters and pagination ([endpoint](https://docs.alpaca.markets/us/reference/stockbars)). An official SDK adds a dependency for this bounded use case. |
 | Libraries | Qlib's [Yahoo collector](https://github.com/microsoft/qlib/tree/main/scripts/data_collector/yahoo) provides incremental and normalized workflows but inherits the Yahoo access limitation and is designed around Qlib's format. Finance already owns the calendar and revision lifecycle. [pandas-datareader 0.11.1](https://pypi.org/project/pandas-datareader/0.11.1/) is a published macro-focused release, distinct from the development branch. Existing FRED/ALFRED, Riksbank and ECB paths cover the verified archive. No new Python, R or framework dependency is needed for these steps. |
 
+### U.S. macro data acquisition and backup scope, 2026-12-16
+
+The current [FRED Services terms](https://fred.stlouisfed.org/legal/) include both
+FRED and ALFRED. The additional API prohibitions (k) and (l) cover use in
+development/training and storing, caching or archiving accessed content.
+The general API licence incorporates the site legal terms. A series attribution
+label and BLS authorship do not establish permission for the route used to acquire
+the existing FRED files. No further download through FRED/ALFRED or expansion into
+development/training is qualified. The production FRED option was already disabled.
+Retained evidence and its original access policy stay intact. Exclude API-sourced
+content from new backups until its exact retention scope is resolved.
+[API licence](https://fred.stlouisfed.org/docs/api/terms_of_use.html).
+
+The retained point-in-time store has 72 observations across two FRED revisions of
+CPIAUCSL and UNRATE, covering January–March 2020 reference periods. The separate
+58,196-observation revised-history revision remains identified as exploratory.
+The authenticated WIKI regime replay returned all 390 causal classifications as
+unknown with the retained vintage coverage. Evidence counted here predates this
+terms check. It changes no data authorizations.
+
+The first-party [BLS archive](https://www.bls.gov/bls/news-release/) has dated
+releases for historical inflation and unemployment, and BLS identifies its
+statistical publications as public domain with attribution requested.
+The [November 2015 employment release](https://www.bls.gov/news.release/archives/empsit_12042015.htm)
+and [November 2015 CPI release](https://www.bls.gov/news.release/archives/cpi_12152015.htm)
+establish distinct December 4 and December 15 embargo times at 08:30 EST.
+Revisions published later must retain their own knowledge time. Do not equate the
+headline unadjusted annual inflation change with seasonally adjusted CPIAUCSL,
+or today's revised BLS API values with dated releases. BigBrain's direct archive
+requests returned HTTP 403. No BLS market or macro artifact has been imported.
+[BLS copyright policy](https://www.bls.gov/bls/linksite.htm).
+
 ### Issuer corporate-action follow-up, 2026-12-11
 
 The existing Alpaca equity interval has 2,170 sessions per instrument. A bounded comparison
