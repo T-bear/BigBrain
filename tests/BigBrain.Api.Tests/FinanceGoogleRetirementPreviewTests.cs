@@ -163,7 +163,9 @@ public sealed class FinanceGoogleRetirementPreviewTests
         Assert.Equal(0, campaign.Unknown);
         Assert.DoesNotContain(reads, x => x.EndsWith(".close", StringComparison.Ordinal) || x.EndsWith(".volume", StringComparison.Ordinal) ||
             x.EndsWith(".result_json", StringComparison.Ordinal) || x.EndsWith(".event_json", StringComparison.Ordinal) ||
-            x.EndsWith(".snapshot_json", StringComparison.Ordinal) || x.EndsWith(".fill_json", StringComparison.Ordinal) || x.EndsWith(".point_json", StringComparison.Ordinal));
+            (x.EndsWith(".snapshot_json", StringComparison.Ordinal) && x != "learning_governance.snapshot_json") ||
+            x.EndsWith(".fill_json", StringComparison.Ordinal) || x.EndsWith(".point_json", StringComparison.Ordinal));
+        Assert.Contains("learning_governance.snapshot_json:emptyNativeSeed", result.CheckedRelations);
         var json = JsonSerializer.Serialize(result);
         Assert.DoesNotContain("PROTECTED_BODY", json, StringComparison.Ordinal);
         Assert.DoesNotContain("private-fixture-path", json, StringComparison.Ordinal);
@@ -197,6 +199,23 @@ public sealed class FinanceGoogleRetirementPreviewTests
         Assert.Equal(2, r.Sources.Length);
         f.Execute("UPDATE research_dataset_revisions SET candidate_id='unrelated-same-artifact' WHERE revision_id=$a", Preview.LegacyRevision);
         Assert.Contains("SourceExpansion:artifactAlsoReferencedByResearchRevision:" + Preview.LegacyRevision, f.Read().Findings);
+    }
+
+    [Fact]
+    public void OnlyTheExactEmptyLearningRootsAreCheckedWithoutSelectingTheirPayloads()
+    {
+        using var f = new Fixture();
+        var report = f.Read();
+        Assert.Contains("learning_governance.snapshot_json:emptyNativeSeed", report.CheckedRelations);
+        Assert.Contains("learning_finite_session.snapshot_json:emptyTable", report.CheckedRelations);
+        Assert.Contains("recurring_research_program.snapshot_json:emptyTable", report.CheckedRelations);
+
+        f.Execute("UPDATE learning_governance SET snapshot_json=replace(snapshot_json,'synthetic-momentum-family-v1','synthetic-momentum-family-v2')");
+        report = f.Read();
+        Assert.DoesNotContain("learning_governance.snapshot_json:emptyNativeSeed", report.CheckedRelations);
+        Assert.Contains("UnsupportedOrBoundExceeded:learning_governance.snapshot_json:emptyNativeSeed", report.Unverified);
+        Assert.Contains("learning_finite_session.snapshot_json:emptyTable", report.CheckedRelations);
+        Assert.Contains("recurring_research_program.snapshot_json:emptyTable", report.CheckedRelations);
     }
 
     [Fact]

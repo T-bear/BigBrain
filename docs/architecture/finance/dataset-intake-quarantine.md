@@ -600,9 +600,12 @@ and a time-budget exception for the direct `feature_values` relation. The previo
 bounded metadata pass checked 2,386,755 feature rows with zero direct scoped references.
 The preview still returns `ReviewOnly`, with copy and execution false.
 
-Output always says `PartialExactRelationsOnly`: learning governance/finite/recurring snapshots
-can embed price/results and are not read; native references outside supported configuration
-headers, embedded manifest/cache references,
+The learning checks compare the native empty governance seed and checksum in SQL without
+selecting the stored snapshot. They verify empty finite-session and recurring-program tables
+from singleton keys alone. A populated or changed root remains unverified.
+
+Output always states `PartialExactRelationsOnly`. Native references outside supported
+configuration headers, embedded manifest/cache references,
 further transitive references and uninspected tables remain explicitly unverified. Source or
 dependency drift is reported without expanding the selected candidates. Exit 0 means the
 supported preview completed without findings, 2 means findings, and 1 means no usable preview;

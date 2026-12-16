@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using BigBrain.Modules.Finance;
 using Microsoft.Data.Sqlite;
 
 namespace BigBrain.Api.Finance;
@@ -115,6 +116,7 @@ internal sealed class FinanceGoogleRetirementPreview
     private Report Inspect(int version, Identity workbook, Identity csv)
     {
         var sources = new[] { VerifySource(Workbook, workbook), VerifySource(Csv, csv) };
+        InspectLearningRoots();
         foreach (var row in Rows("dataset_candidates", "candidate_id", "artifact_sha256 IN ($a,$b)", workbook.ArtifactSha256, csv.ArtifactSha256))
             if (row[0] != Workbook && row[0] != Csv) findings.Add("SourceExpansion:artifactAlsoReferencedByCandidate:" + row[0]);
         foreach (var row in Rows("research_dataset_revisions", "revision_id,candidate_id", "artifact_sha256 IN ($a,$b)", workbook.ArtifactSha256, csv.ArtifactSha256))
@@ -177,7 +179,6 @@ internal sealed class FinanceGoogleRetirementPreview
         InspectRetainedConfigurations(targets);
         // Keep the expensive observation-level relation after the bounded catalog header check.
         featureIds.UnionWith(Direct("feature_values", "revision_id", "source_revision_id", revisionIds));
-        unverified.Add("UnverifiedReferences:learning_governance.snapshot_json; learning_finite_session.snapshot_json; recurring_research_program.snapshot_json (may embed price/result bodies).");
         if (featureIds.Count > 0 || evaluationIds.Count > 0 || predictions.Count > 0 || outcomes.Count > 0)
             findings.Add("DependencyDrift:featureRobustnessOrShadowReferences");
         foreach (var row in Rows("sqlite_master", "name", "type='table' AND name NOT LIKE 'sqlite_%'"))
@@ -186,6 +187,27 @@ internal sealed class FinanceGoogleRetirementPreview
         return new("PREVIEW", "PartialExactRelationsOnly", version, sources, datasets.ToArray(), relations.ToArray(),
             checkedRelations.Order(StringComparer.Ordinal).ToArray(), unverified.ToArray(), findings.Distinct(StringComparer.Ordinal).ToArray(),
             files.ToArray(), dispositions.ToArray(), BuildDecision(sources, datasets));
+    }
+
+    private void InspectLearningRoots()
+    {
+        TryRelation("learning_governance.snapshot_json:emptyNativeSeed", () =>
+        {
+            var empty = LearningLedgerSnapshot.Empty;
+            var expected = JsonSerializer.Serialize(empty, JsonSerializerOptions.Web);
+            var rows = Rows("learning_governance", "singleton", $"""
+                singleton=1 AND version='{LearningLedgerSnapshot.Contract}' AND checksum=$a AND
+                CASE WHEN length(CAST(snapshot_json AS BLOB))=length(CAST($b AS BLOB))
+                    THEN snapshot_json=$b ELSE 0 END
+                """, LearningIdentity.Hash(empty), expected, limit: 1);
+            if (rows.Count != 1) throw new InvalidDataException("Unverified native learning seed.");
+        });
+        foreach (var table in new[] { "learning_finite_session", "recurring_research_program" })
+            TryRelation(table + ".snapshot_json:emptyTable", () =>
+            {
+                if (Rows(table, "singleton", limit: 1).Count != 0)
+                    throw new InvalidDataException("Nonempty learning storage requires separate lineage review.");
+            });
     }
 
     private Source VerifySource(string id, Identity expected)
