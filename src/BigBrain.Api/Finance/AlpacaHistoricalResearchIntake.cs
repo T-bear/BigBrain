@@ -55,7 +55,7 @@ internal sealed class AlpacaHistoricalResearchIntake : IDisposable
         // Resolve every requested session before transport, including gaps in effective-dated identity.
         for (var day = from; day <= to; day = day.AddDays(1))
         {
-            if (!UsMarketCalendar.IsSession(day)) continue;
+            if (!scope.IsSession(day)) continue;
             var resolved = mappings.Resolve(Provider, scope.Dataset, mapping.ProviderReference, mapping.Mic, day);
             if (resolved.Mapping != mapping || resolved.Instrument.Id != mapping.InstrumentId ||
                 resolved.Instrument.Type != scope.Type || resolved.Instrument.Currency.Code != "USD" ||
@@ -81,7 +81,7 @@ internal sealed class AlpacaHistoricalResearchIntake : IDisposable
                 var url = "https://data.alpaca.markets/v2/stocks/" + mapping.ProviderReference +
                     "/bars?timeframe=1Day&feed=sip&adjustment=raw&asof=2026-12-03&sort=asc&limit=10000&start=" +
                     Uri.EscapeDataString(from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "T00:00:00Z") +
-                    "&end=" + Uri.EscapeDataString((to == scope.Latest ? new DateOnly(2025, 8, 11) : to.AddDays(1)).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "T00:00:00Z") +
+                    "&end=" + Uri.EscapeDataString(scope.RequestEnd(to).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + "T00:00:00Z") +
                     (cursor is null ? "" : "&page_token=" + Uri.EscapeDataString(cursor));
                 using var request = new HttpRequestMessage(HttpMethod.Get, url);
                 request.Headers.Add("APCA-API-KEY-ID", _credentials.ApiKey);
@@ -119,7 +119,7 @@ internal sealed class AlpacaHistoricalResearchIntake : IDisposable
                         throw new InvalidDataException("Historical Alpaca source timestamp rejected.");
                     var local = TimeZoneInfo.ConvertTime(timestamp, NewYork);
                     var day = DateOnly.FromDateTime(local.DateTime);
-                    if (local.TimeOfDay != TimeSpan.Zero || day < from || day > to || !UsMarketCalendar.IsSession(day) ||
+                    if (local.TimeOfDay != TimeSpan.Zero || day < from || day > to || !scope.IsSession(day) ||
                         rows.Count > 0 && day <= rows[^1].Date || rows.Count >= 3000)
                         throw new InvalidDataException("Historical Alpaca session, ordering or duplicate rejected.");
                     var o = Number(bar, "o"); var h = Number(bar, "h"); var l = Number(bar, "l"); var c = Number(bar, "c"); var v = Number(bar, "v");

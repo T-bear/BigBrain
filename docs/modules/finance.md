@@ -341,6 +341,51 @@ preserved default constructor recovery. Static dispatch/order checks and `git di
 passed. The initial `dotnet test` invocation was blocked by sandbox IPC permissions; the
 successful build and in-process run above avoid that IPC dependency. CI and runtime are not claimed.
 
+## Fixed index-proxy intake — isolated verification, 2026-12-16
+
+The existing explicit
+`finance-alpaca-historical-import DIA --acquire` / `finance-alpaca-historical-import ONEQ --acquire`
+maintenance CLI now resolves two fixed ETF identities outside the unchanged eight-instrument
+EODHD watchlist. The existing enable gate, initialized SQLite catalog, permanent per-symbol
+execution claim, receipt, ingestion pipeline and storage are reused. No new SDK, schema,
+worker, API or generic universe. These command forms document capability, not a live run order.
+
+`AlpacaHistoricalResearchScope.IndexProxy` pins inclusive 2016-01-04–2026-12-14, exclusive
+request end 2026-12-15 UTC, SIP/raw/1Day and `asof=2026-12-03`. Old ETF/equity product,
+policy, request-window behavior and scheduler remain unchanged. US session validation now
+uses the existing scoped ETF calendar with the 2025-01-09 exceptional closure. The original
+calendar for other datasets and backtests is preserved.
+Missing sessions are counted, never filled. Existing stored revisions are not rewritten.
+
+[Provider/identity/probe evidence](../architecture/finance/market-data-provider-selection.md#fixed-diaoneq-fund-proxies--owner-evidence-2026-12-16)
+records the actual scoped checks under the approved Data Foundation mandate. A separate product/version and mandate evidence `DATA-FOUNDATION-2026-12-03-ALPACA-INDEX-PROXIES`
+remain in sealed lineage. Raw prices and volumes, including ONEQ's April 8, 2021 split,
+are retained without repair. Both funds distribute income; these are fund proxies, not index levels.
+
+Only `ExploratoryStatistics` for raw price/volume/reference diagnostics is permitted.
+Catalog reload re-applies purpose restrictions independently of persisted capability flags;
+bounded backtest and campaign entry points recheck current capability, and candidate eligibility
+also rejects return use. Existing pinned issuer/ETF replays cannot select these products.
+No within-range return, regime, learning, adjusted-price or exact-index-return eligibility.
+Canonical promotion remains false and no adaptive ledger admission is granted.
+
+Verification on 2026-12-16: PASS, focused API test-project Release build (`--no-restore`,
+zero warnings/errors) after offline restore from cached packages with an empty local source.
+PASS: `FinanceAlpacaHistoricalResearch*`, 69 tests, zero failures/skips; separately PASS:
+`FinanceResearchDatasetTests.EligibilitySeparatesOwnerApprovalExternalRightsAndSemanticPurpose`,
+1 test. The xUnit class and method filters were run separately (combining them selects zero tests).
+Fixtures verify exact window/end inclusion, 2,753 calendar sessions, raw split preservation,
+stale-capability reload denial, backtest/campaign/learning denial, explicit proxy CLI claims,
+legacy ETF receipt hashes/backtest checksum and old scope/rights rejection. `git diff --check`: PASS.
+The actual native intake ran against an isolated catalog with the existing market-data
+configuration. DIA and ONEQ each stored 2,753 raw observations from January 4, 2016 through
+December 14, 2026, with zero missing sessions and separate immutable revisions. The native
+backtest command rejected both revisions. Canonical and backtest tables remained empty, and
+SQLite quick_check passed. The two measured retrieval artifacts are
+`31c0198af4470730bf6ef6d099069138b78ecb5f138a6cc1ea82c972d529b823` (DIA) and
+`3899d9271fa169026282f76de4d9db2814a93fe2b5a32185aa3dde7f9593bf6d` (ONEQ).
+Production acquisition and deployment remain pending.
+
 ## Fixed five-equity extension — local implementation, 2026-12-10
 
 Deployed and verified on 2026-12-11 through PR #150. [Actual runtime evidence](../architecture/finance/dataset-intake-quarantine.md#alpaca-equity-history--production-verification-2026-12-11).
