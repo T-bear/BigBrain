@@ -168,3 +168,35 @@ class FinanceJnjDividendReleaseTests(unittest.TestCase):
         with patch.object(d, 'command', side_effect=changed):
             with self.assertRaisesRegex(d.Blocked, 'JnjDividendSourceChanged'):
                 d.latency_source_contract(self.candidate)
+
+
+class FinanceJpmXomDividendReleaseTests(unittest.TestCase):
+    candidate = '7c289588d45cdc68b6d58268e01bb3370a118bd1'
+
+    def test_exact_overlay_preserves_jnj_and_settings(self):
+        with patch.object(d, 'command', side_effect=local_git):
+            plan = d.latency_source_contract(self.candidate)
+            overlay = list(d.latency_release_changes(self.candidate, plan))
+            prior = list(d.latency_release_changes(d.JPM_XOM_DIVIDEND_BASE, plan['priorSourcePlan']))
+            self.assertEqual(overlay[:-5], prior)
+            self.assertEqual({path for path, _, _ in overlay[-5:]}, set(d.JPM_XOM_DIVIDEND_BLOBS))
+            self.assertEqual(plan['runtimeSettings'], {})
+            composed = {}
+            for path, before, after in overlay:
+                if path in composed:
+                    self.assertEqual(composed[path], before, path)
+                composed[path] = after
+            self.assertIn(b'finance.research.httpExecutionDisabled', composed[d.ETF_REGIME_PATH])
+            self.assertIn(b'finance-jnj-dividend-replay', composed[d.JNJ_DIVIDEND_PATH])
+            with self.assertRaisesRegex(d.Blocked, 'JpmXomDividendSettingsChanged'):
+                d.require_preserved_eodhd_setting(plan, True)
+
+    def test_rejects_unexpected_build_inputs(self):
+        def changed(args, **kwargs):
+            result = local_git(args, **kwargs)
+            if args[:5] == ['git', 'diff', '--name-only', d.JPM_XOM_DIVIDEND_BASE, self.candidate]:
+                return result + b'src/BigBrain.Web/package.json\n'
+            return result
+        with patch.object(d, 'command', side_effect=changed):
+            with self.assertRaisesRegex(d.Blocked, 'JpmXomDividendSourceChanged'):
+                d.latency_source_contract(self.candidate)

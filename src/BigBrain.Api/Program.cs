@@ -44,12 +44,24 @@ public partial class Program
         }
         var aaplSplit = FinanceAaplSplitReplay.IsCommand(args);
         var jnjDividend = FinanceJnjDividendReplay.IsCommand(args);
+        var jpmDividend = FinanceJpmDividendReplay.IsCommand(args);
+        var xomDividend = FinanceXomDividendReplay.AcceptedXom.IsCommand(args);
         var msftDividend = args.Length > 0 && args[0].StartsWith(FinanceMsftDividendReplay.Command, StringComparison.Ordinal);
         var alpacaHistorical = FinanceAlpacaHistoricalResearchCommand.IsCommand(args);
         var historical = FinanceHistoricalResearchCommand.IsCommand(args);
         var enrollment = FinanceRecurringMaintenanceCommand.IsCommand(args);
         var oneShot = FinanceObservationMaintenanceCommand.IsCommand(args);
-        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = oneShot || enrollment || historical || alpacaHistorical || msftDividend || aaplSplit || jnjDividend ? [] : args, ApplicationName = typeof(Program).Assembly.FullName });
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = oneShot || enrollment || historical || alpacaHistorical || msftDividend || aaplSplit || jnjDividend || jpmDividend || xomDividend ? [] : args, ApplicationName = typeof(Program).Assembly.FullName });
+        if (xomDividend)
+        {
+            Environment.ExitCode = FinanceXomDividendReplay.AcceptedXom.Run(args, builder.Configuration, TimeProvider.System, Console.Out);
+            return;
+        }
+        if (jpmDividend)
+        {
+            Environment.ExitCode = FinanceJpmDividendReplay.Run(args, builder.Configuration, TimeProvider.System, Console.Out);
+            return;
+        }
         if (jnjDividend)
         {
             Environment.ExitCode = FinanceJnjDividendReplay.Run(args, builder.Configuration, TimeProvider.System, Console.Out);
