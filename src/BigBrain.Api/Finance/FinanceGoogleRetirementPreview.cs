@@ -19,6 +19,10 @@ internal sealed class FinanceGoogleRetirementPreview
     internal const int MaximumJsonBytes = 262_144;
     private const int MaximumRows = 10_000;
     private const int MaximumMetadataBytes = 8_388_608;
+    internal const int MaximumConfigurationHeaderBytes = 32_768;
+    internal const int MaximumConfigurationHeaderTotalBytes = 16_777_216;
+    private const int MaximumConfigurationHeaders = 2_500;
+    internal const string RetainedConfigurationRelation = "backtest_runs.result_json.configuration:retainedNativeHeaders";
     private static readonly JsonSerializerOptions OutputJson = new(JsonSerializerDefaults.Web) { WriteIndented = true };
     internal sealed record Identity(string Source, string ArtifactSha256);
     internal sealed record Source(string CandidateId, string PersistedSource, string ArtifactSha256,
@@ -41,7 +45,7 @@ internal sealed class FinanceGoogleRetirementPreview
     private readonly HashSet<string> inspectedTables = new(StringComparer.Ordinal);
     private readonly List<string> unverified = [
         "Raw custody, source/drop markers, staged files, prior copies and all backups: metadata plan only; not opened or reverified.",
-        "UninspectedColumns:backtest_runs.result_json; robustness_evaluations.result_json; backtest_catalog_projection.summary_json; dataset_candidates.manifest_json/validation_json; research_campaigns.scorecard_json; other unlisted columns.",
+        "UninspectedColumns:backtest_runs.result_json (known legacy run and all content after retained configuration headers); robustness_evaluations.result_json; backtest_catalog_projection.summary_json; dataset_candidates.manifest_json/validation_json; research_campaigns.scorecard_json; other unlisted columns.",
         "Further transitive/encoded references and unknown schema extensions: unverified; listed relations are not a complete closure.",
         "SQLite deleted pages/WAL custody and erasure: not assessed; no deletion or copy safety conclusion."
     ];
@@ -90,7 +94,7 @@ internal sealed class FinanceGoogleRetirementPreview
         var watch = Stopwatch.StartNew();
         var steps = 0;
         SQLitePCL.raw.sqlite3_progress_handler(c.Handle, 1000,
-            _ => ++steps > 50_000 || watch.Elapsed > TimeSpan.FromSeconds(15) ? 1 : 0, null);
+            _ => ++steps > 50_000 || watch.Elapsed > TimeSpan.FromSeconds(30) ? 1 : 0, null);
         try
         {
             // This first read establishes the snapshot, including for all subsequent schema checks.
@@ -142,7 +146,7 @@ internal sealed class FinanceGoogleRetirementPreview
             if (Count("dataset_candidate_files", "candidate_id=$a AND sha256=$b", Workbook, hash) == 0)
                 findings.Add("UnverifiedExtractedWorkbookArtifactReference");
 
-        // Only explicit lineage metadata is read. Never select backtest/robustness result_json or value bodies.
+        // Only explicit lineage metadata is selected; retained configuration headers are read separately below.
         var runIds = JsonLineage("backtest_runs", "run_id", "market_revisions_json", revisionIds,
             "feature_revision_id", [], LegacyRun);
         if (!runIds.Contains(LegacyRun)) findings.Add("LegacyRunMissingOrUnlinked");
@@ -166,7 +170,12 @@ internal sealed class FinanceGoogleRetirementPreview
         var campaigns = MetadataReferences("research_campaigns", "campaign_id", ["definition_json", "results_json"], targets);
         if (!campaigns.Contains(LegacyCampaign)) findings.Add("LegacyCampaignMissingOrUnlinked");
         if (campaigns.Any(x => x != LegacyCampaign)) findings.Add("DependencyDrift:additionalCampaigns");
-        // A final bounded metadata query cannot hide earlier indexed and campaign evidence.
+        targets.UnionWith(campaigns);
+        targets.Add(LegacyRun);
+        targets.Add(LegacyCampaign);
+        targets.Add(LegacyRevision);
+        InspectRetainedConfigurations(targets);
+        // Keep the expensive observation-level relation after the bounded catalog header check.
         featureIds.UnionWith(Direct("feature_values", "revision_id", "source_revision_id", revisionIds));
         unverified.Add("UnverifiedReferences:learning_governance.snapshot_json; learning_finite_session.snapshot_json; recurring_research_program.snapshot_json (may embed price/result bodies).");
         if (featureIds.Count > 0 || evaluationIds.Count > 0 || predictions.Count > 0 || outcomes.Count > 0)
@@ -313,6 +322,126 @@ internal sealed class FinanceGoogleRetirementPreview
         return value.EnumerateArray().Select(x => x.GetString()!).ToArray();
     }
 
+    private void InspectRetainedConfigurations(HashSet<string> targets)
+    {
+        TryRelation(RetainedConfigurationRelation, () =>
+        {
+            // Metadata shares the existing bounds. Header I/O has its own smaller row and byte budget.
+            var rows = Rows("backtest_runs", "rowid,run_id,checksum," + BoundedJson("market_revisions_json"),
+                "run_id<>$a ORDER BY rowid", LegacyRun, limit: MaximumConfigurationHeaders, configurationMetadata: true);
+            if (rows.Count > MaximumConfigurationHeaders) throw new InvalidDataException("Header row bound exceeded.");
+            var bytes = 0;
+            foreach (var row in rows)
+            {
+                using var markets = Parse(row[3]);
+                using var blob = new SqliteBlob(connection, "backtest_runs", "result_json", Number(row[0]), readOnly: true);
+                using var header = ReadConfigurationHeader(blob, ref bytes);
+                var root = header.RootElement;
+                var configuration = root.GetProperty("configuration");
+                // Exact native spelling and one unambiguous lineage field; unknown casing is unsupported.
+                var marketFields = configuration.EnumerateObject()
+                    .Where(x => x.Name.Equals("marketRevisionIds", StringComparison.OrdinalIgnoreCase)).ToArray();
+                if (root.GetProperty("runId").GetString() != row[1] || root.GetProperty("checksum").GetString() != row[2] ||
+                    marketFields.Length != 1 || marketFields[0].Name != "marketRevisionIds" ||
+                    !StringArray(marketFields[0].Value).SequenceEqual(StringArray(markets.RootElement), StringComparer.Ordinal))
+                    throw new InvalidDataException("Native header metadata mismatch.");
+                var matches = new HashSet<string>(StringComparer.Ordinal);
+                FindConfigurationReferences(configuration, targets, matches);
+                if (matches.Count == 0) continue;
+                relations.Add(new(RetainedConfigurationRelation, row[1], matches.Order(StringComparer.Ordinal).ToArray(), 1, row[2]));
+                findings.Add("DependencyDrift:retainedBacktestConfiguration:" + row[1]);
+            }
+        });
+    }
+
+    // Read exactly through the third property's closing brace, without buffering any result-body suffix.
+    // The native writer uses this fixed order. Validate each name before reading its value.
+    internal static JsonDocument ReadConfigurationHeader(Stream blob, ref int totalBytes)
+    {
+        var buffer = new byte[MaximumConfigurationHeaderBytes + 1];
+        var count = 0;
+        var single = new byte[1];
+        var total = totalBytes;
+        byte ReadByte()
+        {
+            if (count == MaximumConfigurationHeaderBytes || total >= MaximumConfigurationHeaderTotalBytes)
+                throw new InvalidDataException("Configuration header byte bound exceeded.");
+            if (blob.Read(single, 0, 1) != 1) throw new InvalidDataException("Incomplete configuration header.");
+            total++;
+            return buffer[count++] = single[0];
+        }
+        byte Next()
+        {
+            byte value;
+            do { value = ReadByte(); } while (value is (byte)' ' or (byte)'\t' or (byte)'\r' or (byte)'\n');
+            return value;
+        }
+        void Expect(byte value)
+        {
+            if (Next() != value) throw new InvalidDataException("Unsupported configuration header.");
+        }
+        string ReadString()
+        {
+            Expect((byte)'"');
+            var start = count - 1;
+            while (true)
+            {
+                var value = ReadByte();
+                if (value == (byte)'\\') { ReadByte(); continue; }
+                if (value == (byte)'"') break;
+            }
+            return JsonSerializer.Deserialize<string>(buffer.AsSpan(start, count - start))!;
+        }
+        try
+        {
+            Expect((byte)'{');
+            foreach (var name in new[] { "runId", "checksum", "configuration" })
+            {
+                if (name != "runId") Expect((byte)',');
+                if (ReadString() != name) throw new InvalidDataException("Unsupported configuration header order.");
+                Expect((byte)':');
+                if (name != "configuration") { ReadString(); continue; }
+                Expect((byte)'{');
+                var depth = 1;
+                var inString = false;
+                while (depth != 0)
+                {
+                    var value = ReadByte();
+                    if (inString && value == (byte)'\\') { ReadByte(); continue; }
+                    if (value == (byte)'"') { inString = !inString; continue; }
+                    if (inString) continue;
+                    if (value is (byte)'{' or (byte)'[') depth++;
+                    if (value is (byte)'}' or (byte)']') depth--;
+                    if (depth > 63) throw new InvalidDataException("Configuration depth exceeded.");
+                }
+            }
+            // Close only our synthetic envelope. JsonDocument validates UTF-8, escapes and nested JSON.
+            buffer[count] = (byte)'}';
+            return JsonDocument.Parse(buffer.AsMemory(0, count + 1), new JsonDocumentOptions { MaxDepth = 64 });
+        }
+        finally { totalBytes = total; }
+    }
+
+    private static void FindConfigurationReferences(JsonElement value, HashSet<string> targets, HashSet<string> matches)
+    {
+        switch (value.ValueKind)
+        {
+            case JsonValueKind.String:
+                if (targets.Contains(value.GetString()!)) matches.Add(value.GetString()!);
+                break;
+            case JsonValueKind.Array:
+                foreach (var item in value.EnumerateArray()) FindConfigurationReferences(item, targets, matches);
+                break;
+            case JsonValueKind.Object:
+                foreach (var property in value.EnumerateObject())
+                {
+                    if (targets.Contains(property.Name)) matches.Add(property.Name);
+                    FindConfigurationReferences(property.Value, targets, matches);
+                }
+                break;
+        }
+    }
+
     private static ResearchCampaignDisposition? ReadDisposition(JsonElement result)
     {
         if (!result.TryGetProperty("disposition", out var value)) return null;
@@ -386,15 +515,18 @@ internal sealed class FinanceGoogleRetirementPreview
         return count;
     }
 
-    private List<string[]> Rows(string table, string columns, string where = "1=1", string? a = null, string? b = null)
+    private List<string[]> Rows(string table, string columns, string where = "1=1", string? a = null, string? b = null, int limit = MaximumRows,
+        bool configurationMetadata = false)
     {
         // Names are code constants; values are always bound. No user-supplied SQL/connection string.
         using var command = connection.CreateCommand();
-        command.CommandText = $"SELECT {columns} FROM {table} WHERE {where} LIMIT {MaximumRows + 1}";
+        command.CommandText = $"SELECT {columns} FROM {table} WHERE {where} LIMIT {limit + 1}";
         if (a is not null) command.Parameters.AddWithValue("$a", a);
         if (b is not null) command.Parameters.AddWithValue("$b", b);
         using var reader = command.ExecuteReader();
         var result = new List<string[]>();
+        var configurationBytes = 0;
+        ref var bytes = ref (configurationMetadata ? ref configurationBytes : ref metadataBytes);
         while (reader.Read())
         {
             if (++rowsRead > MaximumRows) throw new InvalidDataException("Metadata row bound exceeded.");
@@ -403,8 +535,8 @@ internal sealed class FinanceGoogleRetirementPreview
             {
                 // GetBytes is not available for TEXT; SQL caps JSON before it reaches this reader.
                 row[i] = reader.IsDBNull(i) ? "" : Convert.ToString(reader.GetValue(i), CultureInfo.InvariantCulture)!;
-                metadataBytes = checked(metadataBytes + System.Text.Encoding.UTF8.GetByteCount(row[i]));
-                if (row[i].Length > MaximumJsonBytes || metadataBytes > MaximumMetadataBytes)
+                bytes = checked(bytes + Encoding.UTF8.GetByteCount(row[i]));
+                if (row[i].Length > MaximumJsonBytes || bytes > MaximumMetadataBytes)
                     throw new InvalidDataException("Metadata byte bound exceeded.");
             }
             result.Add(row);

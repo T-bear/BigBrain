@@ -1,6 +1,8 @@
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using BigBrain.Api.Finance;
+using BigBrain.Modules.Finance;
 using Microsoft.Data.Sqlite;
 using Preview = BigBrain.Api.Finance.FinanceGoogleRetirementPreview;
 
@@ -8,6 +10,118 @@ namespace BigBrain.Api.Tests;
 
 public sealed class FinanceGoogleRetirementPreviewTests
 {
+    [Fact]
+    public void RetainedNativeHeaderIsCheckedWithoutReadingLargeResultBodyOrChangingStore()
+    {
+        using var f = new Fixture();
+        var configuration = new BacktestRunConfiguration(["unrelated-revision"], "unrelated-feature",
+            new("buy-and-hold", "v1"), new Dictionary<string, decimal>(), "fixture-model", BacktestCostModel.Zero,
+            100, ["FIXTURE"], new(2026, 1, 1), new(2026, 1, 2), "fixture-sizing", 1);
+        var result = new BacktestResult("unrelated-run", "fixture", configuration, null!, [], [], [], "fixture", []);
+        f.Execute("UPDATE backtest_runs SET result_json=$a WHERE run_id='unrelated-run'",
+            JsonSerializer.Serialize(result, JsonSerializerOptions.Web));
+        // Larger than SQLite's preview length limit. A full-column read would fail.
+        f.Execute("UPDATE backtest_runs SET result_json=result_json || hex(zeroblob(524288)) WHERE run_id='unrelated-run'");
+        var before = SHA256.HashData(File.ReadAllBytes(f.Path));
+        var report = f.Read();
+        Assert.Contains(Preview.RetainedConfigurationRelation, report.CheckedRelations);
+        Assert.DoesNotContain(report.Unverified, x => x.EndsWith(Preview.RetainedConfigurationRelation, StringComparison.Ordinal));
+        Assert.DoesNotContain(report.Relations, x => x.Table == Preview.RetainedConfigurationRelation);
+        Assert.False(report.Decision.ExecutionAuthorized || report.Decision.CopyRestoreSafe);
+        Assert.Equal(before, SHA256.HashData(File.ReadAllBytes(f.Path)));
+    }
+
+    [Theory]
+    [InlineData("$.runId", "different-run")]
+    [InlineData("$.checksum", "different-checksum")]
+    [InlineData("$.configuration.marketRevisionIds[0]", "different-revision")]
+    public void MismatchedNativeHeaderMetadataIsUnverified(string path, string value)
+    {
+        using var f = new Fixture();
+        SetRetainedHeader(f, "{\"marketRevisionIds\":[\"unrelated-revision\"]}");
+        f.Execute($"UPDATE backtest_runs SET result_json=json_set(result_json,'{path}',$a) WHERE run_id='unrelated-run'", value);
+        AssertHeaderUnverified(f.Read());
+    }
+
+    [Fact]
+    public void ConfigurationMatchesDecodedExactIdentitiesInNestedValuesAndPropertyNames()
+    {
+        using var f = new Fixture();
+        var encodedRevision = Preview.LegacyRevision.Replace("research", "\\u0072esearch", StringComparison.Ordinal);
+        var encodedCandidate = Preview.Csv.Replace("owner", "\\u006fwner", StringComparison.Ordinal);
+        SetRetainedHeader(f, "{\"marketRevisionIds\":[\"unrelated-revision\"],\"nested\":[{\"" + encodedCandidate +
+            "\":[\"" + encodedRevision + "\",\"" + Preview.LegacyCampaign + "\",\"" + Preview.LegacyRun +
+            "\"]}],\"nearMiss\":\"" + Preview.Workbook + "-suffix\",\"caseMiss\":\"" + Preview.Workbook.ToUpperInvariant() + "\"}");
+        var report = f.Read();
+        Assert.Contains(Preview.RetainedConfigurationRelation, report.CheckedRelations);
+        var relation = Assert.Single(report.Relations, x => x.Table == Preview.RetainedConfigurationRelation);
+        Assert.Equal(new[] { Preview.Csv, Preview.LegacyRevision, Preview.LegacyCampaign, Preview.LegacyRun }.Order(StringComparer.Ordinal), relation.References);
+        Assert.Contains("DependencyDrift:retainedBacktestConfiguration:unrelated-run", report.Findings);
+        Assert.False(report.Decision.ExecutionAuthorized || report.Decision.CopyRestoreSafe);
+    }
+
+    [Theory]
+    [InlineData("{\"RunId\":\"unrelated-run\"}")]
+    [InlineData("{\"checksum\":\"fixture\",\"runId\":\"unrelated-run\",\"configuration\":{}}")]
+    [InlineData("{\"runId\":\"unrelated-run\",\"checksum\":\"fixture\",\"configuration\":{\"MarketRevisionIds\":[\"unrelated-revision\"]}}")]
+    [InlineData("{\"runId\":\"unrelated-run\",\"checksum\":\"fixture\",\"configuration\":{\"marketRevisionIds\":[\"unrelated-revision\"],\"marketRevisionIds\":[\"unrelated-revision\"]}}")]
+    public void UnsupportedNativeHeaderCannotClaimCoverage(string json)
+    {
+        using var f = new Fixture();
+        f.Execute("UPDATE backtest_runs SET result_json=$a WHERE run_id='unrelated-run'", json);
+        AssertHeaderUnverified(f.Read());
+    }
+
+    [Fact]
+    public void HeaderByteBoundsStopBeforeSuffixAndDoNotClaimCoverage()
+    {
+        const string prefix = "{\"runId\":\"unrelated-run\",\"checksum\":\"fixture\",\"configuration\":{\"marketRevisionIds\":[\"unrelated-revision\"]";
+        var exactHeader = prefix + new string(' ', Preview.MaximumConfigurationHeaderBytes - prefix.Length - 1) + "}";
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(exactHeader + ",\"metrics\":PROTECTED_BODY"));
+        var bytes = Preview.MaximumConfigurationHeaderTotalBytes - Preview.MaximumConfigurationHeaderBytes;
+        using var header = Preview.ReadConfigurationHeader(stream, ref bytes);
+        Assert.Equal(Preview.MaximumConfigurationHeaderBytes, stream.Position);
+        Assert.Equal(Preview.MaximumConfigurationHeaderTotalBytes, bytes);
+        Assert.Throws<InvalidDataException>(() => Preview.ReadConfigurationHeader(stream, ref bytes));
+        Assert.Equal(Preview.MaximumConfigurationHeaderBytes, stream.Position);
+        stream.Position = 0;
+        bytes = Preview.MaximumConfigurationHeaderTotalBytes - 1;
+        Assert.Throws<InvalidDataException>(() => Preview.ReadConfigurationHeader(stream, ref bytes));
+        Assert.Equal(1, stream.Position);
+        Assert.Equal(Preview.MaximumConfigurationHeaderTotalBytes, bytes);
+
+        using var f = new Fixture();
+        f.Execute("UPDATE backtest_runs SET result_json=$a WHERE run_id='unrelated-run'", prefix + new string(' ', Preview.MaximumConfigurationHeaderBytes) + "}}");
+        AssertHeaderUnverified(f.Read());
+    }
+
+    [Fact]
+    public void HeaderRowBoundIsIndependentOfMetadataRowBound()
+    {
+        using var f = new Fixture();
+        SetRetainedHeader(f, "{\"marketRevisionIds\":[\"unrelated-revision\"]}");
+        f.Execute("""
+            WITH RECURSIVE n(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i<2500)
+            INSERT INTO backtest_runs
+            SELECT 'retained-' || i,checksum,strategy_id,strategy_version,cost_model,feature_revision_id,
+                   market_revisions_json,from_date,to_date,result_json,created_utc
+            FROM backtest_runs,n WHERE run_id='unrelated-run'
+            """);
+        AssertHeaderUnverified(f.Read());
+    }
+
+    private static void SetRetainedHeader(Fixture fixture, string configuration) => fixture.Execute(
+        "UPDATE backtest_runs SET result_json=$a WHERE run_id='unrelated-run'",
+        "{\"runId\":\"unrelated-run\",\"checksum\":\"fixture\",\"configuration\":" + configuration + "}");
+
+    private static void AssertHeaderUnverified(Preview.Report report)
+    {
+        Assert.Contains("UnsupportedOrBoundExceeded:" + Preview.RetainedConfigurationRelation, report.Unverified);
+        Assert.DoesNotContain(Preview.RetainedConfigurationRelation, report.CheckedRelations);
+        Assert.Equal("PartialExactRelationsOnly", report.Coverage);
+        Assert.False(report.Decision.ExecutionAuthorized || report.Decision.CopyRestoreSafe);
+    }
+
     [Fact]
     public void ExactMetadataPreviewIsBoundedReadOnlyAndPreservesUnrelatedData()
     {

@@ -576,13 +576,33 @@ run/campaign checksums remain unchanged. No source display-name search selects c
 One deferred read snapshot covers the shared schema guard (99 or the exact compatible 100
 pilot), metadata identity checks, canonical-promotion references, row counts, feature and native
 backtest lineage, robustness run/source references, shadow references and bounded campaign
-definition/result metadata. Limits are 15 seconds / 50 million SQLite VM steps, 10,000 returned
+definition/result metadata. Limits are 30 seconds / 50 million SQLite VM steps, 10,000 returned
 metadata rows, 8 MiB cumulative metadata, 256 KiB per JSON field and depth 64. Oversized or
 unsupported metadata is reported, never treated as zero dependencies. Observation values and
 native result/event/fill/curve bodies are not selected; campaign JSON is never emitted wholesale.
 
+Retained configuration check (2026-12-16): the preview can qualify the exact retained native
+backtest configuration relation through read-only `SqliteBlob` access. It excludes the known
+legacy run and reads only the fixed first properties `runId`, `checksum`, `configuration`,
+stopping at the configuration's closing brace. Run ID, checksum and ordered market revision
+IDs must agree with native row metadata. Decoded strings and property names throughout the
+configuration are compared with exact scoped identities. Header reads are independently bounded
+to 2,500 rows, 32 KiB per row and 16 MiB total, with an independent 8 MiB limit for the
+corresponding native row metadata.
+Only a completely supported pass adds `backtest_runs.result_json.configuration:retainedNativeHeaders`
+to checked relations. Unknown layouts, metadata mismatches and limits remain unverified, never
+zero-reference evidence. No full result validation or checksum recomputation is claimed.
+The schema 99 read-only candidate completed this relation on BigBrain without a match.
+An independent bounded reader verified 1,838 retained headers against the same source
+and confirmed zero exact matches. The known held GOOG result and all result bodies were
+outside the native preview. The candidate reported `UnverifiedExtractedWorkbookArtifactReference`
+and a time-budget exception for the direct `feature_values` relation. The previous separate
+bounded metadata pass checked 2,386,755 feature rows with zero direct scoped references.
+The preview still returns `ReviewOnly`, with copy and execution false.
+
 Output always says `PartialExactRelationsOnly`: learning governance/finite/recurring snapshots
-can embed price/results and are not read; embedded native result/manifest/cache references,
+can embed price/results and are not read; native references outside supported configuration
+headers, embedded manifest/cache references,
 further transitive references and uninspected tables remain explicitly unverified. Source or
 dependency drift is reported without expanding the selected candidates. Exit 0 means the
 supported preview completed without findings, 2 means findings, and 1 means no usable preview;
