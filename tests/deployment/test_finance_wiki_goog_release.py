@@ -137,3 +137,34 @@ class FinanceAaplSplitReleaseTests(unittest.TestCase):
         with patch.object(d, 'command', side_effect=changed):
             with self.assertRaisesRegex(d.Blocked, 'AaplSplitSourceChanged'):
                 d.latency_source_contract(self.candidate)
+
+
+class FinanceJnjDividendReleaseTests(unittest.TestCase):
+    candidate = '48cc90add6ecaf752bae0e0a735890cdd2f6d496'
+
+    def test_exact_overlay_preserves_aapl_and_settings(self):
+        with patch.object(d, 'command', side_effect=local_git):
+            plan = d.latency_source_contract(self.candidate)
+            overlay = list(d.latency_release_changes(self.candidate, plan))
+            prior = list(d.latency_release_changes(d.JNJ_DIVIDEND_BASE, plan['priorSourcePlan']))
+            self.assertEqual(overlay[:-4], prior)
+            self.assertEqual({path for path, _, _ in overlay[-4:]}, set(d.JNJ_DIVIDEND_BLOBS))
+            self.assertEqual(plan['runtimeSettings'], {})
+            composed = {}
+            for path, before, after in overlay:
+                if path in composed:
+                    self.assertEqual(composed[path], before, path)
+                composed[path] = after
+            self.assertIn(b'finance.research.httpExecutionDisabled', composed[d.ETF_REGIME_PATH])
+            with self.assertRaisesRegex(d.Blocked, 'JnjDividendSettingsChanged'):
+                d.require_preserved_eodhd_setting(plan, True)
+
+    def test_rejects_unexpected_build_inputs(self):
+        def changed(args, **kwargs):
+            result = local_git(args, **kwargs)
+            if args[:5] == ['git', 'diff', '--name-only', d.JNJ_DIVIDEND_BASE, self.candidate]:
+                return result + b'src/BigBrain.Web/package.json\n'
+            return result
+        with patch.object(d, 'command', side_effect=changed):
+            with self.assertRaisesRegex(d.Blocked, 'JnjDividendSourceChanged'):
+                d.latency_source_contract(self.candidate)

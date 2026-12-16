@@ -1,5 +1,43 @@
 # Finance module
 
+## JNJ issuer cash-dividend preview — isolated candidate, 2026-12-16
+
+`finance-jnj-dividend-preview <SOURCE_PATH> --evidence-utc <UTC_ROUND_TRIP_TIMESTAMP>`
+is an early read-only command using the existing Finance database/quarantine configuration.
+It hashes the caller's local [JNJ press release](https://www.jnj.com/media-center/press-releases/johnson-johnson-announces-63rd-consecutive-year-of-dividend-increase-raises-quarterly-dividend-by-4-8)
+against `2afb6c7d5cfc84c0e6d539fc154355daec32d31dc47fa6df96d5988fcfea7c5c` without retaining
+the source bytes. The official issuer newsroom response was hashed on BigBrain, and
+[SEC Exhibit 99.3](https://www.sec.gov/Archives/edgar/data/200406/000020040625000110/a2025q1exhibit993.htm)
+independently corroborates the event. Evidence time must be explicit UTC,
+after the historical window and no later than the current clock. Reuse it for identical run identity.
+
+The only event is regular USD 1.30, declared 2025-04-15, ex and record 2025-05-27,
+payable 2025-06-10. The command checks the exact exploratory/raw/rights-qualified
+`US:XNYS:JNJ` revision `alpaca-sip-history-0ba07c70150efe2350e9bcc9cab8f10211608bc0e13c3ef498fddd74c24049e2`
+and all 2,170 retained OHLCV rows against their pinned receipt before selecting
+2025-05-22–2025-06-11. All 14 US sessions are required, excluding the May 26 holiday.
+The existing native engine uses buy-and-hold, USD 100,000 hypothetical capital, conservative
+costs and cash-dividend settlement v2. It buys at May 23 open, accrues carried shares at
+May 27 open and books cash at June 10 open. Provenance includes the typed price snapshot
+hash, issuer hash, exact event, corroboration reference and retrospective evidence time.
+
+This is candidate historical evaluation. The archive is verified without retaining
+issuer bytes or changing price catalog capabilities. A network-disabled container
+with read-only Finance and issuer mounts verified the actual 2,170-row receipt,
+14 sessions, one entitlement and one payment. At evidence time
+`2026-12-15T21:52:21.5824780+00:00` the run was
+`backtest-094b671b779ea7d6` with
+`sha256:6d7817521ebcd67690f783017d7261c87a32f0352047c657069774d1bfe6bebb`.
+
+`finance-jnj-dividend-replay <SOURCE_PATH> --evidence-utc <UTC_ROUND_TRIP_TIMESTAMP>`
+accepts only that recorded evidence timestamp. It uses the existing initialized-table
+check, scientific lease and native immutable writer. In a separate isolated projected
+store, two processes produced the preview checksum, one native run, 14 equity
+points, one projection and no leftover lease. The native events confirmed one
+entitlement and one payment. SQLite quick_check passed. Production retains its
+previous scope while this candidate is under review.
+
+
 ## AAPL 4:1 split historical replay — 2026-12-14
 
 Local implementation on exact `aaca9df06350605a337efbd0e195a501ec668bc7`, branch

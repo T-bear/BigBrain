@@ -75,17 +75,8 @@ internal static class FinanceAaplSplitReplay
         return Evaluate(item, bars, lineage);
     }
 
-    internal static bool Persist(string databasePath, BacktestResult result)
-    {
-        var connectionString = new SqliteConnectionStringBuilder
-        { DataSource = databasePath, Mode = SqliteOpenMode.ReadWrite, Pooling = false }.ToString();
-        using var db = new SqliteConnection(connectionString);
-        db.Open();
-        _ = FinanceSchemaCompatibility.Version(db);
-        FinanceBacktestPersistence.RequireInitializedResultTables(db);
-        using var lease = FinanceScientificLease.Enter(connectionString);
-        return FinanceBacktestPersistence.PersistBacktest(db, result);
-    }
+    internal static bool Persist(string databasePath, BacktestResult result) =>
+        FinanceBacktestPersistence.PersistInitializedReplay(databasePath, result);
 
     internal static readonly DateOnly From = new(2020, 8, 27), To = new(2020, 9, 1);
 
