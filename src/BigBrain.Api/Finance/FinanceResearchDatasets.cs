@@ -31,8 +31,16 @@ public sealed record FinanceResearchDatasetItem(string RevisionId, string Candid
         || SourceClaim.Trim().Equals("Google Finance", StringComparison.OrdinalIgnoreCase)
         || SourceClaim.Trim().Equals("GOOGLEFINANCE", StringComparison.OrdinalIgnoreCase);
 
+    internal bool IsRawIndexProxy =>
+        DatasetId.StartsWith(AlpacaHistoricalResearchScope.IndexProxy.Product + ":", StringComparison.Ordinal) ||
+        SourceClaim == "Alpaca / " + AlpacaHistoricalResearchScope.IndexProxy.Product ||
+        OwnerDecisionEvidence == AlpacaHistoricalResearchScope.IndexProxy.OwnerEvidence;
+
     internal ResearchCapabilityDecision CurrentCapability(ResearchDatasetPurpose purpose)
     {
+        if (IsRawIndexProxy && purpose != ResearchDatasetPurpose.ExploratoryStatistics)
+            return new(purpose, ResearchEligibilityState.Ineligible,
+                ["corporateActions.unadjustedProxySplitsAndDistributions", "scope.rawPriceVolumeReferenceOnly"]);
         var recorded = Capabilities.Single(x => x.Purpose == purpose);
         return CurrentSourceUseBlocked
             ? recorded with
@@ -149,7 +157,9 @@ internal sealed partial class FinanceDatasetIntakeStore
             reader.GetString(30), reader.GetString(31), reader.GetString(32), reader.GetString(33), reader.GetString(34),
             JsonSerializer.Deserialize<string[]>(reader.GetString(35), ResearchJson) ?? [],
             JsonSerializer.Deserialize<ResearchCapabilityDecision[]>(reader.GetString(36), ResearchJson) ?? [], reader.GetInt64(37) != 0));
-        return rows;
+        return rows.Select(item => item.IsRawIndexProxy
+            ? item with { Capabilities = Enum.GetValues<ResearchDatasetPurpose>().Select(item.CurrentCapability).ToArray() }
+            : item).ToArray();
     }
 
     internal BacktestResult RunBoundedResearchBacktest(string revisionId)
@@ -199,7 +209,7 @@ internal sealed partial class FinanceDatasetIntakeStore
     internal ResearchCapabilityDecision EnsureExistingCandidateResearchEligibility(string candidateId)
     {
         var candidate = Catalog().Datasets.Single(x => x.CandidateId == candidateId);
-        var held = ResearchCatalog().Datasets.FirstOrDefault(x => x.CandidateId == candidateId && x.CurrentSourceUseBlocked);
+        var held = ResearchCatalog().Datasets.FirstOrDefault(x => x.CandidateId == candidateId && (x.CurrentSourceUseBlocked || x.IsRawIndexProxy));
         if (held is not null) return held.CurrentCapability(ResearchDatasetPurpose.BoundedHistoricalBacktest);
         var facts = new ResearchDatasetFacts(ResearchDatasetClass.DailyOhlcv,
             Enum.Parse<DatasetOwnerRightsDecision>(candidate.OwnerRightsDecision), candidate.OwnerRightsEvidence,
@@ -211,6 +221,8 @@ internal sealed partial class FinanceDatasetIntakeStore
         var eligibility = ResearchDatasetEligibilityPolicyV1.Evaluate(facts);
         if (candidate.Source == "Alpaca" && candidate.OwnerRightsEvidence == AlpacaHistoricalResearchScope.Equity.OwnerEvidence)
             eligibility = AlpacaHistoricalResearchScope.Equity.RestrictEligibility(eligibility);
+        if (candidate.OwnerRightsEvidence == AlpacaHistoricalResearchScope.IndexProxy.OwnerEvidence)
+            eligibility = AlpacaHistoricalResearchScope.IndexProxy.RestrictEligibility(eligibility);
         return eligibility.For(ResearchDatasetPurpose.BoundedHistoricalBacktest);
     }
 
