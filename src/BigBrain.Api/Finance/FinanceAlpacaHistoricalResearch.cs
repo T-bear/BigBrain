@@ -56,7 +56,7 @@ internal sealed partial class FinanceDatasetIntakeStore
         var missing = 0;
         var dates = receipt.Rows.Select(x => x.Date).ToHashSet();
         for (var day = receipt.Request.FromDate; day <= receipt.Request.ToDate; day = day.AddDays(1))
-            if (UsMarketCalendar.IsSession(day) && !dates.Contains(day)) missing++;
+            if (scope.IsSession(day) && !dates.Contains(day)) missing++;
         var limitations = new List<string>
         {
             "HistoricalRetrievalNotProspectiveOrPointInTime", "RawPricesNoCorporateActionsOrTotalReturn",
@@ -68,6 +68,11 @@ internal sealed partial class FinanceDatasetIntakeStore
         if (scope.Type == InstrumentType.Equity)
             limitations.AddRange(["IncompleteCorporateActionsIncludingSplitsAndSpinoffs",
                 "ExploratoryRawPriceVolumeQualityOnly", "NoReturnDependentResearch", "NoAdaptiveLedgerAdmission"]);
+        if (scope.IsIndexProxy)
+            limitations.AddRange(["FundProxyNotExactIndexLevelsOrReturns", "UnadjustedSplitsAndDistributions",
+                "ExploratoryRawPriceVolumeReferenceOnly", "NoReturnDependentResearch", "NoAdaptiveLedgerAdmission"]);
+        if (scope.IsIndexProxy && receipt.Mapping.ProviderReference == "ONEQ")
+            limitations.Add("ONEQ10For1Split2021-04-08NoPriceRepair");
         if (missing > 0) limitations.Add("MissingSessionsNotFilled");
         if (receipt.IsFixture) limitations.Add("DeterministicFixtureNotAcquiredMarketEvidence");
         var eligibility = ResearchDatasetEligibilityPolicyV1.Evaluate(new(ResearchDatasetClass.DailyOhlcv,

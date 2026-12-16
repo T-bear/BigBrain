@@ -75,6 +75,37 @@ qualify other third-party action feeds or a generic total-return claim.
   evidence. [Alpaca securities agreements](https://alpaca.markets/disclosures)
 
 
+## Fixed DIA/ONEQ fund proxies — owner evidence, 2026-12-16
+
+The current owner mandate covers proportional zero-cost benchmark proxy replacements for
+private historical research. This is fund-price intake, not copied index levels, exact index
+returns or financial advice. The owner supplied independently verified credential-probe
+results on 2026-12-16: Basic SIP, raw, 1Day, pinned `asof=2026-12-03`; DIA and ONEQ each
+HTTP 200, 2,753 identical unique trading sessions from 2016-01-04 through 2026-12-14,
+zero OHLCV violations and no continuation. The probe persisted no raw data. This local
+implementation did not repeat the probe, browse the references or acquire actual history.
+
+The original September 6/9 support findings documented above explicitly cover this bounded
+private historical SIP stock/ETF product: historical Basic SIP licensed like IEX, with private
+processing and retention of raw/normalized data, backups and derivatives after cancellation.
+Nasdaq conditions and private-use limits remain; this grants no broader product, redistribution,
+commercial use, live SIP or trading authority.
+
+- DIA: `US:ARCX:DIA`, ISIN `US78467X1090`, DJIA fund proxy. Primary
+  [issuer listing and objective](https://www.ssga.com/se/en_gb/institutional/etfs/state-street-spdr-dow-jones-industrial-average-etf-trust-dia).
+- ONEQ: `US:XNAS:ONEQ`, Nasdaq Composite tracking fund; primary
+  [official listing/objective](https://www.sec.gov/Archives/edgar/data/205323/000020532326000016/filing10681.htm)
+  and [Nasdaq Global Market listing](https://www.sec.gov/Archives/edgar/data/205323/000003540226000574/xslFormN-CEN_X01/primary_doc.xml).
+  Its [10:1 split](https://www.fidelity.com/bin-public/060_www_fidelity_com/documents/mutual-funds/ONEQ-Share-Split.pdf)
+  took effect at market open April 8, 2021. Both funds have distributions.
+
+Raw OHLCV stays in separate product `Basic-SIP-Historical-IndexProxy-Raw-1Day-asof-2026-12-03-v1`
+and adapter revision `alpaca-historical-index-proxy-v1`, with distinct instrument revisions.
+Only exploratory raw price/volume/reference diagnostics are permitted. Returns, regimes,
+learning and all other return-dependent purposes remain ineligible even within the range;
+no split repair, adjusted series, exact-index or total-return claim is made.
+[Local contract and focused verification](../../modules/finance.md#fixed-index-proxy-intake--local-implementation-2026-12-16).
+
 ## Fixed five-equity historical extension — owner evidence, 2026-12-10
 
 Work independently verified production PR148: 7,242 ETF rows,
