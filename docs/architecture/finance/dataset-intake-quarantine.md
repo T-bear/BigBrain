@@ -419,8 +419,8 @@ persisted catalog metadata, not a reread of the held price data.
 | --- | --- | ---: | --- |
 | AAPL | 1980-12-12 | 11,523 | WIKI 748 sessions, Alpaca 2,170 raw sessions, EODHD current. The AAPL 4:1 split is issuer-qualified and verified in the production four-session native replay on the exact Alpaca revision. Earlier history and full return accounting remain open. [PR160](https://github.com/T-bear/BigBrain/pull/160) |
 | MSFT | 1986-03-13 | 10,195 | WIKI 748, Alpaca 2,170 raw, EODHD current. Issuer cash dividends verified in the bounded MSFT replay. Old interval remains a gap. |
-| JPM | 1980-01-02 | 11,761 | WIKI 748, Alpaca 2,170 raw, EODHD current. Full cash-action history remains a gap. |
-| JNJ | 1980-01-02 | 11,759 | WIKI 748, Alpaca 2,170 raw, EODHD current. Full cash-action history remains a gap. |
+| JPM | 1980-01-02 | 11,761 | WIKI 748, Alpaca 2,170 raw, EODHD current. The bounded issuer dividend replay is verified in production. Full cash-action history remains a gap. |
+| JNJ | 1980-01-02 | 11,759 | WIKI 748, Alpaca 2,170 raw, EODHD current. The bounded issuer dividend replay is verified in production. Full cash-action history remains a gap. |
 | XOM | 1980-01-02 | 11,763 | WIKI 730, Alpaca 2,170 raw, EODHD current. Full cash-action history remains a gap. |
 | SPY | 1993-01-29 | 8,455 | Alpaca 2,414 raw sessions with scheduled price-only replay, EODHD current. Pre-2016 and total-return coverage remain gaps. |
 | QQQ | 1999-03-10 | 6,894 | Alpaca 2,414 raw sessions with scheduled price-only replay, EODHD current. This ETF cannot replace the Nasdaq Composite level. |
@@ -431,10 +431,10 @@ persisted catalog metadata, not a reread of the held price data.
 | EURUSD | 2000-01-03 | 8,355 | ECB EXR.D.USD.EUR.SP00.A revised-history FX, 5,145 persisted since 2006-08-17 plus 1,988 earlier observations in the separate deployed PR156 revision. |
 | GBPSEK | 2003-12-01 | 7,224 | Riksbank SEKGBPPMI: 5,025 observations 2003-12-01–2023-11-24 and 763 observations 2023-11-27–2026-12-11 deployed in PR156 as separate historical revisions by source regime. |
 | SP500 | 1996-11-18 | 7,487 | FRED SP500 is a close-only price index with a rolling ten-year window and permission requirement. SPY can serve a separately labelled large-cap research proxy. |
-| NASDAQ_COMPOSITE | 1980-01-02 | 11,770 | FRED NASDAQCOM is a copyrighted close-only index candidate marked pre-approval required. Exact index context is open. |
-| DJIA | 1980-01-02 | 11,811 | FRED DJIA is a close-only index with provider copyright/permission restrictions and a limited window. Exact index context is open. |
-| VIX | 2004-04-30 | 5,607 | FRED VIXCLS cites Cboe copyright and permission granted to FRED. Private retention and processing for this use need source-specific evidence. |
-| OMXS30 | 2009-07-17 | 4,238 | No qualified implementation or source. Existing Swedish rate and FX context covers distinct uses. |
+| NASDAQ_COMPOSITE | 1980-01-02 | 11,770 | FRED NASDAQCOM remains a copyrighted index candidate. Alpaca ONEQ supplies 2,753 raw ETF sessions in production for exploratory proxy research. Exact index context remains open. |
+| DJIA | 1980-01-02 | 11,811 | FRED DJIA remains a copyrighted index candidate with a limited window. Alpaca DIA supplies 2,753 raw ETF sessions in production for exploratory proxy research. Exact index context remains open. |
+| VIX | 2004-04-30 | 5,607 | FRED VIXCLS cites Cboe copyright. The [first-party Cboe download](https://www.cboe.com/tradable-products/vix/vix-historical-data/) has personal one-copy rights and [separate restrictions on electronic storage and reuse](https://www.cboe.com/terms/). The existing SPY `volatility.20` feature was verified in production through 2026-12-15 for historical realized-volatility research. The implied-volatility index remains open. |
+| OMXS30 | 2009-07-17 | 4,238 | Nasdaq lists OMXS30 under its [Nordic Classic entitlement](https://indexes.nasdaq.com/Index/Overview/OMXS30). The [GIW interface](https://indexes.nasdaq.com/docs/Nasdaq_Index_Methodology_Guide.pdf#page=11) describes programmatic access for credentialed clients/partners. No corresponding free retention and research entitlement is established. Swedish rate and FX context covers distinct uses. |
 
 The five equity Alpaca intervals are 2016-12-20–2025-08-08 (raw, exploratory only
 except the exact MSFT combined replay). The three ETF intervals are
