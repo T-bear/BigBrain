@@ -10,6 +10,18 @@ internal static class FinanceBacktestPersistence
 {
     private static readonly JsonSerializerOptions BacktestJson = new(JsonSerializerDefaults.Web);
 
+    internal static bool PersistInitializedReplay(string databasePath, BacktestResult result)
+    {
+        var connectionString = new SqliteConnectionStringBuilder
+        { DataSource = databasePath, Mode = SqliteOpenMode.ReadWrite, Pooling = false }.ToString();
+        using var db = new SqliteConnection(connectionString);
+        db.Open();
+        _ = FinanceSchemaCompatibility.Version(db);
+        FinanceBacktestPersistence.RequireInitializedResultTables(db);
+        using var lease = FinanceScientificLease.Enter(connectionString);
+        return FinanceBacktestPersistence.PersistBacktest(db, result);
+    }
+
     internal static void RequireInitializedResultTables(SqliteConnection db)
     {
         using (var preflight = db.CreateCommand())

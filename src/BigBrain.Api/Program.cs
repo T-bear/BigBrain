@@ -38,7 +38,7 @@ public partial class Program
             return;
         }
         var aaplSplit = FinanceAaplSplitReplay.IsCommand(args);
-        var jnjDividend = args.Length > 0 && args[0] == FinanceJnjDividendReplay.Command;
+        var jnjDividend = FinanceJnjDividendReplay.IsCommand(args);
         var msftDividend = args.Length > 0 && args[0].StartsWith(FinanceMsftDividendReplay.Command, StringComparison.Ordinal);
         var alpacaHistorical = FinanceAlpacaHistoricalResearchCommand.IsCommand(args);
         var historical = FinanceHistoricalResearchCommand.IsCommand(args);

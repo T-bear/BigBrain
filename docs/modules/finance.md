@@ -21,15 +21,22 @@ costs and cash-dividend settlement v2. It buys at May 23 open, accrues carried s
 May 27 open and books cash at June 10 open. Provenance includes the typed price snapshot
 hash, issuer hash, exact event, corroboration reference and retrospective evidence time.
 
-This is candidate historical evaluation only. No raw source retention, result persistence,
-migration, provider/SDK, catalog eligibility change, complete-action/total-return claim,
-prospective or trading authority is added. A network-disabled container with read-only
-Finance and issuer mounts verified the actual 2,170-row receipt, 14 replay sessions, one
-entitlement and one payment. At evidence time `2026-12-15T21:52:21.5824780+00:00`,
-the run was `backtest-094b671b779ea7d6` with
+This is candidate historical evaluation. The archive is verified without retaining
+issuer bytes or changing price catalog capabilities. A network-disabled container
+with read-only Finance and issuer mounts verified the actual 2,170-row receipt,
+14 sessions, one entitlement and one payment. At evidence time
+`2026-12-15T21:52:21.5824780+00:00` the run was
+`backtest-094b671b779ea7d6` with
 `sha256:6d7817521ebcd67690f783017d7261c87a32f0352047c657069774d1bfe6bebb`.
-The focused Release test filter passed 147 tests. The result remains isolated and
-read-only.
+
+`finance-jnj-dividend-replay <SOURCE_PATH> --evidence-utc <UTC_ROUND_TRIP_TIMESTAMP>`
+accepts only that recorded evidence timestamp. It uses the existing initialized-table
+check, scientific lease and native immutable writer. In a separate isolated projected
+store, two processes produced the preview checksum, one native run, 14 equity
+points, one projection and no leftover lease. The native events confirmed one
+entitlement and one payment. SQLite quick_check passed. Production retains its
+previous scope while this candidate is under review.
+
 
 ## AAPL 4:1 split historical replay — 2026-12-14
 

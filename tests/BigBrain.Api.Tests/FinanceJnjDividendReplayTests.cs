@@ -90,6 +90,19 @@ public sealed class FinanceJnjDividendReplayTests
             x => Assert.Equal(ResearchEligibilityState.Ineligible, x.State));
     }
 
+    [Fact]
+    public void IsolatedNativePersistenceIsIdempotentAndPreservesResult()
+    {
+        using var fixture = new FinanceResearchDatasetTests.Fixture();
+        var result = Evaluate(Bars());
+        Assert.True(FinanceBacktestPersistence.PersistInitializedReplay(fixture.Market.DatabasePath, result));
+        Assert.False(FinanceBacktestPersistence.PersistInitializedReplay(fixture.Market.DatabasePath, result));
+        var stored = new EodhdMarketMemory(fixture.Market).BacktestResult(result.RunId)!;
+        Assert.Equal(result.Checksum, stored.Checksum);
+        Assert.Equal(JsonSerializer.Serialize(result, JsonSerializerOptions.Web),
+            JsonSerializer.Serialize(stored, JsonSerializerOptions.Web));
+    }
+
     [Theory]
     [InlineData("version")]
     [InlineData("instrument")]
@@ -273,12 +286,15 @@ public sealed class FinanceJnjDividendReplayTests
             };
             string[] args = [FinanceJnjDividendReplay.Command, source, "--evidence-utc", time];
             if (failure == "missing-time") args = args[..2];
-            if (failure == "write-command") args[0] = "finance-jnj-dividend-replay";
+            if (failure == "write-command") args[0] = FinanceJnjDividendReplay.ReplayCommand;
             if (failure == "extra-arg") args = [.. args, "--write"];
             var files = Directory.GetFiles(root).Order().ToArray();
             using var output = new StringWriter(CultureInfo.InvariantCulture);
             Assert.Equal(1, FinanceJnjDividendReplay.Run(args, config, new Clock(), output));
-            Assert.Equal("JnjDividendPreviewRejected" + Environment.NewLine, output.ToString());
+            var expected = failure == "write-command"
+                ? "JnjDividendReplayRejectedOrUncertain"
+                : "JnjDividendPreviewRejected";
+            Assert.Equal(expected + Environment.NewLine, output.ToString());
             Assert.Equal(files, Directory.GetFiles(root).Order());
             Assert.False(File.Exists(database)); Assert.Empty(Directory.GetDirectories(root));
         }

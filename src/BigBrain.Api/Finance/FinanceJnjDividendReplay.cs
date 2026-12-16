@@ -6,10 +6,18 @@ using Microsoft.Data.Sqlite;
 
 namespace BigBrain.Api.Finance;
 
-// One retrospective issuer event. No custody, persistence, provider access or catalog promotion.
+// One retrospective issuer event. Source bytes are verified without provider access or catalog promotion.
 internal static class FinanceJnjDividendReplay
 {
     internal const string Command = "finance-jnj-dividend-preview";
+    internal const string ReplayCommand = "finance-jnj-dividend-replay";
+
+    // Capture of the verified issuer newsroom response on BigBrain, to microsecond precision.
+    private static readonly DateTimeOffset EvidenceObserved =
+        new DateTimeOffset(2026, 12, 15, 21, 52, 21, TimeSpan.Zero).AddTicks(5_824_780);
+
+    internal static bool IsCommand(string[] args) =>
+        args.Length > 0 && args[0] is Command or ReplayCommand;
     internal const string Contract = "jnj-20250527-issuer-cash-dividend-research-v1";
     internal const string Instrument = "US:XNYS:JNJ";
     internal const string SourceHash = "2afb6c7d5cfc84c0e6d539fc154355daec32d31dc47fa6df96d5988fcfea7c5c";
@@ -26,16 +34,19 @@ internal static class FinanceJnjDividendReplay
 
     internal static int Run(string[] args, IConfiguration configuration, TimeProvider clock, TextWriter output)
     {
+        var persist = args.Length > 0 && args[0] == ReplayCommand;
         try
         {
-            if (args.Length != 4 || args[0] != Command || string.IsNullOrWhiteSpace(args[1]) || args[2] != "--evidence-utc" ||
+            if (args.Length != 4 || !IsCommand(args) || string.IsNullOrWhiteSpace(args[1]) || args[2] != "--evidence-utc" ||
                 !DateTimeOffset.TryParseExact(args[3], "O", CultureInfo.InvariantCulture, DateTimeStyles.None, out var observed) ||
-                observed.Offset != TimeSpan.Zero || DateOnly.FromDateTime(observed.UtcDateTime) <= To || observed > clock.GetUtcNow())
+                observed.Offset != TimeSpan.Zero || DateOnly.FromDateTime(observed.UtcDateTime) <= To || observed > clock.GetUtcNow() ||
+                (persist && observed != EvidenceObserved))
                 throw new InvalidDataException("Explicit retrospective evidence UTC required.");
             RequireApprovedSource(args[1]);
             var market = configuration.GetSection(EodhdFinanceOptions.Section).Get<EodhdFinanceOptions>() ?? new();
             var options = configuration.GetSection(FinanceDatasetOptions.Section).Get<FinanceDatasetOptions>() ?? new();
             var result = EvaluateRetainedPrices(market, options, observed);
+            if (persist) FinanceBacktestPersistence.PersistInitializedReplay(market.DatabasePath, result);
             output.WriteLine(JsonSerializer.Serialize(new
             {
                 result.RunId,
@@ -57,7 +68,9 @@ internal static class FinanceJnjDividendReplay
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or
                                   InvalidDataException or SqliteException or JsonException or KeyNotFoundException or FormatException or OverflowException)
         {
-            output.WriteLine("JnjDividendPreviewRejected");
+            output.WriteLine(persist
+                ? "JnjDividendReplayRejectedOrUncertain"
+                : "JnjDividendPreviewRejected");
             return 1;
         }
     }
