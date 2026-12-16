@@ -72,13 +72,13 @@ public static class FinanceEndpoints
         endpoints.MapGet("/api/v1/modules/finance/macro/series", (FinanceMacroMemory memory) => Results.Json(memory.Snapshot(), JsonOptions));
         endpoints.MapGet("/api/v1/modules/finance/macro/context", (FinanceMacroMemory memory, MacroRegion region, DateTimeOffset asOfUtc, MacroEvidenceClass evidenceClass) => Results.Json(memory.AsOf(region, asOfUtc, evidenceClass), JsonOptions));
         endpoints.MapGet("/api/v1/modules/finance/macro/regime", (FinanceMacroMemory memory) => memory.Snapshot().LatestRegime is { } regime ? Results.Json(regime, JsonOptions) : Results.NotFound());
-        endpoints.MapGet("/api/v1/modules/finance/research/regime-analysis", (FinanceMacroMemory macro, EodhdMarketMemory market, MacroEvidenceClass? evidenceClass, string? runId, string? provider) =>
+        endpoints.MapGet("/api/v1/modules/finance/research/regime-analysis", (FinanceMacroMemory macro, EodhdMarketMemory market, MacroEvidenceClass? evidenceClass, string? runId, string? provider, string? vintagePack) =>
         {
             try
             {
                 var evidence = evidenceClass ?? (provider == GovInfoMacroArchive.Provider
                     ? MacroEvidenceClass.PointInTimeCausal : MacroEvidenceClass.RevisedHistoryExploratory);
-                return Results.Json(macro.Analyze(market, evidence, runId, provider), JsonOptions);
+                return Results.Json(macro.Analyze(market, evidence, runId, provider, vintagePack), JsonOptions);
             }
             catch (ArgumentException error) { return Results.Problem(statusCode: 400, title: "Invalid macro source selection", detail: error.Message); }
         });
