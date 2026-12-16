@@ -1,5 +1,62 @@
 # Finance module
 
+## JPM issuer cash-dividend replay — local implementation, 2026-12-16
+
+`finance-jpm-dividend-preview <SOURCE_PATH> --evidence-utc <UTC_ROUND_TRIP_TIMESTAMP>`
+and `finance-jpm-dividend-replay <SOURCE_PATH> --evidence-utc <UTC_ROUND_TRIP_TIMESTAMP>`
+reuse the JNJ path through named internal issuer specifications. The replay writer requires
+exactly `2026-12-16T07:47:50.5276070+00:00`. This is retrospective capture time, not historical
+availability. The commands hash the supplied local [official board release](https://www.jpmorganchase.com/ir/news/2025/jpmc-declares-common-stock-dividend-5-19)
+against `ed45b541beba02b2bd51ef04afa697f5797d70af6aa2ce680433235560dd768e` before opening storage;
+[official IR dividend history](https://jpmorganchaseco.gcs-web.com/ir/shareholder-information/dividend-history?mobile=1)
+corroborates the explicit ex-date. Work verified the issuer release and exact local capture.
+
+Only JPM common shares, USD 1.40, announced 2025-05-19, ex and record 2025-07-03,
+payable 2025-07-31 are accepted. Prices must be the raw, exploratory-only `US:XNYS:JPM`
+revision `alpaca-sip-history-c4fe78856371f83ef34b1c12266f756174086daf5f0f76c8da9716d34d8dbf18`,
+with the existing receipt verification for all 2,170 observations, 2016-12-20–2025-08-08.
+Evaluation is limited to 2025-06-30–2025-08-01: 24 US sessions, including July 3 and excluding
+July 4. Native buy-and-hold buys July 1, accrues carried shares July 3 and pays cash July 31,
+using the existing calendar and settlement v2, without reinvestment. The existing immutable
+writer, initialized-table checks and scientific lease are reused; schema and catalog eligibility
+are unchanged. JNJ command names, source evidence, result identity and errors remain unchanged.
+
+On 2026-12-16, 155 focused Release tests passed (JPM, unchanged JNJ, MSFT and shared cash-dividend
+settlement/backtest suites), using generated fixtures only. The in-process xUnit runner was used
+because sandbox socket restrictions blocked VSTest. A generated JNJ result matched the original
+implementation at `5a21a7e8` byte for byte; its run ID/checksum are retained as a regression test.
+The actual qualified JPM projection was isolated from the production store. Two native writes
+produced one persisted historical replay `backtest-57ff4b8e361829de`, checksum
+`sha256:c86aa20b0ef3e9cbfd321144ff2d6a163f39a7e5d86402faa366271caab2190f`.
+SQLite quick_check passed, with one dividend entitlement and one payment.
+The evidence is limited to this one settlement and historical window. Production release
+remains pending. Full-range return, total-return completeness, prospective/adaptive learning
+and trading authority remain outside this qualification.
+
+## XOM issuer cash-dividend replay — isolated verification, 2026-12-16
+
+The [issuer's 8-K Exhibit 99.1](https://investor.exxonmobil.com/sec-filings/all-sec-filings/content/0000034088-25-000022/livef8k1q25991.htm)
+qualifies the regular USD 0.99 common-share dividend announced May 2, 2025,
+with record May 15 and payment June 10. The
+[NYSE Rule 235 T+1 effective amendment](https://www.nyse.com/publicdocs/nyse/markets/nyse/rule-filings/sec-approvals/2024/%28SR-NYSE-2024-19%29_34-99871.pdf)
+sets the same-day ex-date for normal distributions. The
+[specific published XOM history](https://chartexchange.com/symbol/nyse-xom/historical/dividends/)
+also identifies May 15. Only this event was admitted. No external action series
+was copied.
+
+The shared preview and replay commands accept only the fixed 2025-05-12–2025-06-11
+window, the exact issuer artifact hash
+`dae84587a9c5e7486e0346d4f961e0d354a418a528ede04bb7566c682a40769a`, and the
+qualified 2,170-row raw XOM Alpaca revision. The writer requires the exact
+retrospective evidence time `2026-12-16T07:57:02.6207160+00:00`.
+Two isolated native writes on the actual source projection produced one result
+`backtest-2dde946f04b2922b` with 22 sessions, one accrued entitlement and one
+cash payment. The deterministic checksum
+`sha256:4dddda99f48623fef1bfdefef626d59cced86357d201ae77fd660e406d3cf259`
+matched. SQLite quick_check passed. The focused Release run passed 142 tests,
+and the shared release-composition suite passed 12 tests. Production release
+remains pending.
+
 ## JNJ issuer cash-dividend preview — isolated candidate, 2026-12-16
 
 `finance-jnj-dividend-preview <SOURCE_PATH> --evidence-utc <UTC_ROUND_TRIP_TIMESTAMP>`
