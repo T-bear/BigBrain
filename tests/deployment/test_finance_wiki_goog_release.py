@@ -200,3 +200,35 @@ class FinanceJpmXomDividendReleaseTests(unittest.TestCase):
         with patch.object(d, 'command', side_effect=changed):
             with self.assertRaisesRegex(d.Blocked, 'JpmXomDividendSourceChanged'):
                 d.latency_source_contract(self.candidate)
+
+
+class FinanceAlpacaIndexProxyReleaseTests(unittest.TestCase):
+    candidate = '1f7bdef87f82dd08e6801146f80b50ddc83595af'
+
+    def test_exact_overlay_preserves_issuer_replays_and_settings(self):
+        with patch.object(d, 'command', side_effect=local_git):
+            plan = d.latency_source_contract(self.candidate)
+            overlay = list(d.latency_release_changes(self.candidate, plan))
+            prior = list(d.latency_release_changes(d.ALPACA_INDEX_PROXY_BASE, plan['priorSourcePlan']))
+            self.assertEqual(overlay[:-5], prior)
+            self.assertEqual({path for path, _, _ in overlay[-5:]}, set(d.ALPACA_INDEX_PROXY_BLOBS))
+            self.assertEqual(plan['runtimeSettings'], {})
+            composed = {}
+            for path, before, after in overlay:
+                if path in composed:
+                    self.assertEqual(composed[path], before, path)
+                composed[path] = after
+            self.assertIn(b'finance.research.httpExecutionDisabled', composed[d.ETF_REGIME_PATH])
+            self.assertIn(b'finance-jnj-dividend-replay', composed[d.JNJ_DIVIDEND_PATH])
+            with self.assertRaisesRegex(d.Blocked, 'AlpacaIndexProxySettingsChanged'):
+                d.require_preserved_eodhd_setting(plan, True)
+
+    def test_rejects_unexpected_build_inputs(self):
+        def changed(args, **kwargs):
+            result = local_git(args, **kwargs)
+            if args[:5] == ['git', 'diff', '--name-only', d.ALPACA_INDEX_PROXY_BASE, self.candidate]:
+                return result + b'src/BigBrain.Web/package.json\n'
+            return result
+        with patch.object(d, 'command', side_effect=changed):
+            with self.assertRaisesRegex(d.Blocked, 'AlpacaIndexProxySourceChanged'):
+                d.latency_source_contract(self.candidate)
