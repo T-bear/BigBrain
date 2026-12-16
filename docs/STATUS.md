@@ -10,6 +10,30 @@ Deployment och manuell acceptans kräver separat evidens. Följande ändrar inga
 [aktiv recovery](operations/codex-recovery.md) behåller sina respektive ansvar.
 Alla tidigare statusförlopp finns i [historikarkivet](history/status-before-doc-2a-20261024.md).
 
+## Finance — Data Foundation verification, 2026-12-16
+
+- PR #162 passed candidate checks and exact main CI 49710022005. STANDARD deployed
+  API `5a21a7e80d7af14a6cb82629c1f892212216b168`. The authenticated readback
+  returned one JNJ entitlement and one payment across 14 Alpaca sessions
+  (`backtest-094b671b779ea7d6`). Previous WIKI, Alpaca ETF, MSFT, SPY and
+  FRED results remained readable. EODHD reported all eight watched instruments
+  ready, budget 0 SEK and execution authority NONE.
+- PR #145 candidate `46e0658ff86d8a68c07afa58cce42a5dd97dd496` passed
+  CI 49746500131. Its exact composed image passed schema-100 migration, restart
+  and predecessor readback against three isolated, source-tagged backup/restore
+  samples (WIKI 378, Alpaca AAPL 2,170 and Alpaca JNJ 2,170 observations).
+  The full permitted production backup and production migration remain open.
+  Two existing WIKI-only manifests cover the original 3,722 observations each,
+  with the same revision and independent archive identities.
+- The released historical inspection retains the exact 748-row WIKI AAPL
+  commitment. A model-free isolated Learning Ledger run on the first 500 real
+  sessions persisted one proposal and a three-trial native result and verified
+  a deterministic reopen without a second invocation. Production inference
+  and grant activation remain pending under the existing runtime contract.
+
+Google remains held, and the Zenodo/Yahoo archive remains quarantined. Phase 3 is
+open. PR #145 and PR #158 carry the exact recovery and retirement dependency evidence.
+
 ## Finance — bounded WIKI GOOG production verification, 2026-12-12
 
 PR #157 main/API `17729e3c4a7dec4c35190558be770a293f95b89b` passed exact CI

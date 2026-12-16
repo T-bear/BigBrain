@@ -364,6 +364,86 @@ public sealed class FinanceAlpacaHistoricalResearchTests
         Assert.All(fixture.Store.ResearchCatalog().Datasets, x => Assert.StartsWith(scope.Product, x.DatasetId));
     }
 
+    [Theory]
+    [InlineData("DIA", "ARCX")]
+    [InlineData("ONEQ", "XNAS")]
+    public async Task IndexProxiesKeepExactRawWindowAndDenyReturnsAfterReload(string symbol, string mic)
+    {
+        var scope = AlpacaHistoricalResearchScope.IndexProxy;
+        var (catalog, mapping) = FinanceAlpacaHistoricalResearchCommand.Identity(symbol);
+        Assert.Equal("US:" + mic + ":" + symbol, mapping.InstrumentId.Value);
+        Assert.DoesNotContain(EodhdCatalog.Watchlist, x => x.Symbol == symbol);
+        Assert.Equal(8, EodhdCatalog.Watchlist.Length);
+        // Synthetic 10:1 discontinuity around ONEQ's actual split date; never repaired.
+        var payload = Page(Bar("2016-01-04T05:00:00Z") + "," +
+            "{\"t\":\"2021-04-07T04:00:00Z\",\"o\":1000,\"h\":1020,\"l\":990,\"c\":1010,\"v\":100}," +
+            Bar("2021-04-08T04:00:00Z") + "," + Bar("2026-12-14T05:00:00Z"))
+            .Replace("SPY", symbol, StringComparison.Ordinal);
+        using var transport = new Transport(payload);
+        using var source = Source(transport, clock: new ProxyClock());
+        var policy = FinanceAlpacaHistoricalResearchCommand.Policy(symbol);
+        await Assert.ThrowsAsync<InvalidDataException>(() => source.AcquireOnceAsync(catalog, mapping,
+            scope.Earliest.AddDays(-1), scope.Latest, policy, TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<InvalidDataException>(() => source.AcquireOnceAsync(catalog, mapping,
+            scope.Earliest, scope.Latest.AddDays(1), policy, TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<InvalidDataException>(() => source.AcquireOnceAsync(catalog, mapping,
+            scope.Earliest, scope.Latest, FinanceAlpacaHistoricalResearchCommand.Policy(), TestContext.Current.CancellationToken));
+        Assert.Equal(0, transport.Calls);
+        var receipt = await source.AcquireOnceAsync(catalog, mapping, scope.Earliest, scope.Latest,
+            policy, TestContext.Current.CancellationToken);
+        Assert.Contains("start=2016-01-04T00%3A00%3A00Z", Assert.Single(transport.Urls));
+        Assert.Contains("end=2026-12-15T00%3A00%3A00Z", transport.Urls[0]);
+        Assert.Equal(1010m, receipt.Rows[1].Close); Assert.Equal(101m, receipt.Rows[2].Close);
+        Assert.Empty(receipt.Normalized.CorporateActions);
+        using var fixture = new FinanceResearchDatasetTests.Fixture();
+        var item = fixture.Store.StoreAlpacaHistoricalResearch(receipt);
+        Assert.Equal(2749, item.MissingSessions);
+        Assert.Equal(scope.Product + ":" + mapping.InstrumentId.Value, item.DatasetId);
+        Assert.False(item.CanonicalPromoted);
+        // Persisted optimistic/stale capabilities must not reopen return-dependent use.
+        using (var db = new Microsoft.Data.Sqlite.SqliteConnection(
+            new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder { DataSource = fixture.Market.DatabasePath }.ToString()))
+        {
+            db.Open(); using var command = db.CreateCommand();
+            command.CommandText = "UPDATE research_dataset_revisions SET capabilities_json=$caps";
+            command.Parameters.AddWithValue("$caps", JsonSerializer.Serialize(Enum.GetValues<ResearchDatasetPurpose>()
+                .Select(p => new ResearchCapabilityDecision(p, ResearchEligibilityState.Eligible, [])),
+                JsonSerializerOptions.Web));
+            command.ExecuteNonQuery();
+        }
+        var reopened = FinanceDatasetIntakeStore.OpenInitializedForHistoricalImport(fixture.Market, fixture.Options);
+        var loaded = Assert.Single(reopened.ResearchCatalog().Datasets);
+        Assert.All(loaded.Capabilities.Where(x => x.Purpose != ResearchDatasetPurpose.ExploratoryStatistics),
+            x => Assert.Equal(ResearchEligibilityState.Ineligible, x.State));
+        Assert.Equal(ResearchEligibilityState.Ineligible, reopened.EnsureExistingCandidateResearchEligibility(item.CandidateId).State);
+        Assert.Throws<InvalidOperationException>(() => reopened.RunBoundedResearchBacktest(item.RevisionId));
+        Assert.All(reopened.RunResearchCampaign(new ProxyClock().GetUtcNow()).Results,
+            result => Assert.Contains("DATASET_INELIGIBLE", result.ReasonCodes));
+        Assert.Equal(0, fixture.Count("backtest_runs")); Assert.Equal(0, fixture.Count("observations"));
+        var synthetic = ResearchLearningFixture.Scope();
+        var facts = ResearchLearningFixture.Facts with
+        { OwnerDecisionEvidence = item.OwnerDecisionEvidence, CorporateActions = DatasetEvidenceResult.Unknown, Limitations = item.Limitations };
+        var rejected = SyntheticLearningScope.Create(synthetic.Plan, synthetic.Bars, synthetic.Features,
+            facts, ResearchDatasetPurpose.TrainValidationHoldout, LearningIdentity.Hash(Array.Empty<string>()));
+        Assert.Equal(LearningAdmissionReason.IneligibleDataset, rejected.ValidationReason);
+        Assert.Throws<InvalidOperationException>(() => new EodhdMarketMemory(fixture.Market)
+            .EnrollSyntheticLearning(rejected, LearningExposure.Unexposed));
+    }
+
+    [Fact]
+    public void ProxyCalendarAndLegacyWindowRemainBounded()
+    {
+        Assert.False(AlpacaHistoricalResearchScope.IndexProxy.IsSession(new(2025, 1, 9)));
+        Assert.False(AlpacaHistoricalResearchScope.IndexProxy.IsSession(new(2018, 12, 5)));
+        Assert.False(AlpacaHistoricalResearchScope.IndexProxy.IsSession(new(2012, 10, 29)));
+        Assert.True(AlpacaHistoricalResearchScope.IndexProxy.IsSession(new(2026, 12, 14)));
+        Assert.Equal(new DateOnly(2024, 3, 12), AlpacaHistoricalResearchScope.IndexProxy.RequestEnd(new(2024, 3, 11)));
+        Assert.Equal(new DateOnly(2025, 8, 11), AlpacaHistoricalResearchScope.Etf.RequestEnd(AlpacaHistoricalResearchScope.Etf.Latest));
+        Assert.Equal(new DateOnly(2025, 8, 11), AlpacaHistoricalResearchScope.Equity.RequestEnd(AlpacaHistoricalResearchScope.Equity.Latest));
+    }
+
+    private sealed class ProxyClock : TimeProvider
+    { public override DateTimeOffset GetUtcNow() => new(2026, 12, 16, 12, 0, 0, TimeSpan.Zero); }
     private sealed class EquityClock : TimeProvider
     { public override DateTimeOffset GetUtcNow() => new(2026, 12, 10, 12, 0, 0, TimeSpan.Zero); }
     private sealed class Clock : TimeProvider { public override DateTimeOffset GetUtcNow() => Retrieved; }

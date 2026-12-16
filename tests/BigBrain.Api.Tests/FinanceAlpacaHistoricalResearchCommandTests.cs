@@ -12,7 +12,7 @@ public sealed class FinanceAlpacaHistoricalResearchCommandTests
     private static readonly string[] Args = [FinanceAlpacaHistoricalResearchCommand.Name, "SPY", "--acquire"];
     private sealed class Clock : TimeProvider
     {
-        public override DateTimeOffset GetUtcNow() => new(2026, 12, 10, 12, 0, 0, TimeSpan.Zero);
+        public override DateTimeOffset GetUtcNow() => new(2026, 12, 16, 12, 0, 0, TimeSpan.Zero);
     }
     private static IConfiguration Config(FinanceResearchDatasetTests.Fixture fixture, string? database = null, bool enabled = true) =>
         new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
@@ -33,9 +33,9 @@ public sealed class FinanceAlpacaHistoricalResearchCommandTests
             Assert.Equal("data.alpaca.markets", request.RequestUri!.Host);
             Assert.Contains("/" + symbol + "/bars?", request.RequestUri.AbsoluteUri);
             Assert.Contains("feed=sip&adjustment=raw&asof=2026-12-03", request.RequestUri.Query);
-            var from = symbol is "SPY" or "QQQ" or "IWM" ? "2016-01-04" : "2016-12-20";
+            var from = symbol is "SPY" or "QQQ" or "IWM" or "DIA" or "ONEQ" ? "2016-01-04" : "2016-12-20";
             Assert.Contains("start=" + from + "T00%3A00%3A00Z", request.RequestUri.Query);
-            Assert.Contains("end=2025-08-11T00%3A00%3A00Z", request.RequestUri.Query);
+            Assert.Contains("end=" + (symbol is "DIA" or "ONEQ" ? "2026-12-15" : "2025-08-11") + "T00%3A00%3A00Z", request.RequestUri.Query);
             if (cancel) throw new OperationCanceledException("fixtureSecret /private/fixture");
             if (fail) throw new HttpRequestException("fixtureSecret /private/fixture");
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
@@ -75,6 +75,8 @@ public sealed class FinanceAlpacaHistoricalResearchCommandTests
     [InlineData("QQQ")]
     [InlineData("IWM")]
     [InlineData("AAPL")]
+    [InlineData("DIA")]
+    [InlineData("ONEQ")]
     [InlineData("MSFT")]
     [InlineData("JPM")]
     [InlineData("JNJ")]
@@ -148,6 +150,8 @@ public sealed class FinanceAlpacaHistoricalResearchCommandTests
     [Theory]
     [InlineData("SPY")]
     [InlineData("AAPL")]
+    [InlineData("DIA")]
+    [InlineData("ONEQ")]
     public async Task EmptyInterruptedClaimBlocksBeforeTransport(string symbol)
     {
         using var f = new FinanceResearchDatasetTests.Fixture(); File.WriteAllBytes(Claim(f, symbol), []);
