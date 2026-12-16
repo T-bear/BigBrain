@@ -25,7 +25,12 @@ content from new backups until its exact retention scope is resolved.
 [API licence](https://fred.stlouisfed.org/docs/api/terms_of_use.html).
 
 The retained point-in-time store has 72 observations across two FRED revisions of
-CPIAUCSL and UNRATE, covering January–March 2020 reference periods. The separate
+CPIAUCSL and UNRATE, covering January–March 2020 reference periods. The bounded
+custody read confirmed `fred-5800c2de8f2ef185` (UNRATE) and
+`fred-9300bb944c8c319d` (CPIAUCSL), each with 36 rows and its own staged
+single-link JSON whose streamed SHA-256 agrees with the immutable import record.
+The 2020 GPO issues supply a separately sourced research path on their documented
+availability dates. They do not duplicate the original ALFRED release timing. The separate
 58,196-observation revised-history revision remains identified as exploratory.
 The authenticated WIKI regime replay returned all 390 causal classifications as
 unknown with the retained vintage coverage. Evidence counted here predates this
