@@ -688,8 +688,13 @@ this read.
 The backup path inventory in the Finance volume found the known source-tagged WIKI
 manifests, the two legacy pre-v93 SQLite copies, the restore-staging drill copy, and
 the PR139 snapshot. The PR139 SQLite file had one hard link and was 8,937,517,056 bytes.
-Earlier catalog evidence identifies the held Google revisions inside that snapshot. Its
-disposition and effective custody outside the checked Finance paths remain open.
+Earlier catalog evidence identifies the held Google revisions inside that snapshot. On
+2026-12-16 the API's Finance volume mount was read-write. The legacy backup parent and
+PR139 directory are owned by the API UID/GID, with modes 0755 and 0700 respectively.
+The snapshot file is owned by that identity with mode 0600. These observed settings
+do not establish protection from the API writer. Preserve the existing snapshot
+pending an eligible replacement and exact disposition. Other custody outside the
+checked Finance paths and effective ACLs remain unverified.
 
 #### Retirement decision scope
 
@@ -706,7 +711,7 @@ neither removal authority nor permission to copy or restore the current store.
 | Workbook and CSV candidates, 18 research revisions and 154,345 rows | Keep a metadata receipt with candidate/revision IDs, both package checksums, workbook and dataset fingerprints, original provenance, counts and disposition. Remove only the two exact candidates and the rows joined to their scoped revisions. | Reconcile the decision receipt with the exact current baseline. Close relevant embedded lineage across retained records without acquiring held price/result values. |
 | Known native GOOG run and completed campaign | Keep original IDs/checksums and 24-inconclusive/zero-robust disposition. Remove only the scoped native run bodies and projection and the exact campaign bodies. | Verify that retained archives and result caches have no operational dependency on those bodies. |
 | Two ZIPs and two ready markers in the owner drop, two separate ZIP/extracted pairs in quarantine | Bind paths to the respective candidate and retire each confirmed original once. The container drop view is a bind alias. | Re-verify the matched package, extracted-file hashes and ready markers immediately before a confirmed operation. |
-| December PR139 full SQLite snapshot | Keep protected in its existing custody during preparation. Replace its recovery role with an eligible backup that clears the isolated restore proof. | Resolve source-specific retirement of the exact old snapshot and any independently verified copies. |
+| December PR139 full SQLite snapshot | Preserve in its existing custody during preparation. Replace its recovery role with an eligible, independently protected backup that clears the isolated restore proof. | Resolve source-specific retirement of the exact old snapshot and any independently verified copies. |
 | Unrelated provider data and evidence | Preserve unchanged. Keep Yahoo outside the authorized backup scope. | Verify remaining classes and obtain explicit confirmation for the final irreversible Google scope. |
 
 The intended sequence is exact-scope verification and receipt preservation, separately
