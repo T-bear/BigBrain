@@ -1087,7 +1087,7 @@ GOVINFO_MACRO_BASE = 'e6efca192f6a63813e1470173da36af045599c7a'
 GOVINFO_MACRO_PATH = 'src/BigBrain.Api/Finance/GovInfoMacroArchive.cs'
 GOVINFO_MACRO_BLOBS = {
     'src/BigBrain.Api/Finance/FinanceEndpoints.cs': {'beforeBlob': '7c78bd8adb8a167cec7ac0e98de4589a2ce112ad', 'afterBlob': '3561fdf2032877c552133bc6fa745cf24bd83a60'},
-    'src/BigBrain.Api/Finance/FinanceMacroMemory.cs': {'beforeBlob': 'c11b9136c28aacae1e27341d44ce4d7e27741769', 'afterBlob': '38715db0f3e21489ffa969dc9ff18f062e81cfa3'},
+    'src/BigBrain.Api/Finance/FinanceMacroMemory.cs': {'beforeBlob': 'c11b9136c28aacae1e27341d44ce4d7e27741769', 'afterBlob': '39e22723d1fd12054b94ac81f14212d2ac51ce82'},
     'src/BigBrain.Api/Finance/GovInfoMacroArchive.cs': {'beforeBlob': None, 'afterBlob': '544208bafe2afa5ccfc8927d08e929203df905d4'},
 }
 

@@ -168,8 +168,13 @@ internal static class FinanceMacroMaintenanceCommand
             var govInfoStorage = configuration.GetSection(FinanceFredOptions.Section).Get<FinanceFredOptions>() ?? new();
             var govInfoMemory = new FinanceMacroMemory(options, govInfoStorage);
             var govInfoRevision = govInfoMemory.StageAndPromoteGovInfo(bytes, acquired);
-            Console.WriteLine(JsonSerializer.Serialize(new { provider = GovInfoMacroArchive.Provider, revision = govInfoRevision,
-                observations = 78, limitation = GovInfoMacroArchive.Limitation }));
+            Console.WriteLine(JsonSerializer.Serialize(new
+            {
+                provider = GovInfoMacroArchive.Provider,
+                revision = govInfoRevision,
+                observations = 78,
+                limitation = GovInfoMacroArchive.Limitation
+            }));
             return true;
         }
         if (args[0] == "finance-european-macro-drill")
