@@ -147,6 +147,37 @@ public sealed class FinanceGovInfoMacroTests : IDisposable
     }
 
     [Fact]
+    public void PandemicPackIsAnIndependentVintageWithNoDefaultFallback()
+    {
+        var memory = Memory();
+        var pandemic = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "govinfo-bls-2020.json"));
+        var revision = memory.StageAndPromoteGovInfo(pandemic, Acquired);
+        Assert.Equal(revision, memory.StageAndPromoteGovInfo(pandemic, Acquired.AddDays(1)));
+        Assert.Null(memory.SelectAnalysisSnapshot(MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider).Status.LatestRevision);
+        var original = memory.StageAndPromoteGovInfo(Artifact(), Acquired);
+        Assert.NotEqual(original, revision);
+        Assert.Equal(original, memory.SelectAnalysisSnapshot(MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider).Status.LatestRevision);
+
+        var snapshot = memory.SelectAnalysisSnapshot(MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider, "2020");
+        Assert.Equal(revision, snapshot.Status.LatestRevision);
+        Assert.Equal(78, snapshot.Observations.Count);
+        Assert.All(snapshot.Observations, row => Assert.True(row.ReferencePeriod.Year >= 2019));
+        Assert.Throws<ArgumentException>(() => memory.SelectAnalysisSnapshot(MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider, "missing"));
+        Assert.Throws<ArgumentException>(() => memory.SelectAnalysisSnapshot(MacroEvidenceClass.PointInTimeCausal, "FRED", "2020"));
+
+        const string featureId = "labor.unemployment";
+        var boundary = DateTimeOffset.Parse("2020-05-14T04:00:00+00:00", CultureInfo.InvariantCulture);
+        var day = new DateOnly(2020, 5, 14);
+        var before = MacroFeatureEngine.At(day, boundary.AddTicks(-1), snapshot.Observations, revision, MacroEvidenceClass.PointInTimeCausal);
+        var after = MacroFeatureEngine.At(day, boundary, snapshot.Observations, revision, MacroEvidenceClass.PointInTimeCausal);
+        Assert.Equal(4.4m, before.Single(x => x.Id == featureId).Value);
+        Assert.Equal(14.7m, after.Single(x => x.Id == featureId).Value);
+        var juneBoundary = DateTimeOffset.Parse("2020-06-10T04:00:00+00:00", CultureInfo.InvariantCulture);
+        var june = MacroFeatureEngine.At(new DateOnly(2020, 6, 10), juneBoundary, snapshot.Observations, revision, MacroEvidenceClass.PointInTimeCausal);
+        Assert.Equal(13.3m, june.Single(x => x.Id == featureId).Value);
+    }
+
+    [Fact]
     public void NonUtcAndPrematureAcquisitionFailClosed()
     {
         Assert.Throws<InvalidDataException>(() => Memory().StageAndPromoteGovInfo(Artifact(), Acquired.ToOffset(TimeSpan.FromHours(1))));

@@ -10,7 +10,24 @@ internal static class GovInfoMacroArchive
 {
     internal const string Provider = "BLS-GOVINFO";
     internal const string NormalizedSha256 = "f051964fe9bce3af046bd7b879aef1223742bd88bf9c1d53cba0760abc531a03";
-    internal const string CandidateId = "bls-govinfo-candidate-f051964fe9bce3af";
+    internal const string DefaultPack = "2015-2016";
+    internal const string PandemicPack = "2020";
+    private const string PandemicSha256 = "c935b26febff2d5ea8460d7c277ee71e95e0c4e411027724ed8ff40e8b6bdabf";
+    internal static string? PackDigest(string pack) => pack switch
+    {
+        DefaultPack => NormalizedSha256,
+        PandemicPack => PandemicSha256,
+        _ => null
+    };
+
+    internal static string? PackName(string digest) => digest switch
+    {
+        NormalizedSha256 => DefaultPack,
+        PandemicSha256 => PandemicPack,
+        _ => null
+    };
+
+    internal static string CandidateId(string digest) => "bls-govinfo-candidate-" + digest[..16];
     internal const string Limitation = "Dated published BLS table vintages only; no initial-release coverage. Knowledge starts at the next New York midnight after the documented GovInfo archive date, bounded by session close. Missing series and sessions beyond one month after the final archive boundary remain unknown; no strategy or training authority.";
     internal static readonly IReadOnlyList<MacroSeriesDefinition> Series =
     [
@@ -22,7 +39,7 @@ internal static class GovInfoMacroArchive
     {
         // Exact bytes bind casing, values, release order, metadata and all 78 independently verified rows.
         if (artifact.Length is 0 or > 32_768 || acquired.Offset != TimeSpan.Zero ||
-            !Convert.ToHexString(SHA256.HashData(artifact)).Equals(NormalizedSha256, StringComparison.OrdinalIgnoreCase))
+            PackName(Convert.ToHexStringLower(SHA256.HashData(artifact))) is null)
             throw new InvalidDataException("GovInfo requires the exact pinned normalized UTF8 artifact and UTC acquisition time.");
         using var document = JsonDocument.Parse(artifact);
         var rows = new List<MacroObservation>(78);
@@ -57,11 +74,13 @@ internal sealed partial class FinanceMacroMemory
     {
         if (artifact.Length > 32_768 || acquired.Offset != TimeSpan.Zero)
             throw new InvalidDataException("GovInfo artifact size or UTC acquisition boundary failed.");
-        var hash = "sha256:" + Convert.ToHexString(SHA256.HashData(artifact)).ToLowerInvariant();
-        var candidate = "bls-govinfo-candidate-" + hash[7..23];
+        var digest = Convert.ToHexStringLower(SHA256.HashData(artifact));
+        var hash = "sha256:" + digest;
+        var pack = GovInfoMacroArchive.PackName(digest);
+        var candidate = GovInfoMacroArchive.CandidateId(digest);
         var root = Path.Combine(_fred.QuarantineDirectory, candidate);
         Directory.CreateDirectory(root);
-        var path = Path.Combine(root, "govinfo-bls-2015-2016.json");
+        var path = Path.Combine(root, pack is null ? "govinfo-rejected.json" : $"govinfo-bls-{pack}.json");
         using var importLock = new FileStream(Path.Combine(root, ".import-lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
         if (!File.Exists(path) || !File.ReadAllBytes(path).AsSpan().SequenceEqual(artifact))
             File.WriteAllBytes(path, artifact);
@@ -96,19 +115,35 @@ internal sealed partial class FinanceMacroMemory
             throw;
         }
 
-        void Record(string validation, string decision, string? revision) => RecordEuropeanCandidate(candidate,
-            GovInfoMacroArchive.Provider, "https://www.govinfo.gov/app/details/ECONI-2015-11;https://www.govinfo.gov/app/details/ECONI-2015-12;https://www.govinfo.gov/app/details/ECONI-2016-01",
-            "https://www.govinfo.gov/about/policies;https://www.bls.gov/bls/linksite.htm", path, hash, acquired,
-            "govinfo-bls-2015-2016", "PublicDomainGovernmentTables", validation, decision, revision, ["CPIAUCSL", "UNRATE"]);
+        void Record(string validation, string decision, string? revision)
+        {
+            var issues = pack switch
+            {
+                GovInfoMacroArchive.DefaultPack => new[] { "2015-11", "2015-12", "2016-01" },
+                GovInfoMacroArchive.PandemicPack => new[] { "2020-03", "2020-04", "2020-05" },
+                _ => []
+            };
+            var providerUrl = issues.Length == 0 ? "https://www.govinfo.gov/" :
+                string.Join(';', issues.Select(issue => "https://www.govinfo.gov/app/details/ECONI-" + issue));
+            RecordEuropeanCandidate(candidate, GovInfoMacroArchive.Provider, providerUrl,
+                "https://www.govinfo.gov/about/policies;https://www.bls.gov/bls/linksite.htm", path, hash, acquired,
+                Path.GetFileNameWithoutExtension(path), "PublicDomainGovernmentTables", validation, decision, revision, ["CPIAUCSL", "UNRATE"]);
+        }
     }
 
-    internal FinanceMacroSnapshot SelectAnalysisSnapshot(MacroEvidenceClass evidence, string? provider = null)
+    internal FinanceMacroSnapshot SelectAnalysisSnapshot(MacroEvidenceClass evidence, string? provider = null, string? vintagePack = null)
     {
-        if (provider is null or "FRED") return Snapshot(evidence);
+        if (provider is null or "FRED")
+        {
+            if (vintagePack is not null) throw new ArgumentException("Only BLS-GOVINFO accepts a vintage pack.", nameof(vintagePack));
+            return Snapshot(evidence);
+        }
         if (provider != GovInfoMacroArchive.Provider)
             throw new ArgumentException("Macro provider must be FRED or BLS-GOVINFO.", nameof(provider));
         if (evidence != MacroEvidenceClass.PointInTimeCausal)
             throw new ArgumentException("BLS-GOVINFO requires PointInTimeCausal dated-vintage selection.", nameof(evidence));
+        var digest = GovInfoMacroArchive.PackDigest(vintagePack ?? GovInfoMacroArchive.DefaultPack) ??
+            throw new ArgumentException("Unknown BLS-GOVINFO vintage pack.", nameof(vintagePack));
         using var connection = new SqliteConnection(_connection);
         connection.Open();
         using var selection = connection.CreateCommand();
@@ -118,8 +153,8 @@ internal sealed partial class FinanceMacroMemory
               AND c.validation_result='PASS' AND c.promotion_decision='PROMOTED'
               AND r.provider='BLS-GOVINFO' AND r.evidence_class='PointInTimeCausal' AND r.quality_result='PASS'
             """;
-        selection.Parameters.AddWithValue("$candidate", GovInfoMacroArchive.CandidateId);
-        selection.Parameters.AddWithValue("$hash", "sha256:" + GovInfoMacroArchive.NormalizedSha256);
+        selection.Parameters.AddWithValue("$candidate", GovInfoMacroArchive.CandidateId(digest));
+        selection.Parameters.AddWithValue("$hash", "sha256:" + digest);
         var revision = selection.ExecuteScalar() as string;
         var rows = new List<MacroObservation>();
         if (revision is not null)

@@ -18,7 +18,7 @@
     <ProjectReference Include="../../src/BigBrain.Modules/BigBrain.Modules.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <None Update="Fixtures/govinfo-bls-2015-2016.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Fixtures/govinfo-bls-*.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- Model-free characterization reads the actual producer configuration, never a model artifact. -->
     <None Include="../../src/BigBrain.LocalReasoner.Worker/worker.cpp" Link="contract-characterization/worker.cpp" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

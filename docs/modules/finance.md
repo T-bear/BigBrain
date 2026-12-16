@@ -1533,3 +1533,24 @@ On 2026-12-16, an isolated copy of the public-domain WIKI successor case
 The authenticated analysis used revision `bls-govinfo-2b7babef3fda2450`, grouping
 67 returns under observed inflation/labor labels and 238 under unknown macro
 labels. SQLite integrity, repeat import and unauthenticated denial were checked.
+
+### GovInfo crisis-period archive
+
+The explicit `vintagePack=2020` selection carries a separate revision of 78
+seasonally adjusted CPI-U/unemployment observations from the
+[March](https://www.govinfo.gov/app/details/ECONI-2020-03),
+[April](https://www.govinfo.gov/app/details/ECONI-2020-04) and
+[May](https://www.govinfo.gov/app/details/ECONI-2020-05) issues. The conservative
+session cutoffs follow their recorded April 8, May 13 and June 9 archive dates.
+The same GovInfo selector with no vintage parameter still requests the 2015–2016
+revision. Each request uses a single exact revision and reports unavailability
+when the requested pack is absent. This interpretation leaves the existing
+first-release FRED months and the gap between the two GovInfo periods distinct.
+
+In isolated verification, the retained Alpaca MSFT historical replay
+`backtest-e0702233c5471451` kept its exact original checksum
+`sha256:3a7bd213326dc4958f295b218480f56b3519af284f035e18343c002bb59ca973`.
+The authenticated analysis selected `bls-govinfo-4ebb5f808fbfe7e1` and classified
+64 returns with observed CPI/labor context and 2,105 as unknown. The documented
+4.4%, 14.7% and 13.3% releases become visible only after their corresponding
+archive boundaries. These groups describe a bounded retrospective case.
