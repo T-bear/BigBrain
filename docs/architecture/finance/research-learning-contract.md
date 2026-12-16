@@ -76,6 +76,23 @@ Grant issuance, journal custody/provisioning, exact model profile activation and
 separate owner decisions. No production grant, journal, profile, AAPL mapping or runtime is changed
 by this checkpoint. Finance remains RESEARCH / 0 SEK / NONE.
 
+### Isolated WIKI Ledger data-path verification, 2026-12-16
+
+The immutable public-domain WIKI AAPL source was projected read-only by exact
+revision for the existing historical iteration fixture. Its source commitment
+was `sha256:ad5db63d5996463ea4ce23a9c28fe53e14aadcd137616dce6267f9bf997c405e`.
+The fixture used the actual first 500 dated sessions and a model-free reasoner.
+One proposal reached the native evaluation, with three trials from the reserved
+64-call budget. The persisted result `evaluation-5e5daf3f53df77c7` reopened with
+the same checksum `sha256:d61601e5001958009807e46ee2b45d32509d2b81a919a5ce1a8ec2e8e67b78e5`
+and a single reasoner callback. The ledger recorded synthetic evidence for the
+fixture. The real source prices establish only the tested historical input path.
+
+The released Finance host reproduced the same 748-session source commitment
+in its read-only inspection. The profile diagnostic rejected the absent
+trusted profile. The production Ledger therefore has no new adaptive result
+or execution authority. The historical operator sequence above still applies.
+
 ## Recurring real-data implementation checkpoint — 2026-10-14
 
 **REVIEW CHECKPOINT / model-free implementation / NOT DEPLOYED OR ACTIVATED.**
