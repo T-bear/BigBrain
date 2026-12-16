@@ -83,6 +83,27 @@ public sealed class FinanceJpmDividendReplayTests
     }
 
     [Fact]
+    public void XomIssuerEvidenceSettlesOnlyTheAdmittedCashDividend()
+    {
+        var xom = FinanceXomDividendReplay.AcceptedXom;
+        var bars = Bars(xom);
+        var item = Item(xom);
+        var lineage = xom.CreateLineage(bars, xom.EvidenceObserved);
+        var result = xom.Evaluate(item, bars, lineage);
+
+        Assert.Equal(22, result.EquityCurve.Count);
+        Assert.Equal(new DateOnly(2025, 5, 13), Assert.Single(result.Fills).FillSession);
+        Assert.Equal(new DateOnly(2025, 5, 15), Assert.Single(result.Events, x => x.Type == "DIVIDEND_ENTITLEMENT").Session);
+        Assert.Equal(new DateOnly(2025, 6, 10), Assert.Single(result.Events, x => x.Type == "DIVIDEND_PAYMENT").Session);
+        Assert.Equal(.99m * Assert.Single(result.Fills).Quantity,
+            result.EquityCurve.Single(x => x.Session == new DateOnly(2025, 5, 15)).DividendReceivable);
+        Assert.DoesNotContain(result.EquityCurve, x => x.Session == new DateOnly(2025, 5, 26));
+        Assert.Throws<InvalidDataException>(() => xom.Evaluate(Item(Jpm), bars, lineage));
+        Assert.Throws<InvalidDataException>(() => xom.Evaluate(item, bars, Jpm.CreateLineage(bars, Observed)));
+        Assert.False(xom.IsCommand([Jnj.ReplayCommand]));
+    }
+
+    [Fact]
     public void NativeReplayRoundTripsAndWritesIdempotentlyWithoutReplacingConflictingEvidence()
     {
         var bars = Bars(Jpm); var lineage = Jpm.CreateLineage(bars, Observed);

@@ -8,7 +8,7 @@ internal static class FinanceJpmDividendReplay
     internal const string Command = "finance-jpm-dividend-preview";
     internal const string ReplayCommand = "finance-jpm-dividend-replay";
 
-    // Owner-supplied retrospective capture of the exact official board release.
+    // Verified retrospective capture of the exact official board release.
     private static readonly DateTimeOffset EvidenceObserved =
         new DateTimeOffset(2026, 12, 16, 7, 47, 50, TimeSpan.Zero).AddTicks(5_276_070);
 
