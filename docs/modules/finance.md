@@ -33,6 +33,30 @@ The evidence is limited to this one settlement and historical window. Production
 remains pending. Full-range return, total-return completeness, prospective/adaptive learning
 and trading authority remain outside this qualification.
 
+## XOM issuer cash-dividend replay — isolated verification, 2026-12-16
+
+The [issuer's 8-K Exhibit 99.1](https://investor.exxonmobil.com/sec-filings/all-sec-filings/content/0000034088-25-000022/livef8k1q25991.htm)
+qualifies the regular USD 0.99 common-share dividend announced May 2, 2025,
+with record May 15 and payment June 10. The
+[NYSE Rule 235 T+1 effective amendment](https://www.nyse.com/publicdocs/nyse/markets/nyse/rule-filings/sec-approvals/2024/%28SR-NYSE-2024-19%29_34-99871.pdf)
+sets the same-day ex-date for normal distributions. The
+[specific published XOM history](https://chartexchange.com/symbol/nyse-xom/historical/dividends/)
+also identifies May 15. Only this event was admitted. No external action series
+was copied.
+
+The shared preview and replay commands accept only the fixed 2025-05-12–2025-06-11
+window, the exact issuer artifact hash
+`dae84587a9c5e7486e0346d4f961e0d354a418a528ede04bb7566c682a40769a`, and the
+qualified 2,170-row raw XOM Alpaca revision. The writer requires the exact
+retrospective evidence time `2026-12-16T07:57:02.6207160+00:00`.
+Two isolated native writes on the actual source projection produced one result
+`backtest-2dde946f04b2922b` with 22 sessions, one accrued entitlement and one
+cash payment. The deterministic checksum
+`sha256:4dddda99f48623fef1bfdefef626d59cced86357d201ae77fd660e406d3cf259`
+matched. SQLite quick_check passed. The focused Release run passed 142 tests,
+and the shared release-composition suite passed 12 tests. Production release
+remains pending.
+
 ## JNJ issuer cash-dividend preview — isolated candidate, 2026-12-16
 
 `finance-jnj-dividend-preview <SOURCE_PATH> --evidence-utc <UTC_ROUND_TRIP_TIMESTAMP>`
