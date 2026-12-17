@@ -31,6 +31,11 @@ public partial class Program
     internal static void Run(string[] args,
         Func<IConfiguration, EodhdMarketMemory, FinanceRecurringReasonerBinding?>? composeRecurring)
     {
+        if (FinanceGoogleRetirementPreview.IsCommand(args))
+        {
+            Environment.ExitCode = FinanceGoogleRetirementPreview.Run(args, Console.Out);
+            return;
+        }
         if (args.Length > 0 && args[0] == "system-build-identity")
         {
             if (args.Length != 1) { Environment.ExitCode = 2; return; }
