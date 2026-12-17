@@ -13,6 +13,7 @@ public sealed record EodhdFinanceOptions
 {
     public const string Section = "Finance:Eodhd";
     public bool Enabled { get; set; }
+    public bool CorporateActionsEnabled { get; set; }
     public bool AccountActive { get; set; }
     public string ApiToken { get; set; } = "";
     public string BaseUrl { get; set; } = "https://eodhd.com/api";
@@ -79,7 +80,7 @@ internal static class EodhdEntitlement
     }
 }
 
-internal sealed class EodhdAdapter : IDisposable
+internal sealed partial class EodhdAdapter : IDisposable
 {
     private readonly EodhdFinanceOptions _options;
     private readonly HttpClient _client;
@@ -137,12 +138,14 @@ internal sealed class EodhdAdapter : IDisposable
 internal sealed record EodhdDeletionPreview(string PreviewId, int Observations, int Revisions, int Payloads,
     int FeatureValues, int FeatureRevisions, int BacktestRuns, int BacktestEvents, int BacktestFills,
     int BacktestEquityPoints, int RobustnessEvaluations, int RobustnessWindows, int RobustnessParameterPoints,
-    int RobustnessCostPoints, int RobustnessRunReferences, DateTimeOffset? DeadlineUtc, string Scope);
+    int RobustnessCostPoints, int RobustnessRunReferences, DateTimeOffset? DeadlineUtc, string Scope,
+    int ActionRevisions = 0, int ActionEventVersions = 0);
 
 internal sealed record EodhdRuntimeEvidence(int ExternalRequests, int AcquisitionAttempts, int SuccessfulAttempts,
     int FailedAttempts, int Retries, int Observations, int Revisions, int Payloads, DateOnly? CoverageFrom,
     DateOnly? CoverageTo, IReadOnlyList<string> SuccessfulSymbols, IReadOnlyList<string> FailedSymbols,
-    IReadOnlyList<string> RevisionIds, bool CausalKnowledgeTimes, int MissingPayloadFiles);
+    IReadOnlyList<string> RevisionIds, bool CausalKnowledgeTimes, int MissingPayloadFiles,
+    int ActionRevisions, int ActionEventVersions);
 
 internal sealed partial class EodhdMarketMemory
 {
@@ -201,7 +204,7 @@ internal sealed partial class EodhdMarketMemory
         InitializeResearchSchedulerStorage(connection);
         InitializeResearchOperationsStorage(connection);
         InitializeReadProjectionStorage(connection);
-        Execute(connection, null, $"UPDATE acquisitions SET outcome='interrupted',reason='marketData.acquisition.interruptedBeforeCommit' WHERE outcome='started' AND {FinanceSchemaCompatibility.PricePredicate(connection)}");
+        Execute(connection, null, "UPDATE acquisitions SET outcome='interrupted',reason='marketData.acquisition.interruptedBeforeCommit' WHERE outcome='started'");
     }
 
     internal long RecordStarted(EodhdInstrument instrument, DateOnly from, DateOnly to, DateTimeOffset startedUtc)
@@ -264,7 +267,7 @@ internal sealed partial class EodhdMarketMemory
     internal void RecordFailure(EodhdInstrument instrument, DateOnly from, DateOnly to, DateTimeOffset startedUtc, string reason, long? acquisitionId = null)
     {
         using var connection = new SqliteConnection(ConnectionString); connection.Open();
-        if (acquisitionId is { } id) Execute(connection, null, $"UPDATE acquisitions SET completed_utc=$completed,outcome='failure',reason=$reason WHERE id=$id AND outcome='started' AND {FinanceSchemaCompatibility.PricePredicate(connection)}",
+        if (acquisitionId is { } id) Execute(connection, null, "UPDATE acquisitions SET completed_utc=$completed,outcome='failure',reason=$reason WHERE id=$id AND outcome='started'",
             ("$completed", DateTimeOffset.UtcNow.ToString("O")), ("$reason", reason), ("$id", id));
         else Execute(connection, null, """
             INSERT INTO acquisitions(provider_symbol,requested_from,requested_to,started_utc,completed_utc,outcome,rows,retries,reason)
@@ -332,8 +335,7 @@ internal sealed partial class EodhdMarketMemory
     internal EodhdDeletionPreview PreviewDeletion()
     {
         using var connection = new SqliteConnection(ConnectionString); connection.Open();
-        if (FinanceSchemaCompatibility.Version(connection) >= 100)
-            throw new InvalidOperationException("Deletion requires an action-aware evidence preview.");
+        _ = FinanceSchemaCompatibility.Version(connection);
         var observations = Scalar(connection, "SELECT COUNT(*) FROM observations");
         var revisions = Scalar(connection, "SELECT COUNT(*) FROM revisions"); var payloads = Scalar(connection, "SELECT COUNT(*) FROM payloads");
         var featureValues = Scalar(connection, "SELECT COUNT(*) FROM feature_values");
@@ -342,9 +344,13 @@ internal sealed partial class EodhdMarketMemory
         var evaluations = Scalar(connection, "SELECT COUNT(*) FROM robustness_evaluations"); var windows = Scalar(connection, "SELECT COUNT(*) FROM robustness_windows"); var parameterPoints = Scalar(connection, "SELECT COUNT(*) FROM robustness_parameter_sensitivity"); var costPoints = Scalar(connection, "SELECT COUNT(*) FROM robustness_cost_sensitivity"); var runReferences = Scalar(connection, "SELECT COUNT(*) FROM robustness_run_references");
         var shadowPredictions = Scalar(connection, "SELECT COUNT(*) FROM shadow_predictions"); var shadowOutcomes = Scalar(connection, "SELECT COUNT(*) FROM shadow_outcomes");
         var riskEvaluations = Scalar(connection, "SELECT COUNT(*) FROM risk_evaluations");
+        var actionRevisions = Scalar(connection, "SELECT COUNT(*) FROM eodhd_action_revisions");
+        var actionEvents = Scalar(connection, "SELECT COUNT(*) FROM eodhd_action_events");
         var seed = $"{Provider}|{Product}|{Policy}|{observations}|{revisions}|{payloads}|{featureValues}|{featureRevisions}|{backtestRuns}|{backtestEvents}|{backtestFills}|{backtestEquity}|{evaluations}|{windows}|{parameterPoints}|{costPoints}|{runReferences}|{shadowPredictions}|{shadowOutcomes}|{riskEvaluations}";
+        seed += $"|{actionRevisions}|{actionEvents}";
         return new($"preview-{Sha(Encoding.UTF8.GetBytes(seed))[7..19]}", observations, revisions, payloads, featureValues, featureRevisions, backtestRuns, backtestEvents, backtestFills, backtestEquity, evaluations, windows, parameterPoints, costPoints, runReferences,
-            null, "optional owner-confirmed deletion of EODHD raw, normalized and derived evidence; no automatic retention deadline");
+            null, "optional owner-confirmed deletion of EODHD raw, normalized and derived evidence including corporate actions; no automatic retention deadline",
+            actionRevisions, actionEvents);
     }
 
     internal string ExecuteDeletion(EodhdDeletionPreview preview, string confirmation, DateTimeOffset deletedAtUtc)
@@ -352,8 +358,7 @@ internal sealed partial class EodhdMarketMemory
         if (confirmation != $"DELETE {preview.PreviewId}") throw new InvalidOperationException("Exact deletion preview confirmation is required.");
         var current = PreviewDeletion(); if (current != preview) throw new InvalidOperationException("Deletion scope changed; create a new preview.");
         using var connection = new SqliteConnection(ConnectionString); connection.Open(); using var transaction = connection.BeginTransaction();
-        if (FinanceSchemaCompatibility.Version(connection) >= 100)
-            throw new InvalidOperationException("Deletion requires an action-aware evidence preview.");
+        _ = FinanceSchemaCompatibility.Version(connection);
         var paths = new List<string>(); using (var command = connection.CreateCommand()) { command.Transaction = transaction; command.CommandText = "SELECT path FROM payloads"; using var reader = command.ExecuteReader(); while (reader.Read()) paths.Add(reader.GetString(0)); }
         foreach (var path in paths.Where(File.Exists)) File.Delete(path);
         if (paths.Any(File.Exists)) throw new IOException("One or more covered EODHD payloads could not be deleted.");
@@ -362,6 +367,7 @@ internal sealed partial class EodhdMarketMemory
         Execute(connection, transaction, "DELETE FROM backtest_events"); Execute(connection, transaction, "DELETE FROM backtest_fills"); Execute(connection, transaction, "DELETE FROM backtest_equity"); Execute(connection, transaction, "DELETE FROM backtest_runs");
         Execute(connection, transaction, "DELETE FROM feature_values"); Execute(connection, transaction, "DELETE FROM feature_revisions");
         Execute(connection, transaction, "DELETE FROM observations"); Execute(connection, transaction, "DELETE FROM revisions"); Execute(connection, transaction, "DELETE FROM payloads");
+        Execute(connection, transaction, "DELETE FROM eodhd_action_events"); Execute(connection, transaction, "DELETE FROM eodhd_action_revisions");
         var fingerprint = Sha(Encoding.UTF8.GetBytes($"{preview.PreviewId}|{deletedAtUtc:O}|{preview.Observations}|{preview.Revisions}|{preview.Payloads}|{preview.FeatureValues}|{preview.FeatureRevisions}"));
         var receipt = $"eodhd-delete-{fingerprint[7..23]}";
         Execute(connection, transaction, "INSERT INTO deletion_receipts VALUES($id,$at,$o,$r,$p,$f)", ("$id", receipt), ("$at", deletedAtUtc.ToString("O")),
@@ -399,7 +405,8 @@ internal sealed partial class EodhdMarketMemory
         var from = OptionalDate(connection, "SELECT MIN(session_date) FROM observations");
         var to = OptionalDate(connection, "SELECT MAX(session_date) FROM observations");
         return new(attempts + retries, attempts, successes, failures, retries, observations, revisions, payloads,
-            from, to, successfulSymbols, failedSymbols, revisionIds, HasCausalKnowledgeTimes(connection), missingPayloadFiles);
+            from, to, successfulSymbols, failedSymbols, revisionIds, HasCausalKnowledgeTimes(connection), missingPayloadFiles,
+            Scalar(connection, "SELECT COUNT(*) FROM eodhd_action_revisions"), Scalar(connection, "SELECT COUNT(*) FROM eodhd_action_events"));
     }
 
     private FinanceRetentionSummary Retention(SqliteConnection connection, bool accountActive)
@@ -414,7 +421,7 @@ internal sealed partial class EodhdMarketMemory
         var runReferences = counts["robustness_run_references"];
         string? receipt = null; using (var command = connection.CreateCommand()) { command.CommandText = "SELECT receipt_id FROM deletion_receipts ORDER BY deleted_utc DESC LIMIT 1"; receipt = command.ExecuteScalar() as string; }
         // No deletion countdown. ExpiredBlocked denotes acquisition/use authority, not a deletion obligation.
-        var state = receipt is not null && observations == 0 ? FinanceRetentionState.DeletionComplete :
+        var state = receipt is not null && observations == 0 && Scalar(connection, "SELECT COUNT(*) FROM eodhd_action_revisions") == 0 ? FinanceRetentionState.DeletionComplete :
             accountActive && (_options.EntitlementEndsAtUtc is not { } end || end > DateTimeOffset.UtcNow)
                 ? FinanceRetentionState.Active : FinanceRetentionState.ExpiredBlocked;
         return new(state, _options.EntitlementEndsAtUtc, null, observations, revisions, payloads,
@@ -505,6 +512,7 @@ internal static class EodhdMaintenanceCommand
         if (args[0] == "finance-eodhd-runtime-evidence")
         {
             var evidence = memory.RuntimeEvidence();
+            Console.WriteLine($"action-revisions={evidence.ActionRevisions} action-event-versions={evidence.ActionEventVersions}");
             Console.WriteLine($"requests={evidence.ExternalRequests} attempts={evidence.AcquisitionAttempts} successes={evidence.SuccessfulAttempts} failures={evidence.FailedAttempts} retries={evidence.Retries}");
             Console.WriteLine($"observations={evidence.Observations} revisions={evidence.Revisions} payloads={evidence.Payloads} missing-payload-files={evidence.MissingPayloadFiles} coverage={evidence.CoverageFrom:yyyy-MM-dd}..{evidence.CoverageTo:yyyy-MM-dd}");
             Console.WriteLine($"successful-symbols={string.Join(',', evidence.SuccessfulSymbols)} failed-symbols={string.Join(',', evidence.FailedSymbols)} causal-knowledge-times={evidence.CausalKnowledgeTimes}");
@@ -519,7 +527,7 @@ internal static class EodhdMaintenanceCommand
         var preview = memory.PreviewDeletion();
         if (args[0] == "finance-eodhd-deletion-preview")
         {
-            Console.WriteLine($"preview={preview.PreviewId} observations={preview.Observations} revisions={preview.Revisions} payloads={preview.Payloads} feature-values={preview.FeatureValues} feature-revisions={preview.FeatureRevisions} backtest-runs={preview.BacktestRuns} backtest-events={preview.BacktestEvents} backtest-fills={preview.BacktestFills} backtest-equity={preview.BacktestEquityPoints} evaluations={preview.RobustnessEvaluations} evaluation-windows={preview.RobustnessWindows} parameter-points={preview.RobustnessParameterPoints} cost-points={preview.RobustnessCostPoints} run-references={preview.RobustnessRunReferences} deadline={preview.DeadlineUtc:O}");
+            Console.WriteLine($"preview={preview.PreviewId} action-revisions={preview.ActionRevisions} action-event-versions={preview.ActionEventVersions} observations={preview.Observations} revisions={preview.Revisions} payloads={preview.Payloads} feature-values={preview.FeatureValues} feature-revisions={preview.FeatureRevisions} backtest-runs={preview.BacktestRuns} backtest-events={preview.BacktestEvents} backtest-fills={preview.BacktestFills} backtest-equity={preview.BacktestEquityPoints} evaluations={preview.RobustnessEvaluations} evaluation-windows={preview.RobustnessWindows} parameter-points={preview.RobustnessParameterPoints} cost-points={preview.RobustnessCostPoints} run-references={preview.RobustnessRunReferences} deadline={preview.DeadlineUtc:O}");
             return true;
         }
         if (args[0] == "finance-eodhd-deletion-execute" && args.Length == 2)

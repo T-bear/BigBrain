@@ -5,6 +5,7 @@ from unittest.mock import patch
 from test_finance_wiki_release import d, local_git
 
 CANDIDATE = 'a' * 40
+COMPATIBILITY_RELEASE = '8c69b190798609b9daf6ab2e683b46456ad66b9f'
 
 
 def candidate_git(args, **kwargs):
@@ -13,14 +14,14 @@ def candidate_git(args, **kwargs):
     if args[:2] == ['git', 'diff'] and CANDIDATE in args:
         return ('\n'.join(d.SCHEMA_COMPAT_BLOBS) + '\n').encode()
     if args[:2] == ['git', 'show'] and args[2].startswith(CANDIDATE + ':'):
-        return (d.ROOT / args[2].split(':', 1)[1]).read_bytes()
+        return local_git(['git', 'show', args[2].replace(CANDIDATE, COMPATIBILITY_RELEASE, 1)], **kwargs)
     return local_git(args, **kwargs)
 
 
 class SourcePlanTests(unittest.TestCase):
-    def test_exact_worktree_blobs_match_deployed_composition(self):
-        with patch.object(d, 'command', side_effect=candidate_git):
-            plan = d.schema_compatibility_source_plan(CANDIDATE)
+    def test_exact_release_blobs_match_deployed_composition(self):
+        with patch.object(d, 'command', side_effect=local_git):
+            plan = d.schema_compatibility_source_plan(COMPATIBILITY_RELEASE)
         self.assertEqual(plan['priorRevision'], d.SCHEMA_COMPAT_BASE)
         self.assertEqual(plan['roles'], ['api'])
         self.assertEqual(plan['settings'], 'unchanged')

@@ -423,7 +423,18 @@ public sealed class FinanceObservationMappingTests
     {
         using var f = new Fixture(); await f.Acquire(Snapshot(true), OldDay);
         var bytes = f.Db.Scalar("SELECT receipt_json FROM market_observation_receipts");
-        f.Db.Execute("DROP TABLE observation_mapping_receipts; DROP TABLE observation_mapping_manifests; DELETE FROM finance_schema_migrations WHERE version=98;");
+        // Recreate the schema-97 fixture without changing the existing observation receipts.
+        f.Db.Execute("""
+            DROP TABLE eodhd_action_events;
+            DROP TABLE eodhd_action_revisions;
+            ALTER TABLE acquisitions DROP COLUMN endpoint;
+            DROP TABLE recurring_research_program;
+            DROP TABLE finance_scientific_lease;
+            DROP TABLE observation_mapping_receipts;
+            DROP TABLE observation_mapping_manifests;
+            DELETE FROM finance_schema_migrations WHERE version > 97;
+            """);
+        Assert.Equal(97, FinanceSchemaMigrator.State(f.Db.Path).CurrentVersion);
         Assert.Throws<IOException>(() => FinanceSchemaMigrator.Migrate(f.Db.Path, v => { if (v == 98) throw new IOException(); }));
         Assert.Equal(bytes, f.Db.Scalar("SELECT receipt_json FROM market_observation_receipts"));
         FinanceSchemaMigrator.Migrate(f.Db.Path);

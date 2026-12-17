@@ -136,7 +136,8 @@ class ProvenanceTests(unittest.TestCase):
     def add_hop(self, revision, suffix, enabled):
         f = self.fixture
         previous = {d.LINEAGE_BASE: d.LATENCY_RUNTIME, d.WIKI_BASE: d.LINEAGE_BASE,
-                    d.SCHEMA_COMPAT_BASE: d.WIKI_BASE}[revision]
+                    d.SCHEMA_COMPAT_BASE: d.WIKI_BASE,
+                    d.CORPORATE_ACTION_BASE: d.SCHEMA_COMPAT_BASE}[revision]
         proof = d.latency_prior_provenance(f.originals, previous)
         previous_folder = f.folder
         folder = f.state / ('run-' + suffix*32); folder.mkdir(mode=0o700)
