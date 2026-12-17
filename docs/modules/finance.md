@@ -1631,3 +1631,22 @@ In isolation, the original 306-session WIKI Alphabet Class C replay kept its
 checksum while 301 returns received a daily curve classification and four
 remained unknown. Repeat import preserved the original acquisition and revision.
 No strategy, scheduler or Learning Ledger admission is granted by this source.
+
+## Alpaca raw Alphabet Class C history
+
+The existing local Alpaca Basic SIP intake accepts a distinct, bounded GOOG
+scope, from 2016-12-20 through 2026-12-16. The exact mapping is Alphabet Inc.
+Class C on Nasdaq. The issuer filing distinguishes GOOG Class C from GOOGL
+Class A. The Alpaca scope starts the trading session after the retained WIKI
+successor revision ends. Both revisions maintain independent source identity.
+[Alphabet 2025 Form 10-K](https://www.sec.gov/Archives/edgar/data/1652044/000165204426000018/goog-20251231.htm).
+
+The actual isolated native receipt
+`alpaca-sip-history-0b6c984a1e6919e3664bc8510b442445f3967aecac13e3794acffde7d8fc0835`
+contains 2,511 complete calendar sessions and no missing sessions. All
+observations are raw OHLCV. The recorded 2022 split is visible in the raw
+basis, and the intake preserves the original prices. The source supports
+exploratory statistics with limitations. Native return backtesting, adaptive
+research and canonical promotion remain ineligible. Existing WIKI runs and
+the EODHD watch list keep their accepted scopes.
+[Alphabet split disclosure](https://www.sec.gov/Archives/edgar/data/1652044/000165204422000071/R18.htm).
