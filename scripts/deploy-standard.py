@@ -1193,11 +1193,44 @@ def treasury_macro_source_plan(revision):
             'runtimeSettings': {}, 'priorSourcePlan': prior}
 
 
+ALPACA_ALPHABET_BASE = '19c3f772adc6ab15062ffcebad1977aaca2fb735'
+ALPACA_ALPHABET_PATH = 'src/BigBrain.Api/Finance/AlpacaHistoricalResearchScope.cs'
+ALPACA_ALPHABET_BLOBS = {
+    'src/BigBrain.Api/Finance/AlpacaHistoricalResearchScope.cs': {'beforeBlob': 'd43a000b47a5b45bf278a58322fa584bcc3c4a9d', 'afterBlob': 'cc730ab2c195e937d8569a15c08737b7315c8e2a'},
+    'src/BigBrain.Api/Finance/FinanceAlpacaHistoricalResearchCommand.cs': {'beforeBlob': 'e6e6ec56baa5e435481b04bb1e7d6644a3d8aa3b', 'afterBlob': '231badcec31fa2964b7c1be66f8b68e836d92789'},
+    'src/BigBrain.Api/Finance/FinanceAlpacaHistoricalResearch.cs': {'beforeBlob': '25fd65594d48e14fa9f36c96e6f140f7cc5a0575', 'afterBlob': 'd6fdd661037f77f33745523c1664edfb06e8ba43'},
+    'src/BigBrain.Api/Finance/FinanceResearchDatasets.cs': {'beforeBlob': 'fdf0cf396d5d09fe7f4e8a5da92e2ba9d991bb67', 'afterBlob': 'd648ce022febcfa928d6ed7011b383054e39ae58'},
+}
+
+
+def alpaca_alphabet_source_plan(revision):
+    command(['git', 'merge-base', '--is-ancestor', ALPACA_ALPHABET_BASE, revision])
+    prior = treasury_macro_source_plan(ALPACA_ALPHABET_BASE)
+    changed = set(command(['git', 'diff', '--name-only', ALPACA_ALPHABET_BASE, revision, '--',
+                           *MEDIA_INPUTS, 'infrastructure/', 'compose.test.yaml']).decode().splitlines())
+    need(changed == ALPACA_ALPHABET_BLOBS.keys(), 'AlpacaAlphabetSourceChanged')
+    for path, spec in ALPACA_ALPHABET_BLOBS.items():
+        before = spec['beforeBlob']
+        if before is None:
+            need(not command(['git', 'ls-tree', ALPACA_ALPHABET_BASE, '--', path]), 'AlpacaAlphabetBaselineChanged')
+        else:
+            need(blob_id(git_file(ALPACA_ALPHABET_BASE, path)) == before, 'AlpacaAlphabetBaselineChanged')
+        need(blob_id(git_file(revision, path)) == spec['afterBlob'], 'AlpacaAlphabetBlobChanged')
+    return {'mode': 'finance-alpaca-alphabet-api', 'priorRevision': ALPACA_ALPHABET_BASE,
+            'changes': copy.deepcopy(ALPACA_ALPHABET_BLOBS), 'roles': ['api'],
+            'runtimeSettings': {}, 'priorSourcePlan': prior}
+
+
 def latency_source_contract(revision):
     need(re.fullmatch(SHA, revision), 'InvalidRevision')
     command(['git', 'merge-base', '--is-ancestor', LATENCY_RUNTIME, revision])
     paths = set(command(['git', 'diff', '--name-only', LATENCY_RUNTIME, revision, '--',
                          *MEDIA_INPUTS, 'infrastructure/', 'compose.test.yaml']).decode().splitlines())
+    if (ALPACA_ALPHABET_PATH in paths
+            and command(['git', 'merge-base', ALPACA_ALPHABET_BASE, revision]).decode().strip() == ALPACA_ALPHABET_BASE
+            and command(['git', 'diff', '--name-only', ALPACA_ALPHABET_BASE, revision, '--',
+                         ALPACA_ALPHABET_PATH]).strip()):
+        return alpaca_alphabet_source_plan(revision)
     if TREASURY_MACRO_PATH in paths:
         return treasury_macro_source_plan(revision)
     if AAPL_ACTIONS_PATH in paths:
@@ -1269,7 +1302,7 @@ def latency_source_contract(revision):
 
 def latency_release_changes(revision, contract):
     prior = contract['priorRevision']
-    if prior in (WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE, GBP_FX_BASE, WIKI_GOOG_BASE, DIVIDEND_SETTLEMENT_BASE, WIKI_GOOG_SUCCESSOR_BASE, AAPL_SPLIT_BASE, JNJ_DIVIDEND_BASE, JPM_XOM_DIVIDEND_BASE, ALPACA_INDEX_PROXY_BASE, GOVINFO_MACRO_BASE, GOVINFO_2020_BASE, AAPL_ACTIONS_BASE, TREASURY_MACRO_BASE):
+    if prior in (WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE, GBP_FX_BASE, WIKI_GOOG_BASE, DIVIDEND_SETTLEMENT_BASE, WIKI_GOOG_SUCCESSOR_BASE, AAPL_SPLIT_BASE, JNJ_DIVIDEND_BASE, JPM_XOM_DIVIDEND_BASE, ALPACA_INDEX_PROXY_BASE, GOVINFO_MACRO_BASE, GOVINFO_2020_BASE, AAPL_ACTIONS_BASE, TREASURY_MACRO_BASE, ALPACA_ALPHABET_BASE):
         regime_runtime = None
         for path, before, after in latency_release_changes(prior, contract['priorSourcePlan']):
             if prior == ETF_SCHEDULER_BASE and path == ETF_REGIME_PATH:
@@ -1316,6 +1349,7 @@ def require_preserved_eodhd_setting(plan, enable):
         need(plan['priorRevision'] != GOVINFO_2020_BASE, 'GovInfo2020SettingsChanged')
         need(plan['priorRevision'] != AAPL_ACTIONS_BASE, 'AaplActionsSettingsChanged')
         need(plan['priorRevision'] != TREASURY_MACRO_BASE, 'TreasuryMacroSettingsChanged')
+        need(plan['priorRevision'] != ALPACA_ALPHABET_BASE, 'AlpacaAlphabetSettingsChanged')
 
 
 def eodhd_environment(env):
@@ -1406,7 +1440,7 @@ def latency_provenance(originals):
 
 def lineage_provenance(originals, revision=LINEAGE_BASE):
     # Reuse the same receipt validation for the one additional, fixed PR143 hop.
-    need(revision in (LINEAGE_BASE, WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE, GBP_FX_BASE, WIKI_GOOG_BASE, DIVIDEND_SETTLEMENT_BASE, WIKI_GOOG_SUCCESSOR_BASE, AAPL_SPLIT_BASE, JNJ_DIVIDEND_BASE, JPM_XOM_DIVIDEND_BASE, ALPACA_INDEX_PROXY_BASE, GOVINFO_MACRO_BASE, GOVINFO_2020_BASE, AAPL_ACTIONS_BASE, TREASURY_MACRO_BASE), 'LatencyPriorRevisionChanged')
+    need(revision in (LINEAGE_BASE, WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE, GBP_FX_BASE, WIKI_GOOG_BASE, DIVIDEND_SETTLEMENT_BASE, WIKI_GOOG_SUCCESSOR_BASE, AAPL_SPLIT_BASE, JNJ_DIVIDEND_BASE, JPM_XOM_DIVIDEND_BASE, ALPACA_INDEX_PROXY_BASE, GOVINFO_MACRO_BASE, GOVINFO_2020_BASE, AAPL_ACTIONS_BASE, TREASURY_MACRO_BASE, ALPACA_ALPHABET_BASE), 'LatencyPriorRevisionChanged')
     api = originals['api']
     need(api['Config']['Labels'].get('org.opencontainers.image.revision') == revision, 'LatencyRuntimeChanged')
     if revision != LINEAGE_BASE:
@@ -1445,7 +1479,8 @@ def lineage_provenance(originals, revision=LINEAGE_BASE):
                    GOVINFO_MACRO_BASE: ALPACA_INDEX_PROXY_BASE,
                    GOVINFO_2020_BASE: GOVINFO_MACRO_BASE,
                    AAPL_ACTIONS_BASE: GOVINFO_2020_BASE,
-                   TREASURY_MACRO_BASE: AAPL_ACTIONS_BASE}[revision]
+                   TREASURY_MACRO_BASE: AAPL_ACTIONS_BASE,
+                   ALPACA_ALPHABET_BASE: TREASURY_MACRO_BASE}[revision]
     previous_proof = latency_prior_provenance(old, predecessor)
     need(previous_proof == prior, 'LatencyPriorProvenanceChanged')
     expected = {**latency_source_contract(revision), 'acceptedMain': revision,
@@ -1485,7 +1520,7 @@ def lineage_provenance(originals, revision=LINEAGE_BASE):
 
 
 def latency_prior_provenance(originals, revision):
-    if revision in (WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE, GBP_FX_BASE, WIKI_GOOG_BASE, DIVIDEND_SETTLEMENT_BASE, WIKI_GOOG_SUCCESSOR_BASE, AAPL_SPLIT_BASE, JNJ_DIVIDEND_BASE, JPM_XOM_DIVIDEND_BASE, ALPACA_INDEX_PROXY_BASE, GOVINFO_MACRO_BASE, GOVINFO_2020_BASE, AAPL_ACTIONS_BASE, TREASURY_MACRO_BASE):
+    if revision in (WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE, GBP_FX_BASE, WIKI_GOOG_BASE, DIVIDEND_SETTLEMENT_BASE, WIKI_GOOG_SUCCESSOR_BASE, AAPL_SPLIT_BASE, JNJ_DIVIDEND_BASE, JPM_XOM_DIVIDEND_BASE, ALPACA_INDEX_PROXY_BASE, GOVINFO_MACRO_BASE, GOVINFO_2020_BASE, AAPL_ACTIONS_BASE, TREASURY_MACRO_BASE, ALPACA_ALPHABET_BASE):
         return lineage_provenance(originals, revision)
     if revision == LINEAGE_BASE:
         return lineage_provenance(originals)
@@ -2401,7 +2436,7 @@ class Deployment:
                                   and old['Image'] == OVERVIEW_API_IMAGE)
             allowed = allowed or (self.finance_operational_release
                                   and prior['Config'].get('Labels', {}).get('org.opencontainers.image.revision') in (
-                                      (LATENCY_RUNTIME, LINEAGE_BASE, WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE, GBP_FX_BASE, WIKI_GOOG_BASE, DIVIDEND_SETTLEMENT_BASE, WIKI_GOOG_SUCCESSOR_BASE, AAPL_SPLIT_BASE, JNJ_DIVIDEND_BASE, JPM_XOM_DIVIDEND_BASE, ALPACA_INDEX_PROXY_BASE, GOVINFO_MACRO_BASE, GOVINFO_2020_BASE, AAPL_ACTIONS_BASE, TREASURY_MACRO_BASE) if self.finance_latency_release and role == 'api'
+                                      (LATENCY_RUNTIME, LINEAGE_BASE, WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE, GBP_FX_BASE, WIKI_GOOG_BASE, DIVIDEND_SETTLEMENT_BASE, WIKI_GOOG_SUCCESSOR_BASE, AAPL_SPLIT_BASE, JNJ_DIVIDEND_BASE, JPM_XOM_DIVIDEND_BASE, ALPACA_INDEX_PROXY_BASE, GOVINFO_MACRO_BASE, GOVINFO_2020_BASE, AAPL_ACTIONS_BASE, TREASURY_MACRO_BASE, ALPACA_ALPHABET_BASE) if self.finance_latency_release and role == 'api'
                                       else (OPERATIONAL_RUNTIME,))
                                   and label == old['Config']['Labels'].get(MEDIA_COMPOSITE_LABEL))
             need(allowed or not label, 'CompositeRuntimeRequiresReview')
