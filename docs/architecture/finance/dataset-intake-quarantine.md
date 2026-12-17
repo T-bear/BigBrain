@@ -726,7 +726,7 @@ observation values or result bodies and made no copies.
 | Retained SQLite snapshot | Google candidates / revisions / legacy replay | FRED API vintage revisions |
 | --- | --- | ---: |
 | `bb-091-pre-migration-20260817.db` | 0 / table absent / 0 | 2 |
-| BB-090 protected-path candidate `eodhd-market-memory.pre-v93.db` | 0 / table absent / 0 | table absent |
+| BB-090 `eodhd-market-memory.pre-v93.db` | 0 / table absent / 0 | table absent |
 | PR139 `market-memory.db` | 2 / 18 / 1 | 2 |
 | `restore-staging/bb090-closure-drill.db` | 0 / table absent / 0 | 0 |
 
