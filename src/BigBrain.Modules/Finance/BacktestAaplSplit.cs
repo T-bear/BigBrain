@@ -19,12 +19,14 @@ public sealed record BacktestAaplSplitLineage(string Version, string InstrumentI
     public string EventChecksum => SnapshotHash(new { SourceUrl, RightsUrl, AnnouncementDate, RecordDate, FirstAdjustedSession, NewShares, OldShares });
     public static string SnapshotHash<T>(T value) => Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(value))).ToLowerInvariant();
 
+    internal bool HasExactFacts => Version == CurrentVersion && InstrumentId == Instrument && MarketRevisionId == PriceRevision &&
+        SourceUrl == IssuerUrl && RightsUrl == ReuseUrl && AnnouncementDate == new DateOnly(2020, 7, 30) &&
+        RecordDate == new DateOnly(2020, 8, 24) && FirstAdjustedSession == EffectiveSession && NewShares == 4 && OldShares == 1;
+
     internal void Validate(BacktestRunConfiguration c, IResearchBacktestStrategy strategy,
         IReadOnlyList<BacktestMarketBar> bars, bool hasFeatures, decimal? benchmark)
     {
-        if (Version != CurrentVersion || InstrumentId != Instrument || MarketRevisionId != PriceRevision ||
-            SourceUrl != IssuerUrl || RightsUrl != ReuseUrl || AnnouncementDate != new DateOnly(2020, 7, 30) ||
-            RecordDate != new DateOnly(2020, 8, 24) || FirstAdjustedSession != EffectiveSession || NewShares != 4 || OldShares != 1 ||
+        if (!HasExactFacts ||
             EvidenceObservedAtUtc.Offset != TimeSpan.Zero || DateOnly.FromDateTime(EvidenceObservedAtUtc.UtcDateTime) <= c.To ||
             c.Universe.Count != 1 || c.Universe[0] != Instrument || c.MarketRevisionIds.Count != 1 || c.MarketRevisionIds[0] != PriceRevision ||
             strategy is not BuyAndHoldResearchStrategy || c.FeatureRevisionId != "research-no-features-v1" || hasFeatures || benchmark is not null ||

@@ -1,5 +1,58 @@
 # Finance module
 
+## AAPL split plus two cash dividends — local checkpoint, 2026-12-16
+
+The additive `aapl-2020-split-two-cash-dividends-research-v1` lineage admits only
+`US:XNAS:AAPL`, retained raw revision
+`alpaca-sip-history-2707f26a827df5b77e333f5c0634fe56838eb5ded59b32651f805468954d31aa`,
+and the complete chronological 74-session window **2020-08-03–2020-11-13**.
+It reuses the native deterministic engine, buy-and-hold, USD 100,000 hypothetical capital,
+conservative simulated costs and next-session-open fills. External cost remains zero;
+there is no trading authority. Existing source rights, owner approval and exploratory-only
+catalog capabilities are required and unchanged.
+
+The verified [July 30 SEC release](https://www.sec.gov/Archives/edgar/data/320193/000032019320000060/a8-kexhibit991q3202062.htm)
+qualifies USD **0.82 per pre-split share**, record August 10, payment August 13.
+The [October 29 SEC release](https://www.sec.gov/Archives/edgar/data/320193/000032019320000094/a8-kex991q420209262020.htm)
+qualifies USD **0.205 per post-split share**, record November 9, payment November 12.
+[Apple dividend history](https://investor.apple.com/dividend-history/) corroborates the
+as-declared, non-split-adjusted amounts and no additional intervening cash distributions.
+The prior T+2 small-cash language preserved in the
+[FINRA amendment](https://www.finra.org/sites/default/files/2023-11/SR-FINRA-2023-017.pdf)
+sets ex-sessions August 7 and November 6. The separately qualified split ex-date method
+is not used for cash. The existing split's exact 10-Q attribution, SEC reuse evidence,
+normalized checksum and evidence time `2026-12-13T12:15:00Z` are preserved.
+
+`EvidenceRetrievedOn=2026-12-16` records verification of the issuer source facts for
+this checkpoint, with `EvidenceBasis=VerifiedIssuerFactsNoRetainedHtml`.
+It does not claim a new HTTP retrieval or a retained artifact hash. The normalized event
+digest binds exact facts, source URLs, rights attribution, currency and date/amount methods;
+the native configuration also binds evidence dates and the full price snapshot.
+Historical announcement knowledge stays separate from retrospective evidence capture.
+The sealed strategy sees only market/portfolio context; October's facts produce no event
+before their announcement.
+
+One purchase at August 4 open precedes the first entitlement. The existing engine accrues
+carried shares at each ex-session open, transfers each receivable to cash once on its payable
+session and multiplies net/gross holdings by four once on August 31. Four post-split shares
+at USD 0.205 equal USD 0.82 per pre-split share. No adjusted close or reinvestment is used.
+All other intervals, event combinations, overlapping actions, strategies, feature inputs,
+benchmarks and standalone-lineage mixtures fail closed. Missing, duplicate, reordered,
+out-of-window, wrong-revision and invalid-price bars are rejected before engine filtering.
+
+`finance-aapl-corporate-actions-preview` opens retained prices read-only.
+`finance-aapl-corporate-actions-replay` persists the same historical result in the
+initialized native store using its existing scientific lease and immutable checksums.
+Both commands validate all 2,170 rows against their pinned receipt and check OHLCV
+invariants before selecting the replay window. Existing standalone split and
+cash-dividend identities retain their JSON and checksums.
+
+An isolated copy of the actual retained Alpaca source verified 74 sessions, 228
+pre-split shares, 912 post-split shares, and two entitlement/payment pairs. The
+verification preserves the older standalone split result. The bounded simulation
+has no prospective or adaptive admission, and its accounting covers only the
+three qualified events.
+
 ## JPM issuer cash-dividend replay — local implementation, 2026-12-16
 
 `finance-jpm-dividend-preview <SOURCE_PATH> --evidence-utc <UTC_ROUND_TRIP_TIMESTAMP>`
