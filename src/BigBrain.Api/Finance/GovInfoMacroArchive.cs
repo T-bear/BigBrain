@@ -138,8 +138,13 @@ internal sealed partial class FinanceMacroMemory
             if (vintagePack is not null) throw new ArgumentException("Only BLS-GOVINFO accepts a vintage pack.", nameof(vintagePack));
             return Snapshot(evidence);
         }
+        if (provider == TreasuryMacroArchive.Provider)
+        {
+            if (vintagePack is not null) throw new ArgumentException("Only BLS-GOVINFO accepts a vintage pack.", nameof(vintagePack));
+            return TreasuryAnalysisSnapshot(evidence);
+        }
         if (provider != GovInfoMacroArchive.Provider)
-            throw new ArgumentException("Macro provider must be FRED or BLS-GOVINFO.", nameof(provider));
+            throw new ArgumentException("Macro provider must be FRED, BLS-GOVINFO or US-TREASURY.", nameof(provider));
         if (evidence != MacroEvidenceClass.PointInTimeCausal)
             throw new ArgumentException("BLS-GOVINFO requires PointInTimeCausal dated-vintage selection.", nameof(evidence));
         var digest = GovInfoMacroArchive.PackDigest(vintagePack ?? GovInfoMacroArchive.DefaultPack) ??

@@ -1607,3 +1607,27 @@ The authenticated analysis selected `bls-govinfo-4ebb5f808fbfe7e1` and classifie
 64 returns with observed CPI/labor context and 2,105 as unknown. The documented
 4.4%, 14.7% and 13.3% releases become visible only after their corresponding
 archive boundaries. These groups describe a bounded retrospective case.
+
+## US Treasury par yield archive
+
+The source is Treasury's first-party [daily par yield archive](https://home.treasury.gov/interest-rates-data-csv-archive/).
+The publisher's [data catalog](https://catalog.data.gov/dataset/interest-rate-statistics-daily-treasury-yield-curve-rates)
+identifies a CC0 dedication. The pinned 1990–2024 file covers 8,757 dated rows
+from January 2, 1990 through December 31, 2024. The two-year and ten-year
+maturities each provide 8,756 numeric rates and one explicit missing rate.
+Finance preserves the original CSV hash and first local acquisition time.
+
+`finance-treasury-yields-import <pinned-csv>` uses the existing Macro Memory
+and stages the exact file locally. The existing authenticated regime analysis
+selects it using `provider=US-TREASURY&runId=<saved-run-id>`. The one-run limit
+keeps the query bounded. The source supports revised-history exploration.
+Regime grouping requires both rates for the actual trading-session date.
+Missing dates or maturities stay unknown. The archive documents reference
+dates without verifying what was available at past decision cutoffs, so the
+selector rejects point-in-time use. It keeps existing FRED and GovInfo
+revisions independent.
+
+In isolation, the original 306-session WIKI Alphabet Class C replay kept its
+checksum while 301 returns received a daily curve classification and four
+remained unknown. Repeat import preserved the original acquisition and revision.
+No strategy, scheduler or Learning Ledger admission is granted by this source.
