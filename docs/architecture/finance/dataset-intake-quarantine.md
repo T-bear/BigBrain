@@ -806,6 +806,17 @@ and no pilot or migration was activated.
 - Reusing the same bytes for a wider cohort would require a distinct candidate/revision decision
   and explicit historical instrument, venue and validity mappings. It must not overwrite or widen
   `wiki-5713d7dccfa38f56`, and no provider may be stitched into another revision.
+- A bounded read of the retained WIKI artifact on 2026-12-17 identified a separate
+  non-survivor candidate, Whole Foods Market (WFM). Its 732 rows cover
+  2014-01-02–2016-12-19, with 16 absent sessions compared with the accepted AAPL
+  calendar, one OHLCV validation failure, zero split flags and eleven dividend
+  flags. The longest complete date window has 197 sessions
+  (2016-03-11–2016-12-19); that count does not establish row-level eligibility
+  for the window. The [issuer annual report](https://www.sec.gov/Archives/edgar/data/865436/000086543616000366/wfm10k2016.htm)
+  provides contemporary identity, and its [2017 Form 8-K](https://www.sec.gov/Archives/edgar/data/865436/000114420417045261/v474128_8k.htm)
+  records the acquisition/delisting. No WFM revision was created. Its absent
+  sessions and cash-action provenance need explicit treatment before replay,
+  and one such sample cannot reconstruct a historical universe.
 - Stooq remains `HUMAN CONFIRMATION REQUIRED`; browser-visible history and technical URLs are not
   entitlement evidence. No access-control challenge may be automated or bypassed.
 - BB-122 confirms that WIKI ticker text and price-date coverage are not historical security
