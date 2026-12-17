@@ -719,6 +719,22 @@ do not establish protection from the API writer. Preserve the existing snapshot
 pending an eligible replacement and exact disposition. Other custody outside the
 checked Finance paths and effective ACLs remain unverified.
 
+An immutable read-only inventory on 2026-12-17 queried only exact source IDs and
+migration metadata in the four named SQLite snapshots. It selected no
+observation values or result bodies and made no copies.
+
+| Retained SQLite snapshot | Google candidates / revisions / legacy replay | FRED API vintage revisions |
+| --- | --- | ---: |
+| `bb-091-pre-migration-20260817.db` | 0 / table absent / 0 | 2 |
+| BB-090 protected-path candidate `eodhd-market-memory.pre-v93.db` | 0 / table absent / 0 | table absent |
+| PR139 `market-memory.db` | 2 / 18 / 1 | 2 |
+| `restore-staging/bb090-closure-drill.db` | 0 / table absent / 0 | 0 |
+
+All four had one hard link and no adjacent WAL or SHM at inspection.
+The PR139 snapshot is the verified Google-bearing member of this set and
+also contains the two FRED API vintages. The older BB-091 backup has a
+separate FRED disposition. These results cover the named Finance paths.
+
 #### Retirement decision scope
 
 The preview records exact candidate-file checksums and a hash of each persisted file
