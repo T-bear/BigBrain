@@ -43,6 +43,7 @@ public partial class Program
             return;
         }
         var aaplSplit = FinanceAaplSplitReplay.IsCommand(args);
+        var aaplActions = FinanceAaplCorporateActionsReplay.IsCommand(args);
         var jnjDividend = FinanceJnjDividendReplay.IsCommand(args);
         var jpmDividend = FinanceJpmDividendReplay.IsCommand(args);
         var xomDividend = FinanceXomDividendReplay.AcceptedXom.IsCommand(args);
@@ -51,7 +52,7 @@ public partial class Program
         var historical = FinanceHistoricalResearchCommand.IsCommand(args);
         var enrollment = FinanceRecurringMaintenanceCommand.IsCommand(args);
         var oneShot = FinanceObservationMaintenanceCommand.IsCommand(args);
-        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = oneShot || enrollment || historical || alpacaHistorical || msftDividend || aaplSplit || jnjDividend || jpmDividend || xomDividend ? [] : args, ApplicationName = typeof(Program).Assembly.FullName });
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = oneShot || enrollment || historical || alpacaHistorical || msftDividend || aaplSplit || aaplActions || jnjDividend || jpmDividend || xomDividend ? [] : args, ApplicationName = typeof(Program).Assembly.FullName });
         if (xomDividend)
         {
             Environment.ExitCode = FinanceXomDividendReplay.AcceptedXom.Run(args, builder.Configuration, TimeProvider.System, Console.Out);
@@ -65,6 +66,11 @@ public partial class Program
         if (jnjDividend)
         {
             Environment.ExitCode = FinanceJnjDividendReplay.Run(args, builder.Configuration, TimeProvider.System, Console.Out);
+            return;
+        }
+        if (aaplActions)
+        {
+            Environment.ExitCode = FinanceAaplCorporateActionsReplay.Run(args, builder.Configuration, TimeProvider.System, Console.Out);
             return;
         }
         if (aaplSplit)

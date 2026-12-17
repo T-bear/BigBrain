@@ -1,0 +1,189 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+using BigBrain.Api.Finance;
+using BigBrain.Modules.Finance;
+using Microsoft.Data.Sqlite;
+
+namespace BigBrain.Api.Tests;
+
+public sealed class FinanceGovInfoMacroTests : IDisposable
+{
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "govinfo-fixture-" + Guid.NewGuid().ToString("N"));
+    private static readonly DateTimeOffset Acquired = new(2026, 12, 16, 12, 34, 56, TimeSpan.Zero);
+    private EodhdFinanceOptions Options => new() { DatabasePath = Path.Combine(_root, "finance.db"), PayloadDirectory = Path.Combine(_root, "payloads") };
+    private FinanceMacroMemory Memory() => new(Options, new FinanceFredOptions { QuarantineDirectory = Path.Combine(_root, "quarantine") });
+    private static byte[] Artifact() => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "govinfo-bls-2015-2016.json"));
+    private object? Scalar(string sql)
+    {
+        using var c = new SqliteConnection($"Data Source={Options.DatabasePath}");
+        c.Open();
+        using var q = c.CreateCommand(); q.CommandText = sql; return q.ExecuteScalar();
+    }
+
+    [Fact]
+    public void ExactArchivePromotesOneProviderRevisionAndPreservesAcquisitionOnRetry()
+    {
+        Assert.Equal(GovInfoMacroArchive.NormalizedSha256, Convert.ToHexString(SHA256.HashData(Artifact())).ToLowerInvariant());
+        var revision = Memory().StageAndPromoteGovInfo(Artifact(), Acquired);
+        Assert.StartsWith("bls-govinfo-", revision);
+        Assert.Equal(revision, Memory().StageAndPromoteGovInfo(Artifact(), Acquired.AddDays(1)));
+        var snapshot = Memory().SelectAnalysisSnapshot(MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider);
+        Assert.Equal(revision, snapshot.Status.LatestRevision);
+        Assert.Equal(78, snapshot.Observations.Count);
+        Assert.Equal(2, snapshot.Series.Count);
+        Assert.All(snapshot.Series, x => Assert.DoesNotContain("FRED", x.Source));
+        Assert.All(snapshot.Observations, x =>
+        {
+            Assert.Equal(Acquired, x.AcquiredAtUtc);
+            Assert.Equal(GovInfoMacroArchive.Provider, x.Provider);
+            Assert.Equal(MacroRegion.Us, x.Region);
+            Assert.Equal("Monthly", x.Frequency);
+            Assert.Equal(MacroEvidenceClass.PointInTimeCausal, x.EvidenceClass);
+        });
+        Assert.Equal(3, snapshot.Observations.Select(x => x.ArtifactHash).Distinct().Count());
+        Assert.Equal(1L, Scalar("SELECT COUNT(*) FROM macro_revisions"));
+        Assert.Equal("BLS-GOVINFO|PASS|PROMOTED|[\"CPIAUCSL\",\"UNRATE\"]", Scalar("SELECT provider||'|'||validation_result||'|'||promotion_decision||'|'||series_json FROM macro_candidates"));
+        Assert.Equal(Acquired.ToString("O", CultureInfo.InvariantCulture), Scalar("SELECT acquired_utc FROM macro_candidates"));
+        Assert.Empty(Memory().Snapshot().Observations);
+        Assert.Throws<InvalidDataException>(() => Memory().StageAndPromoteGovInfo(Artifact(), Acquired.AddYears(-20)));
+        Assert.Equal("PROMOTED", Scalar("SELECT promotion_decision FROM macro_candidates"));
+    }
+
+    [Theory]
+    [InlineData("2015-12-10T05:00:00+00:00", "2015-10-01", "2015-11-01", 238.042, 5.0, 0)]
+    [InlineData("2016-01-15T05:00:00+00:00", "2015-11-01", "2015-12-01", 238.111, 5.0, 26)]
+    [InlineData("2016-02-17T05:00:00+00:00", "2015-12-01", "2016-01-01", 237.847, 4.9, 28)]
+    public void ArchiveBoundaryNeverLeaksAndChronologicalVintagesFeedExistingFeatures(
+        string boundaryText, string cpiText, string laborText, decimal cpi, decimal labor, int beforeCount)
+    {
+        var memory = Memory();
+        var revision = memory.StageAndPromoteGovInfo(Artifact(), Acquired);
+        var boundary = DateTimeOffset.Parse(boundaryText, CultureInfo.InvariantCulture);
+        var before = memory.AsOf(MacroRegion.Us, boundary.AddTicks(-1), MacroEvidenceClass.PointInTimeCausal);
+        Assert.Equal(beforeCount, before.Count);
+        var selected = memory.AsOf(MacroRegion.Us, boundary, MacroEvidenceClass.PointInTimeCausal);
+        Assert.Equal(26, selected.Count(x => x.KnowledgeTimeUtc == boundary));
+        var latestCpi = selected.Where(x => x.SeriesId == "CPIAUCSL").MaxBy(x => x.ReferencePeriod)!;
+        var latestLabor = selected.Where(x => x.SeriesId == "UNRATE").MaxBy(x => x.ReferencePeriod)!;
+        Assert.Equal(DateOnly.Parse(cpiText, CultureInfo.InvariantCulture), latestCpi.ReferencePeriod);
+        Assert.Equal(DateOnly.Parse(laborText, CultureInfo.InvariantCulture), latestLabor.ReferencePeriod);
+        Assert.Equal(cpi, latestCpi.Value); Assert.Equal(labor, latestLabor.Value);
+        var all = memory.SelectAnalysisSnapshot(MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider).Observations;
+        var session = DateOnly.FromDateTime(boundary.UtcDateTime);
+        Assert.NotNull(UsMarketCalendar.Session(session));
+        var precedingSession = session.AddDays(-1);
+        while (UsMarketCalendar.Session(precedingSession) is null)
+            precedingSession = precedingSession.AddDays(-1);
+        var features = MacroFeatureEngine.At(session, boundary, all, revision, MacroEvidenceClass.PointInTimeCausal);
+        Assert.Equal(labor, features.Single(x => x.Id == "labor.unemployment").Value);
+        Assert.NotNull(features.Single(x => x.Id == "inflation.cpi-yoy").Value);
+        Assert.Null(features.Single(x => x.Id == "policy-rate.level").Value);
+        var beforeArchive = FinanceMacroMemory.RegimeForHistoricalSession(precedingSession, all.Max(x => x.KnowledgeTimeUtc), all, revision, MacroEvidenceClass.PointInTimeCausal);
+        Assert.True(beforeArchive.CausalCutoffUtc < boundary);
+        if (beforeCount == 0) { Assert.Equal("UNKNOWN", beforeArchive.Inflation); Assert.Equal("UNKNOWN", beforeArchive.Labor); }
+        else Assert.Equal(before.Max(x => x.KnowledgeTimeUtc), MacroFeatureEngine.At(precedingSession, beforeArchive.CausalCutoffUtc, all, revision, MacroEvidenceClass.PointInTimeCausal).Single(x => x.Id == "labor.unemployment").KnowledgeTimeUtc);
+        var stale = FinanceMacroMemory.RegimeForHistoricalSession(new DateOnly(2016, 3, 18), all.Max(x => x.KnowledgeTimeUtc),
+            all, revision, MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider);
+        Assert.Equal("UNKNOWN", stale.Inflation);
+        Assert.Equal("UNKNOWN", stale.Labor);
+    }
+
+    [Theory]
+    [InlineData("casing")]
+    [InlineData("value")]
+    [InlineData("watermark")]
+    [InlineData("hash")]
+    [InlineData("order")]
+    [InlineData("truncated")]
+    [InlineData("empty")]
+    public void ChangedOrMalformedArtifactIsQuarantinedAndCannotPromote(string change)
+    {
+        var json = Encoding.UTF8.GetString(Artifact());
+        var invalid = change switch
+        {
+            "casing" => json.Replace("publisher", "Publisher", StringComparison.Ordinal),
+            "value" => json.Replace("237.753", "999.999", StringComparison.Ordinal),
+            "watermark" => json.Replace("2015-12-10T05:00:00", "2015-12-04T00:00:00", StringComparison.Ordinal),
+            "hash" => json.Replace("0241f800", "1241f800", StringComparison.Ordinal),
+            "order" => json.Replace("ECONI-2015-11", "ECONI-2015-12", StringComparison.Ordinal),
+            "truncated" => json[..100],
+            _ => ""
+        };
+        Assert.Throws<InvalidDataException>(() => Memory().StageAndPromoteGovInfo(Encoding.UTF8.GetBytes(invalid), Acquired));
+        Assert.Equal(0L, Scalar("SELECT COUNT(*) FROM macro_revisions"));
+        Assert.Equal("BLS-GOVINFO|FAIL|REJECTED", Scalar("SELECT provider||'|'||validation_result||'|'||promotion_decision FROM macro_candidates"));
+        Assert.Single(Directory.GetFiles(Path.Combine(_root, "quarantine"), "*.json", SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public void SelectorPreservesLegacyFredAndRejectsFallbackOrProviderMixing()
+    {
+        var memory = Memory();
+        // Pre-existing FRED fixture records only: no FRED importer, client or acquisition is run.
+        Scalar("""
+            INSERT INTO macro_revisions VALUES('fred-fixture','FRED','sha256:fixture','2026-12-16T00:00:00+00:00','RevisedHistoryExploratory','PASS');
+            INSERT INTO macro_observations(revision_id,series_id,reference_period,value,knowledge_time_utc,acquired_utc,realtime_start,realtime_end,artifact_hash,evidence_class)
+            VALUES('fred-fixture','UNRATE','2015-11-01','99','2026-12-16T00:00:00.0000000+00:00','2026-12-16T00:00:00.0000000+00:00','2026-12-16','9999-12-31','sha256:fixture','RevisedHistoryExploratory');
+            """);
+        var original = memory.Snapshot();
+        Assert.Null(memory.SelectAnalysisSnapshot(MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider).Status.LatestRevision);
+        var id = memory.StageAndPromoteGovInfo(Artifact(), Acquired);
+        Assert.Equal(original.Status, memory.Snapshot().Status);
+        Assert.Equal(original.Observations, memory.Snapshot().Observations);
+        Assert.Equal("fred-fixture", memory.SelectAnalysisSnapshot(MacroEvidenceClass.RevisedHistoryExploratory).Status.LatestRevision);
+        Assert.Equal("fred-fixture", memory.SelectAnalysisSnapshot(MacroEvidenceClass.RevisedHistoryExploratory, "FRED").Status.LatestRevision);
+        Assert.Null(memory.SelectAnalysisSnapshot(MacroEvidenceClass.PointInTimeCausal).Status.LatestRevision);
+        var selected = memory.SelectAnalysisSnapshot(MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider);
+        Assert.Equal(id, selected.Status.LatestRevision);
+        Assert.DoesNotContain(selected.Observations, x => x.Provider != GovInfoMacroArchive.Provider || x.Value == 99);
+        Assert.Throws<ArgumentException>(() => memory.SelectAnalysisSnapshot(MacroEvidenceClass.RevisedHistoryExploratory, GovInfoMacroArchive.Provider));
+        Assert.Throws<ArgumentException>(() => memory.SelectAnalysisSnapshot(MacroEvidenceClass.PointInTimeCausal, "bls-govinfo"));
+        var market = new EodhdMarketMemory(Options);
+        var analysis = memory.Analyze(market, MacroEvidenceClass.PointInTimeCausal, "missing-fixture-run", GovInfoMacroArchive.Provider);
+        Assert.Equal("PointInTimeCausal", analysis.Classification);
+        Assert.Contains("no initial-release coverage", analysis.Limitation);
+        Assert.Equal("RevisedHistoryExploratory", memory.Analyze(market, runId: "missing-fixture-run").Classification);
+    }
+
+    [Fact]
+    public void PandemicPackIsAnIndependentVintageWithNoDefaultFallback()
+    {
+        var memory = Memory();
+        var pandemic = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "govinfo-bls-2020.json"));
+        var revision = memory.StageAndPromoteGovInfo(pandemic, Acquired);
+        Assert.Equal(revision, memory.StageAndPromoteGovInfo(pandemic, Acquired.AddDays(1)));
+        Assert.Null(memory.SelectAnalysisSnapshot(MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider).Status.LatestRevision);
+        var original = memory.StageAndPromoteGovInfo(Artifact(), Acquired);
+        Assert.NotEqual(original, revision);
+        Assert.Equal(original, memory.SelectAnalysisSnapshot(MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider).Status.LatestRevision);
+
+        var snapshot = memory.SelectAnalysisSnapshot(MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider, "2020");
+        Assert.Equal(revision, snapshot.Status.LatestRevision);
+        Assert.Equal(78, snapshot.Observations.Count);
+        Assert.All(snapshot.Observations, row => Assert.True(row.ReferencePeriod.Year >= 2019));
+        Assert.Throws<ArgumentException>(() => memory.SelectAnalysisSnapshot(MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider, "missing"));
+        Assert.Throws<ArgumentException>(() => memory.SelectAnalysisSnapshot(MacroEvidenceClass.PointInTimeCausal, "FRED", "2020"));
+
+        const string featureId = "labor.unemployment";
+        var boundary = DateTimeOffset.Parse("2020-05-14T04:00:00+00:00", CultureInfo.InvariantCulture);
+        var day = new DateOnly(2020, 5, 14);
+        var before = MacroFeatureEngine.At(day, boundary.AddTicks(-1), snapshot.Observations, revision, MacroEvidenceClass.PointInTimeCausal);
+        var after = MacroFeatureEngine.At(day, boundary, snapshot.Observations, revision, MacroEvidenceClass.PointInTimeCausal);
+        Assert.Equal(4.4m, before.Single(x => x.Id == featureId).Value);
+        Assert.Equal(14.7m, after.Single(x => x.Id == featureId).Value);
+        var juneBoundary = DateTimeOffset.Parse("2020-06-10T04:00:00+00:00", CultureInfo.InvariantCulture);
+        var june = MacroFeatureEngine.At(new DateOnly(2020, 6, 10), juneBoundary, snapshot.Observations, revision, MacroEvidenceClass.PointInTimeCausal);
+        Assert.Equal(13.3m, june.Single(x => x.Id == featureId).Value);
+    }
+
+    [Fact]
+    public void NonUtcAndPrematureAcquisitionFailClosed()
+    {
+        Assert.Throws<InvalidDataException>(() => Memory().StageAndPromoteGovInfo(Artifact(), Acquired.ToOffset(TimeSpan.FromHours(1))));
+        Assert.Throws<InvalidDataException>(() => Memory().StageAndPromoteGovInfo(Artifact(), new(2016, 2, 17, 4, 59, 59, TimeSpan.Zero)));
+        Assert.Equal(0L, Scalar("SELECT COUNT(*) FROM macro_revisions"));
+    }
+
+    public void Dispose() { if (Directory.Exists(_root)) Directory.Delete(_root, true); GC.SuppressFinalize(this); }
+}

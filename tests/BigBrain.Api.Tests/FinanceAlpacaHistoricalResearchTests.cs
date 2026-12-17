@@ -367,20 +367,25 @@ public sealed class FinanceAlpacaHistoricalResearchTests
     [Theory]
     [InlineData("DIA", "ARCX")]
     [InlineData("ONEQ", "XNAS")]
-    public async Task IndexProxiesKeepExactRawWindowAndDenyReturnsAfterReload(string symbol, string mic)
+    [InlineData("GOOG", "XNAS")]
+    public async Task ExtendedRawHistoryKeepsItsExactWindowAndDeniesReturnsAfterReload(string symbol, string mic)
     {
-        var scope = AlpacaHistoricalResearchScope.IndexProxy;
+        var scope = AlpacaHistoricalResearchScope.ForSymbol(symbol);
         var (catalog, mapping) = FinanceAlpacaHistoricalResearchCommand.Identity(symbol);
         Assert.Equal("US:" + mic + ":" + symbol, mapping.InstrumentId.Value);
         Assert.DoesNotContain(EodhdCatalog.Watchlist, x => x.Symbol == symbol);
         Assert.Equal(8, EodhdCatalog.Watchlist.Length);
-        // Synthetic 10:1 discontinuity around ONEQ's actual split date; never repaired.
-        var payload = Page(Bar("2016-01-04T05:00:00Z") + "," +
-            "{\"t\":\"2021-04-07T04:00:00Z\",\"o\":1000,\"h\":1020,\"l\":990,\"c\":1010,\"v\":100}," +
-            Bar("2021-04-08T04:00:00Z") + "," + Bar("2026-12-14T05:00:00Z"))
-            .Replace("SPY", symbol, StringComparison.Ordinal);
-        using var transport = new Transport(payload);
-        using var source = Source(transport, clock: new ProxyClock());
+        var clock = scope.IsAlphabetClassC ? (TimeProvider)new AlphabetClock() : new ProxyClock();
+        // Keep a raw discontinuity and coverage boundaries through the native source envelope.
+        var payload = scope.IsAlphabetClassC
+            ? Page(Bar("2016-12-20T05:00:00Z") + "," +
+                "{\"t\":\"2022-07-15T04:00:00Z\",\"o\":1000,\"h\":1020,\"l\":990,\"c\":1010,\"v\":100}," +
+                Bar("2022-07-18T04:00:00Z") + "," + Bar("2026-12-16T05:00:00Z"))
+            : Page(Bar("2016-01-04T05:00:00Z") + "," +
+                "{\"t\":\"2021-04-07T04:00:00Z\",\"o\":1000,\"h\":1020,\"l\":990,\"c\":1010,\"v\":100}," +
+                Bar("2021-04-08T04:00:00Z") + "," + Bar("2026-12-14T05:00:00Z"));
+        using var transport = new Transport(payload.Replace("SPY", symbol, StringComparison.Ordinal));
+        using var source = Source(transport, clock: clock);
         var policy = FinanceAlpacaHistoricalResearchCommand.Policy(symbol);
         await Assert.ThrowsAsync<InvalidDataException>(() => source.AcquireOnceAsync(catalog, mapping,
             scope.Earliest.AddDays(-1), scope.Latest, policy, TestContext.Current.CancellationToken));
@@ -391,13 +396,13 @@ public sealed class FinanceAlpacaHistoricalResearchTests
         Assert.Equal(0, transport.Calls);
         var receipt = await source.AcquireOnceAsync(catalog, mapping, scope.Earliest, scope.Latest,
             policy, TestContext.Current.CancellationToken);
-        Assert.Contains("start=2016-01-04T00%3A00%3A00Z", Assert.Single(transport.Urls));
-        Assert.Contains("end=2026-12-15T00%3A00%3A00Z", transport.Urls[0]);
+        Assert.Contains(scope.IsAlphabetClassC ? "start=2016-12-20T00%3A00%3A00Z" : "start=2016-01-04T00%3A00%3A00Z", Assert.Single(transport.Urls));
+        Assert.Contains(scope.IsAlphabetClassC ? "end=2026-12-17T00%3A00%3A00Z" : "end=2026-12-15T00%3A00%3A00Z", transport.Urls[0]);
         Assert.Equal(1010m, receipt.Rows[1].Close); Assert.Equal(101m, receipt.Rows[2].Close);
         Assert.Empty(receipt.Normalized.CorporateActions);
         using var fixture = new FinanceResearchDatasetTests.Fixture();
         var item = fixture.Store.StoreAlpacaHistoricalResearch(receipt);
-        Assert.Equal(2749, item.MissingSessions);
+        Assert.Equal(scope.IsAlphabetClassC ? 2507 : 2749, item.MissingSessions);
         Assert.Equal(scope.Product + ":" + mapping.InstrumentId.Value, item.DatasetId);
         Assert.False(item.CanonicalPromoted);
         // Persisted optimistic/stale capabilities must not reopen return-dependent use.
@@ -417,7 +422,7 @@ public sealed class FinanceAlpacaHistoricalResearchTests
             x => Assert.Equal(ResearchEligibilityState.Ineligible, x.State));
         Assert.Equal(ResearchEligibilityState.Ineligible, reopened.EnsureExistingCandidateResearchEligibility(item.CandidateId).State);
         Assert.Throws<InvalidOperationException>(() => reopened.RunBoundedResearchBacktest(item.RevisionId));
-        Assert.All(reopened.RunResearchCampaign(new ProxyClock().GetUtcNow()).Results,
+        Assert.All(reopened.RunResearchCampaign(clock.GetUtcNow()).Results,
             result => Assert.Contains("DATASET_INELIGIBLE", result.ReasonCodes));
         Assert.Equal(0, fixture.Count("backtest_runs")); Assert.Equal(0, fixture.Count("observations"));
         var synthetic = ResearchLearningFixture.Scope();
@@ -438,8 +443,15 @@ public sealed class FinanceAlpacaHistoricalResearchTests
         Assert.False(AlpacaHistoricalResearchScope.IndexProxy.IsSession(new(2012, 10, 29)));
         Assert.True(AlpacaHistoricalResearchScope.IndexProxy.IsSession(new(2026, 12, 14)));
         Assert.Equal(new DateOnly(2024, 3, 12), AlpacaHistoricalResearchScope.IndexProxy.RequestEnd(new(2024, 3, 11)));
+        Assert.Throws<InvalidDataException>(() => AlpacaHistoricalResearchScope.ForSymbol("GOOGL"));
+        Assert.Equal(new DateOnly(2026, 12, 17), AlpacaHistoricalResearchScope.AlphabetClassC.RequestEnd(new(2026, 12, 16)));
         Assert.Equal(new DateOnly(2025, 8, 11), AlpacaHistoricalResearchScope.Etf.RequestEnd(AlpacaHistoricalResearchScope.Etf.Latest));
         Assert.Equal(new DateOnly(2025, 8, 11), AlpacaHistoricalResearchScope.Equity.RequestEnd(AlpacaHistoricalResearchScope.Equity.Latest));
+    }
+
+    private sealed class AlphabetClock : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new(2026, 12, 17, 18, 0, 0, TimeSpan.Zero);
     }
 
     private sealed class ProxyClock : TimeProvider

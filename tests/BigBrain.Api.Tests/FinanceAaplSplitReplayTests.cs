@@ -30,6 +30,15 @@ public sealed class FinanceAaplSplitReplayTests
         DeterministicBacktestEngine.Run(config, new BuyAndHoldResearchStrategy(), bars, []);
 
     [Fact]
+    public void StandaloneSplitIdentityRemainsByteIdentical()
+    {
+        // Captured from the unmodified a9aabec Release assembly before the combined replay change.
+        var bars = Bars(); var result = Run(Config(bars), bars);
+        Assert.Equal("sha256:ae9a971711579ba229cfe80b0aa3a15102e5995ac433db1f1d7189de869078c0", result.Checksum);
+        Assert.Equal("fa897f9c5efefa3faf41d1b388052ece4988b7ba165efdf76166c8dc4d9af78b", BacktestAaplSplitLineage.SnapshotHash(result));
+    }
+
+    [Fact]
     public void CarriedPositionAndGrossHoldingsConvertExactlyWithCashAndValuePreserved()
     {
         var bars = Bars(); var config = Config(bars); var result = Run(config, bars);

@@ -1,5 +1,58 @@
 # Finance module
 
+## AAPL split plus two cash dividends — local checkpoint, 2026-12-16
+
+The additive `aapl-2020-split-two-cash-dividends-research-v1` lineage admits only
+`US:XNAS:AAPL`, retained raw revision
+`alpaca-sip-history-2707f26a827df5b77e333f5c0634fe56838eb5ded59b32651f805468954d31aa`,
+and the complete chronological 74-session window **2020-08-03–2020-11-13**.
+It reuses the native deterministic engine, buy-and-hold, USD 100,000 hypothetical capital,
+conservative simulated costs and next-session-open fills. External cost remains zero;
+there is no trading authority. Existing source rights, owner approval and exploratory-only
+catalog capabilities are required and unchanged.
+
+The verified [July 30 SEC release](https://www.sec.gov/Archives/edgar/data/320193/000032019320000060/a8-kexhibit991q3202062.htm)
+qualifies USD **0.82 per pre-split share**, record August 10, payment August 13.
+The [October 29 SEC release](https://www.sec.gov/Archives/edgar/data/320193/000032019320000094/a8-kex991q420209262020.htm)
+qualifies USD **0.205 per post-split share**, record November 9, payment November 12.
+[Apple dividend history](https://investor.apple.com/dividend-history/) corroborates the
+as-declared, non-split-adjusted amounts and no additional intervening cash distributions.
+The prior T+2 small-cash language preserved in the
+[FINRA amendment](https://www.finra.org/sites/default/files/2023-11/SR-FINRA-2023-017.pdf)
+sets ex-sessions August 7 and November 6. The separately qualified split ex-date method
+is not used for cash. The existing split's exact 10-Q attribution, SEC reuse evidence,
+normalized checksum and evidence time `2026-12-13T12:15:00Z` are preserved.
+
+`EvidenceRetrievedOn=2026-12-16` records verification of the issuer source facts for
+this checkpoint, with `EvidenceBasis=VerifiedIssuerFactsNoRetainedHtml`.
+It does not claim a new HTTP retrieval or a retained artifact hash. The normalized event
+digest binds exact facts, source URLs, rights attribution, currency and date/amount methods;
+the native configuration also binds evidence dates and the full price snapshot.
+Historical announcement knowledge stays separate from retrospective evidence capture.
+The sealed strategy sees only market/portfolio context; October's facts produce no event
+before their announcement.
+
+One purchase at August 4 open precedes the first entitlement. The existing engine accrues
+carried shares at each ex-session open, transfers each receivable to cash once on its payable
+session and multiplies net/gross holdings by four once on August 31. Four post-split shares
+at USD 0.205 equal USD 0.82 per pre-split share. No adjusted close or reinvestment is used.
+All other intervals, event combinations, overlapping actions, strategies, feature inputs,
+benchmarks and standalone-lineage mixtures fail closed. Missing, duplicate, reordered,
+out-of-window, wrong-revision and invalid-price bars are rejected before engine filtering.
+
+`finance-aapl-corporate-actions-preview` opens retained prices read-only.
+`finance-aapl-corporate-actions-replay` persists the same historical result in the
+initialized native store using its existing scientific lease and immutable checksums.
+Both commands validate all 2,170 rows against their pinned receipt and check OHLCV
+invariants before selecting the replay window. Existing standalone split and
+cash-dividend identities retain their JSON and checksums.
+
+An isolated copy of the actual retained Alpaca source verified 74 sessions, 228
+pre-split shares, 912 post-split shares, and two entitlement/payment pairs. The
+verification preserves the older standalone split result. The bounded simulation
+has no prospective or adaptive admission, and its accounting covers only the
+three qualified events.
+
 ## JPM issuer cash-dividend replay — local implementation, 2026-12-16
 
 `finance-jpm-dividend-preview <SOURCE_PATH> --evidence-utc <UTC_ROUND_TRIP_TIMESTAMP>`
@@ -1498,3 +1551,102 @@ LIVE/AUTO or execution capability is introduced, and current `RESEARCH / 0 SEK /
 A result cannot become `ROBUST CANDIDATE` unless eligibility, schema, integrity, OOS, clean single-use holdout, cost and robustness gates all pass. Return cannot override a failed gate. BB-127 revisions currently lack BB-124-compatible feature/selection evidence, so the campaign reports not-evaluable evidence rather than using a weaker substitute. Finance remains `RESEARCH / 0 SEK / NONE`.
 
 Runtime campaign `campaign-cac9adb016ada14f` pinned eight independent revisions for GBPSEK, OMXS30, VIX, AAPL, SPY, QQQ, SP500 and EURSEK at knowledge time `2026-09-03T08:30:00Z`. Its 24 attempts produced 15 `DATASET_INELIGIBLE` and 9 `INSUFFICIENT_DATA`, hence 24 inconclusive/not-evaluable outcomes and zero robust candidates. A deterministic replay returned the same ID/checksum without another logical campaign. API image `sha256:ce133d43…` is healthy; Alpaca remains inactive/blocked.
+
+## BLS historical macro tables via GovInfo
+
+The explicit `provider=BLS-GOVINFO` regime-analysis selection reuses the existing
+macro memory, feature engine and read-only analysis of a saved backtest. The
+pinned artifact carries 78 observations across two monthly series (CPI-U All Items
+and civilian unemployment, both seasonally adjusted), three publication vintages,
+and 15 distinct reference months per series. The GovInfo editions
+[2015-11](https://www.govinfo.gov/app/details/ECONI-2015-11),
+[2015-12](https://www.govinfo.gov/app/details/ECONI-2015-12) and
+[2016-01](https://www.govinfo.gov/app/details/ECONI-2016-01) supply
+government-authored BLS statistical table rows. The normalized artifact preserves
+the original PDF SHA-256 digests, the cover data dates and the individual GovInfo
+PREMIS preservation records. The API uses the next New York midnight after the
+recorded archive dates (December 9, January 14 and February 16) and each US
+session's close. Those cutoffs are conservative research boundaries, independent
+of both the nominal issue date and the import time. Initial-release proof and
+daily US rate series are outside this source. With no subsequent vintage, the
+regime labels are unknown after one month from the final archive boundary.
+
+`finance-govinfo-macro-import <pinned-normalized-json>` performs the bounded
+local import and preserves the first stored acquisition time on repeat.
+`GET /api/v1/modules/finance/research/regime-analysis?provider=BLS-GOVINFO&runId=<run-id>`
+selects the exact qualified source and defaults to `PointInTimeCausal`.
+Unqualified providers and changed artifacts cannot fall back to another source.
+The existing FRED routes and default selection have separate lineage. GovInfo
+supplies no market bars, trade authority, automatic strategy input or learning
+admission.
+
+On 2026-12-16, an isolated copy of the public-domain WIKI successor case
+`backtest-b8b6e17b485cf703` retained checksum
+`sha256:194c2337012d8612800b51c342b88bbc54b77a1300e4be6bc382d2d0dd9bd8cf`.
+The authenticated analysis used revision `bls-govinfo-2b7babef3fda2450`, grouping
+67 returns under observed inflation/labor labels and 238 under unknown macro
+labels. SQLite integrity, repeat import and unauthenticated denial were checked.
+
+### GovInfo crisis-period archive
+
+The explicit `vintagePack=2020` selection carries a separate revision of 78
+seasonally adjusted CPI-U/unemployment observations from the
+[March](https://www.govinfo.gov/app/details/ECONI-2020-03),
+[April](https://www.govinfo.gov/app/details/ECONI-2020-04) and
+[May](https://www.govinfo.gov/app/details/ECONI-2020-05) issues. The conservative
+session cutoffs follow their recorded April 8, May 13 and June 9 archive dates.
+The same GovInfo selector with no vintage parameter still requests the 2015–2016
+revision. Each request uses a single exact revision and reports unavailability
+when the requested pack is absent. This interpretation leaves the existing
+first-release FRED months and the gap between the two GovInfo periods distinct.
+
+In isolated verification, the retained Alpaca MSFT historical replay
+`backtest-e0702233c5471451` kept its exact original checksum
+`sha256:3a7bd213326dc4958f295b218480f56b3519af284f035e18343c002bb59ca973`.
+The authenticated analysis selected `bls-govinfo-4ebb5f808fbfe7e1` and classified
+64 returns with observed CPI/labor context and 2,105 as unknown. The documented
+4.4%, 14.7% and 13.3% releases become visible only after their corresponding
+archive boundaries. These groups describe a bounded retrospective case.
+
+## US Treasury par yield archive
+
+The source is Treasury's first-party [daily par yield archive](https://home.treasury.gov/interest-rates-data-csv-archive/).
+The publisher's [data catalog](https://catalog.data.gov/dataset/interest-rate-statistics-daily-treasury-yield-curve-rates)
+identifies a CC0 dedication. The pinned 1990–2024 file covers 8,757 dated rows
+from January 2, 1990 through December 31, 2024. The two-year and ten-year
+maturities each provide 8,756 numeric rates and one explicit missing rate.
+Finance preserves the original CSV hash and first local acquisition time.
+
+`finance-treasury-yields-import <pinned-csv>` uses the existing Macro Memory
+and stages the exact file locally. The existing authenticated regime analysis
+selects it using `provider=US-TREASURY&runId=<saved-run-id>`. The one-run limit
+keeps the query bounded. The source supports revised-history exploration.
+Regime grouping requires both rates for the actual trading-session date.
+Missing dates or maturities stay unknown. The archive documents reference
+dates without verifying what was available at past decision cutoffs, so the
+selector rejects point-in-time use. It keeps existing FRED and GovInfo
+revisions independent.
+
+In isolation, the original 306-session WIKI Alphabet Class C replay kept its
+checksum while 301 returns received a daily curve classification and four
+remained unknown. Repeat import preserved the original acquisition and revision.
+No strategy, scheduler or Learning Ledger admission is granted by this source.
+
+## Alpaca raw Alphabet Class C history
+
+The existing local Alpaca Basic SIP intake accepts a distinct, bounded GOOG
+scope, from 2016-12-20 through 2026-12-16. The exact mapping is Alphabet Inc.
+Class C on Nasdaq. The issuer filing distinguishes GOOG Class C from GOOGL
+Class A. The Alpaca scope starts the trading session after the retained WIKI
+successor revision ends. Both revisions maintain independent source identity.
+[Alphabet 2025 Form 10-K](https://www.sec.gov/Archives/edgar/data/1652044/000165204426000018/goog-20251231.htm).
+
+The actual isolated native receipt
+`alpaca-sip-history-0b6c984a1e6919e3664bc8510b442445f3967aecac13e3794acffde7d8fc0835`
+contains 2,511 complete calendar sessions and no missing sessions. All
+observations are raw OHLCV. The recorded 2022 split is visible in the raw
+basis, and the intake preserves the original prices. The source supports
+exploratory statistics with limitations. Native return backtesting, adaptive
+research and canonical promotion remain ineligible. Existing WIKI runs and
+the EODHD watch list keep their accepted scopes.
+[Alphabet split disclosure](https://www.sec.gov/Archives/edgar/data/1652044/000165204422000071/R18.htm).
