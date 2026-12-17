@@ -187,7 +187,7 @@ internal sealed partial class FinanceDatasetIntakeStore
     }
 
     internal static List<BacktestMarketBar> ReadPinnedAlpacaPrices(SqliteConnection db, FinanceResearchDatasetItem item,
-        string quarantineDirectory, string instrument)
+        string quarantineDirectory, string instrument, bool requireValidOhlcv = false)
     {
         var path = Path.Combine(quarantineDirectory, item.CandidateId, "artifact", "historical-receipt.json");
         var info = new FileInfo(path);
@@ -227,6 +227,7 @@ internal sealed partial class FinanceDatasetIntakeStore
             var values = (decimal.Parse(reader.GetString(1), CultureInfo.InvariantCulture), decimal.Parse(reader.GetString(2), CultureInfo.InvariantCulture),
                 decimal.Parse(reader.GetString(3), CultureInfo.InvariantCulture), decimal.Parse(reader.GetString(4), CultureInfo.InvariantCulture), reader.GetInt64(5));
             if (!source.Remove(date, out var raw) || values != raw) throw new InvalidDataException("Stored OHLCV differs from pinned receipt.");
+            if (requireValidOhlcv) SyntheticMarketDataNormalizer.ValidateOhlcv(raw.Open, raw.High, raw.Low, raw.Close, raw.Volume);
             bars.Add(new(new(instrument), item.RevisionId, date, raw.Open, raw.Close,
                 new(date.ToDateTime(TimeOnly.MaxValue), TimeSpan.Zero), raw.Volume));
         }
