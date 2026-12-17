@@ -128,8 +128,16 @@ internal sealed partial class FinanceMacroMemory
     }
     internal FinanceRegimeAnalysis Analyze(EodhdMarketMemory market, MacroEvidenceClass evidenceClass = MacroEvidenceClass.RevisedHistoryExploratory, string? runId = null, string? provider = null, string? vintagePack = null)
     {
+        if (provider == TreasuryMacroArchive.Provider && string.IsNullOrWhiteSpace(runId))
+            throw new ArgumentException("US-TREASURY analysis requires one saved backtest ID.", nameof(runId));
         var snapshot = SelectAnalysisSnapshot(evidenceClass, provider, vintagePack); if (snapshot.Status.LatestRevision is null) return new("RESEARCH", "UNAVAILABLE", [], "Macro Memory is bootstrapping."); using var c = new SqliteConnection(_connection); c.Open(); var all = new List<MacroObservation>(); using (var x = c.CreateCommand()) { x.CommandText = "SELECT series_id,reference_period,value,knowledge_time_utc,acquired_utc,realtime_start,realtime_end,artifact_hash,evidence_class,provider,region,unit,frequency,base_currency,quote_currency FROM macro_observations WHERE revision_id=$revision"; x.Parameters.AddWithValue("$revision", snapshot.Status.LatestRevision); using var r = x.ExecuteReader(); while (r.Read()) all.Add(ReadProviderObservation(r)); }
-        if (all.Count == 0) return new("RESEARCH", "UNAVAILABLE", [], "Selected macro revision contains no observations."); var cutoff = all.Max(x => x.KnowledgeTimeUtc); var runs = new List<RegimeAnalysisRun>(); var selected = runId is null ? market.BacktestCatalog().Runs.Select(x => x.RunId) : [runId]; foreach (var selectedId in selected) { var result = market.BacktestResult(selectedId); if (result is null || result.EquityCurve.Count < 2) continue; var points = result.EquityCurve.Zip(result.EquityCurve.Skip(1), (a, b) => (a, b, ret: a.TotalEquity == 0 ? 0 : b.TotalEquity / a.TotalEquity - 1)).Select(x => (x.b.Session, x.ret, regime: RegimeForHistoricalSession(x.b.Session, cutoff, all, snapshot.Status.LatestRevision, evidenceClass, provider))).GroupBy(x => x.regime.Composite).Select(g => { decimal cumulative = 0, peak = 1, maxDrawdown = 0; foreach (var p in g.OrderBy(x => x.Session)) { cumulative = (1 + cumulative) * (1 + p.ret) - 1; peak = Math.Max(peak, 1 + cumulative); maxDrawdown = Math.Min(maxDrawdown, (1 + cumulative) / peak - 1); } return new RegimeAnalysisBucket(g.Key, g.Count(), cumulative, maxDrawdown, g.Count() < 20 ? "INSUFFICIENT_SAMPLE" : "Observed result; no significance claim."); }).OrderBy(x => x.Composite, StringComparer.Ordinal).ToArray(); runs.Add(new(result.RunId, result.Configuration.Strategy.Id, result.Configuration.Strategy.Version, snapshot.Status.LatestRevision, FredMacroPackV1.FeatureRevision, FredMacroPackV1.RegimePolicy, evidenceClass.ToString(), points)); }
+        if (all.Count == 0) return new("RESEARCH", "UNAVAILABLE", [], "Selected macro revision contains no observations."); var cutoff = all.Max(x => x.KnowledgeTimeUtc);
+        var treasuryReferenceDates = provider == TreasuryMacroArchive.Provider ? all.ToLookup(row => row.ReferencePeriod) : null;
+        IReadOnlyList<MacroObservation> ObservationsFor(DateOnly session) =>
+            treasuryReferenceDates is null ? all : treasuryReferenceDates[session].ToArray();
+        var runs = new List<RegimeAnalysisRun>(); var selected = runId is null ? market.BacktestCatalog().Runs.Select(x => x.RunId) : [runId]; foreach (var selectedId in selected) { var result = market.BacktestResult(selectedId); if (result is null || result.EquityCurve.Count < 2) continue; var points = result.EquityCurve.Zip(result.EquityCurve.Skip(1), (a, b) => (a, b, ret: a.TotalEquity == 0 ? 0 : b.TotalEquity / a.TotalEquity - 1)).Select(x => (x.b.Session, x.ret, regime: RegimeForHistoricalSession(x.b.Session, cutoff, ObservationsFor(x.b.Session), snapshot.Status.LatestRevision, evidenceClass, provider))).GroupBy(x => x.regime.Composite).Select(g => { decimal cumulative = 0, peak = 1, maxDrawdown = 0; foreach (var p in g.OrderBy(x => x.Session)) { cumulative = (1 + cumulative) * (1 + p.ret) - 1; peak = Math.Max(peak, 1 + cumulative); maxDrawdown = Math.Min(maxDrawdown, (1 + cumulative) / peak - 1); } return new RegimeAnalysisBucket(g.Key, g.Count(), cumulative, maxDrawdown, g.Count() < 20 ? "INSUFFICIENT_SAMPLE" : "Observed result; no significance claim."); }).OrderBy(x => x.Composite, StringComparer.Ordinal).ToArray(); runs.Add(new(result.RunId, result.Configuration.Strategy.Id, result.Configuration.Strategy.Version, snapshot.Status.LatestRevision, FredMacroPackV1.FeatureRevision, FredMacroPackV1.RegimePolicy, evidenceClass.ToString(), points)); }
+        if (provider == TreasuryMacroArchive.Provider)
+            return new("RESEARCH", evidenceClass.ToString(), runs, TreasuryMacroArchive.Limitation);
         return new("RESEARCH", evidenceClass.ToString(), runs, provider == GovInfoMacroArchive.Provider ? GovInfoMacroArchive.Limitation : evidenceClass == MacroEvidenceClass.PointInTimeCausal ? "Point-in-time evidence is bounded by the session close and selected FRED revision; unavailable series remain unknown. Regime grouping does not change strategy logic." : "Regime grouping analyzes existing runs; it does not change strategy logic. Revised-history evidence is not point-in-time causal.");
     }
     internal static MarketRegime RegimeForHistoricalSession(DateOnly session, DateTimeOffset snapshotCutoff,
@@ -154,7 +162,28 @@ internal static class FinanceMacroMaintenanceCommand
 {
     internal static bool TryRun(string[] args, IConfiguration configuration)
     {
-        if (args.Length == 0 || args[0] is not ("finance-macro-promote" or "finance-fred-vintage-drill" or "finance-european-macro-drill" or "finance-govinfo-macro-import")) return false;
+        if (args.Length == 0 || args[0] is not ("finance-macro-promote" or "finance-fred-vintage-drill" or "finance-european-macro-drill" or "finance-govinfo-macro-import" or "finance-treasury-yields-import")) return false;
+        if (args[0] == "finance-treasury-yields-import")
+        {
+            if (args.Length != 2) throw new ArgumentException("Use finance-treasury-yields-import <pinned-csv>.");
+            using var input = File.OpenRead(args[1]);
+            if (input.Length is 0 or > TreasuryMacroArchive.MaximumArtifactBytes)
+                throw new InvalidDataException("Treasury archive size is outside the import limit.");
+            var content = new byte[input.Length];
+            input.ReadExactly(content);
+            var stores = configuration.GetSection(EodhdFinanceOptions.Section).Get<EodhdFinanceOptions>() ?? new();
+            var quarantine = configuration.GetSection(FinanceFredOptions.Section).Get<FinanceFredOptions>() ?? new();
+            var treasury = new FinanceMacroMemory(stores, quarantine);
+            var treasuryRevision = treasury.StageAndPromoteTreasury(content, DateTimeOffset.UtcNow);
+            Console.WriteLine(JsonSerializer.Serialize(new
+            {
+                provider = TreasuryMacroArchive.Provider,
+                revision = treasuryRevision,
+                observations = TreasuryMacroArchive.ObservationCount,
+                classification = "REVISED_HISTORY_EXPLORATORY"
+            }));
+            return true;
+        }
         if (args[0] == "finance-govinfo-macro-import")
         {
             if (args.Length != 2) throw new ArgumentException("Use finance-govinfo-macro-import <pinned-normalized-json>.");
