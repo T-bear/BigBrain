@@ -20,10 +20,17 @@ internal sealed record AlpacaHistoricalResearchScope(string Product, string Vers
         "DATA-FOUNDATION-2026-12-03-ALPACA-INDEX-PROXIES", "alpaca-private-historical-index-proxy", InstrumentType.Etf,
         new(2016, 1, 4), new(2026, 12, 14), new(2026, 12, 16));
 
+    internal static readonly AlpacaHistoricalResearchScope AlphabetClassC = new(
+        "Basic-SIP-Historical-Alphabet-Class-C-Raw-1Day-asof-2026-12-03-v1", "alpaca-historical-alphabet-class-c-v1",
+        "DATA-FOUNDATION-2026-12-17-ALPHABET-CLASS-C", "alpaca-private-historical-alphabet-class-c", InstrumentType.Equity,
+        new(2016, 12, 20), new(2026, 12, 16), new(2026, 12, 17));
+
     internal bool IsIndexProxy => this == IndexProxy;
-    internal bool IsSession(DateOnly day) => IsIndexProxy
+    internal bool IsAlphabetClassC => this == AlphabetClassC;
+    private bool UsesExtendedSessionCalendar => IsIndexProxy || IsAlphabetClassC;
+    internal bool IsSession(DateOnly day) => UsesExtendedSessionCalendar
         ? EtfHistoricalReplayCalendar.IsSession(day) : UsMarketCalendar.IsSession(day);
-    internal DateOnly RequestEnd(DateOnly to) => to == Latest && !IsIndexProxy
+    internal DateOnly RequestEnd(DateOnly to) => to == Latest && !UsesExtendedSessionCalendar
         ? new(2025, 8, 11) : to.AddDays(1);
     internal ProviderDataset Dataset => new(Product);
     internal DateTimeOffset AuthorizedAtUtc => new(ReviewedOn.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
@@ -31,13 +38,14 @@ internal sealed record AlpacaHistoricalResearchScope(string Product, string Vers
     {
         "SPY" or "QQQ" or "IWM" => Etf,
         "DIA" or "ONEQ" => IndexProxy,
+        "GOOG" => AlphabetClassC,
         "AAPL" or "MSFT" or "JPM" or "JNJ" or "XOM" => Equity,
         _ => throw new InvalidDataException("Historical Alpaca symbol rejected.")
     };
     internal static string PinnedMic(string symbol) => symbol switch
     {
         "SPY" or "IWM" or "DIA" => "ARCX",
-        "QQQ" or "AAPL" or "MSFT" or "ONEQ" => "XNAS",
+        "QQQ" or "AAPL" or "MSFT" or "ONEQ" or "GOOG" => "XNAS",
         "JPM" or "JNJ" or "XOM" => "XNYS",
         _ => throw new InvalidDataException("Historical Alpaca symbol rejected.")
     };
@@ -52,6 +60,10 @@ internal sealed record AlpacaHistoricalResearchScope(string Product, string Vers
         return scope;
     }
 
+    internal IReadOnlyList<string> RawResearchRestrictions => IsIndexProxy
+        ? ["corporateActions.unadjustedProxySplitsAndDistributions", "scope.rawPriceVolumeReferenceOnly"]
+        : ["corporateActions.incompleteSplitsAndSpinoffs", "scope.rawPriceVolumeQualityOnly"];
+
     // Narrow this intake's per-purpose decisions; the generic policy and ETF decisions stay intact.
     internal ResearchDatasetEligibility RestrictEligibility(ResearchDatasetEligibility eligibility) => Type != InstrumentType.Equity && !IsIndexProxy
         ? eligibility
@@ -60,8 +72,6 @@ internal sealed record AlpacaHistoricalResearchScope(string Product, string Vers
             Capabilities = eligibility.Capabilities.Select(decision => decision.Purpose == ResearchDatasetPurpose.ExploratoryStatistics
                 ? decision
                 : new ResearchCapabilityDecision(decision.Purpose, ResearchEligibilityState.Ineligible,
-                    IsIndexProxy
-                        ? ["corporateActions.unadjustedProxySplitsAndDistributions", "scope.rawPriceVolumeReferenceOnly"]
-                        : ["corporateActions.incompleteSplitsAndSpinoffs", "scope.rawPriceVolumeQualityOnly"])).ToArray()
+                    RawResearchRestrictions)).ToArray()
         };
 }

@@ -31,16 +31,20 @@ public sealed record FinanceResearchDatasetItem(string RevisionId, string Candid
         || SourceClaim.Trim().Equals("Google Finance", StringComparison.OrdinalIgnoreCase)
         || SourceClaim.Trim().Equals("GOOGLEFINANCE", StringComparison.OrdinalIgnoreCase);
 
-    internal bool IsRawIndexProxy =>
-        DatasetId.StartsWith(AlpacaHistoricalResearchScope.IndexProxy.Product + ":", StringComparison.Ordinal) ||
-        SourceClaim == "Alpaca / " + AlpacaHistoricalResearchScope.IndexProxy.Product ||
-        OwnerDecisionEvidence == AlpacaHistoricalResearchScope.IndexProxy.OwnerEvidence;
+    private AlpacaHistoricalResearchScope? RestrictedAlpacaScope =>
+        Matches(AlpacaHistoricalResearchScope.IndexProxy) ? AlpacaHistoricalResearchScope.IndexProxy :
+        Matches(AlpacaHistoricalResearchScope.AlphabetClassC) ? AlpacaHistoricalResearchScope.AlphabetClassC : null;
+
+    internal bool CurrentAlpacaUseRestricted => RestrictedAlpacaScope is not null;
+
+    private bool Matches(AlpacaHistoricalResearchScope scope) =>
+        DatasetId.StartsWith(scope.Product + ":", StringComparison.Ordinal) ||
+        SourceClaim == "Alpaca / " + scope.Product || OwnerDecisionEvidence == scope.OwnerEvidence;
 
     internal ResearchCapabilityDecision CurrentCapability(ResearchDatasetPurpose purpose)
     {
-        if (IsRawIndexProxy && purpose != ResearchDatasetPurpose.ExploratoryStatistics)
-            return new(purpose, ResearchEligibilityState.Ineligible,
-                ["corporateActions.unadjustedProxySplitsAndDistributions", "scope.rawPriceVolumeReferenceOnly"]);
+        if (RestrictedAlpacaScope is { } scope && purpose != ResearchDatasetPurpose.ExploratoryStatistics)
+            return new(purpose, ResearchEligibilityState.Ineligible, scope.RawResearchRestrictions);
         var recorded = Capabilities.Single(x => x.Purpose == purpose);
         return CurrentSourceUseBlocked
             ? recorded with
@@ -157,7 +161,7 @@ internal sealed partial class FinanceDatasetIntakeStore
             reader.GetString(30), reader.GetString(31), reader.GetString(32), reader.GetString(33), reader.GetString(34),
             JsonSerializer.Deserialize<string[]>(reader.GetString(35), ResearchJson) ?? [],
             JsonSerializer.Deserialize<ResearchCapabilityDecision[]>(reader.GetString(36), ResearchJson) ?? [], reader.GetInt64(37) != 0));
-        return rows.Select(item => item.IsRawIndexProxy
+        return rows.Select(item => item.CurrentAlpacaUseRestricted
             ? item with { Capabilities = Enum.GetValues<ResearchDatasetPurpose>().Select(item.CurrentCapability).ToArray() }
             : item).ToArray();
     }
@@ -209,7 +213,7 @@ internal sealed partial class FinanceDatasetIntakeStore
     internal ResearchCapabilityDecision EnsureExistingCandidateResearchEligibility(string candidateId)
     {
         var candidate = Catalog().Datasets.Single(x => x.CandidateId == candidateId);
-        var held = ResearchCatalog().Datasets.FirstOrDefault(x => x.CandidateId == candidateId && (x.CurrentSourceUseBlocked || x.IsRawIndexProxy));
+        var held = ResearchCatalog().Datasets.FirstOrDefault(x => x.CandidateId == candidateId && (x.CurrentSourceUseBlocked || x.CurrentAlpacaUseRestricted));
         if (held is not null) return held.CurrentCapability(ResearchDatasetPurpose.BoundedHistoricalBacktest);
         var facts = new ResearchDatasetFacts(ResearchDatasetClass.DailyOhlcv,
             Enum.Parse<DatasetOwnerRightsDecision>(candidate.OwnerRightsDecision), candidate.OwnerRightsEvidence,
@@ -223,6 +227,8 @@ internal sealed partial class FinanceDatasetIntakeStore
             eligibility = AlpacaHistoricalResearchScope.Equity.RestrictEligibility(eligibility);
         if (candidate.OwnerRightsEvidence == AlpacaHistoricalResearchScope.IndexProxy.OwnerEvidence)
             eligibility = AlpacaHistoricalResearchScope.IndexProxy.RestrictEligibility(eligibility);
+        if (candidate.OwnerRightsEvidence == AlpacaHistoricalResearchScope.AlphabetClassC.OwnerEvidence)
+            eligibility = AlpacaHistoricalResearchScope.AlphabetClassC.RestrictEligibility(eligibility);
         return eligibility.For(ResearchDatasetPurpose.BoundedHistoricalBacktest);
     }
 

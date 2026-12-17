@@ -71,6 +71,8 @@ internal sealed partial class FinanceDatasetIntakeStore
         if (scope.IsIndexProxy)
             limitations.AddRange(["FundProxyNotExactIndexLevelsOrReturns", "UnadjustedSplitsAndDistributions",
                 "ExploratoryRawPriceVolumeReferenceOnly", "NoReturnDependentResearch", "NoAdaptiveLedgerAdmission"]);
+        if (scope.IsAlphabetClassC)
+            limitations.AddRange(["AlphabetClassCSeparateFromWiki", "Alphabet20For1Split2022-07-18NoPriceRepair"]);
         if (scope.IsIndexProxy && receipt.Mapping.ProviderReference == "ONEQ")
             limitations.Add("ONEQ10For1Split2021-04-08NoPriceRepair");
         if (missing > 0) limitations.Add("MissingSessionsNotFilled");
