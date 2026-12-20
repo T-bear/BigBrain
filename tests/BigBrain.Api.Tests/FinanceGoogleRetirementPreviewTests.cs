@@ -177,6 +177,47 @@ public sealed class FinanceGoogleRetirementPreviewTests
     }
 
     [Fact]
+    public void EmbeddedReferenceScanFindsDecodedKeysAndExactValuesInRetainedRows()
+    {
+        using var f = new Fixture();
+        var encoded = Preview.LegacyRevision.Replace("research", "\\u0072esearch", StringComparison.Ordinal);
+        f.Insert("research_runs", new()
+        {
+            ["run_id"] = "run-with-embedded-reference",
+            ["result_json"] = "{\"nested\":[{\"" + encoded + "\":\"PROTECTED_BODY\"}]}"
+        });
+        f.Insert("research_experiments", new()
+        {
+            ["experiment_id"] = "experiment-with-embedded-reference",
+            ["result_json"] = JsonSerializer.Serialize(new { source = Preview.LegacyRevision })
+        });
+        f.Execute("UPDATE dataset_candidates SET manifest_json=json_array(candidate_id) WHERE candidate_id=$a", Preview.Workbook);
+        f.Insert("dataset_candidates", new()
+        {
+            ["candidate_id"] = "manifest-with-near-match",
+            ["manifest_json"] = JsonSerializer.Serialize(new { source = Preview.Workbook + "-suffix" })
+        });
+
+        var report = f.Read();
+
+        Assert.Contains("DependencyDrift:embeddedReference:research_runs.result_json:exactReferences:run-with-embedded-reference", report.Findings);
+        Assert.Contains("DependencyDrift:embeddedReference:research_experiments.result_json:exactReferences:experiment-with-embedded-reference", report.Findings);
+        Assert.DoesNotContain(report.Findings, x => x.StartsWith("DependencyDrift:embeddedReference:dataset_candidates.", StringComparison.Ordinal));
+        Assert.DoesNotContain("PROTECTED_BODY", JsonSerializer.Serialize(report), StringComparison.Ordinal);
+        Assert.False(report.Decision.ExecutionAuthorized || report.Decision.CopyRestoreSafe);
+    }
+
+    [Fact]
+    public void MalformedEmbeddedMetadataCannotClaimCoverage()
+    {
+        using var f = new Fixture();
+        f.Execute("UPDATE research_campaigns SET scorecard_json='not-json'");
+        var report = f.Read();
+        Assert.Contains("UnsupportedOrBoundExceeded:research_campaigns.scorecard_json:exactReferences", report.Unverified);
+        Assert.DoesNotContain("research_campaigns.scorecard_json:exactReferences", report.CheckedRelations);
+    }
+
+    [Fact]
     public void ExactMetadataPreviewIsBoundedReadOnlyAndPreservesUnrelatedData()
     {
         using var f = new Fixture(fullCounts: true);
@@ -216,7 +257,8 @@ public sealed class FinanceGoogleRetirementPreviewTests
         Assert.Equal(0, campaign.Robust);
         Assert.Equal(0, campaign.Unknown);
         Assert.DoesNotContain(reads, x => x.EndsWith(".close", StringComparison.Ordinal) || x.EndsWith(".volume", StringComparison.Ordinal) ||
-            (x.EndsWith(".result_json", StringComparison.Ordinal) && x != "robustness_evaluations.result_json") ||
+            (x.EndsWith(".result_json", StringComparison.Ordinal) &&
+                x is not ("robustness_evaluations.result_json" or "research_runs.result_json" or "research_experiments.result_json")) ||
             x.EndsWith(".event_json", StringComparison.Ordinal) ||
             (x.EndsWith(".snapshot_json", StringComparison.Ordinal) && x != "learning_governance.snapshot_json") ||
             x.EndsWith(".fill_json", StringComparison.Ordinal) || x.EndsWith(".point_json", StringComparison.Ordinal));

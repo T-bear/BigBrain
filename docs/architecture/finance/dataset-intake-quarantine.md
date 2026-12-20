@@ -819,6 +819,22 @@ validations and one campaign scorecard with no matches. The checks returned
 counts and matched native candidate identities only. Other embedded representations
 and archive paths remain unverified.
 
+The preview includes these five exact-reference checks in its read-only snapshot.
+An unparseable value or a breached size or row limit leaves the corresponding
+field unverified. The revision totals now group each of the three tables in one
+query. SQLite's production query plan shows one scan of the canonical
+observations index for all held revision IDs. All 47 focused tests passed. A
+live run of the updated preview returned `PreviewUnavailable` with
+`IdentitySchemaOrReadBoundNotVerified`. The independent indexed counts and JSON
+checks above retain their individual scope.
+
+A separate read verified that the staged workbook's checksum matches all 18
+native revision records. It found zero additional candidate-file rows for that
+checksum. The protected WIKI archive still contained the checksummed 3,722
+observations, with no aliases under the live API or Web mounts. The live API
+identity had write access to both the PR139 archive file and its parent. That
+archive remains outside the protected replacement proof.
+
 An independent PR #145 drill used only the qualified early-2014 BLS pack and
 one exact public-domain WIKI native backtest. The source-tagged SQLite backup,
 checksum restore, schema-100 migration and restart, exact STANDARD predecessor

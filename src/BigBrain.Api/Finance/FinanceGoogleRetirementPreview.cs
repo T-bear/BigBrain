@@ -46,7 +46,7 @@ internal sealed class FinanceGoogleRetirementPreview
     private readonly HashSet<string> inspectedTables = new(StringComparer.Ordinal);
     private readonly List<string> unverified = [
         "Raw custody, source/drop markers, staged files, prior copies and all backups: metadata plan only; not opened or reverified.",
-        "UninspectedColumns:backtest_runs.result_json (known legacy run and all content after retained configuration headers); robustness_evaluations.result_json outside the native identity, plan lineage and run-reference fields; backtest_catalog_projection.summary_json outside the four native identity/lineage fields; dataset_candidates.manifest_json/validation_json; research_campaigns.scorecard_json; other unlisted columns.",
+        "UninspectedColumns:backtest_runs.result_json (known legacy run and all content after retained configuration headers); robustness_evaluations.result_json outside the native identity, plan lineage and run-reference fields; backtest_catalog_projection.summary_json outside the four native identity/lineage fields; other unlisted columns.",
         "Further transitive/encoded references and unknown schema extensions: unverified; listed relations are not a complete closure.",
         "SQLite deleted pages/WAL custody and erasure: not assessed; no deletion or copy safety conclusion."
     ];
@@ -135,31 +135,41 @@ internal sealed class FinanceGoogleRetirementPreview
         var sources = new[] { VerifySource(Workbook, workbook), VerifySource(Csv, csv) };
         var tables = Rows("sqlite_master", "name", "type='table' AND name NOT LIKE 'sqlite_%'");
         InspectLearningRoots();
-        InspectBacktestCatalogLineage();
-        InspectRobustnessResultLineage();
         foreach (var row in Rows("dataset_candidates", "candidate_id", "artifact_sha256 IN ($a,$b)", workbook.ArtifactSha256, csv.ArtifactSha256))
             if (row[0] != Workbook && row[0] != Csv) findings.Add("SourceExpansion:artifactAlsoReferencedByCandidate:" + row[0]);
         foreach (var row in Rows("research_dataset_revisions", "revision_id,candidate_id", "artifact_sha256 IN ($a,$b)", workbook.ArtifactSha256, csv.ArtifactSha256))
             if (row[1] != Workbook) findings.Add("SourceExpansion:artifactAlsoReferencedByResearchRevision:" + row[0]);
         var datasets = new List<Dataset>();
         var revisionIds = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var row in Rows("research_dataset_revisions", "revision_id,candidate_id,source_claim,artifact_sha256,workbook_sha256,dataset_fingerprint,owner_decision_evidence,observation_count,canonical_promoted",
-                     "candidate_id IN ($a,$b)", Workbook, Csv))
+        var heldRevisions = Rows("research_dataset_revisions", "revision_id,candidate_id,source_claim,artifact_sha256,workbook_sha256,dataset_fingerprint,owner_decision_evidence,observation_count,canonical_promoted",
+            "candidate_id IN ($a,$b)", Workbook, Csv);
+        foreach (var row in heldRevisions)
         {
             if (row[1] != Workbook || row[3] != workbook.ArtifactSha256 ||
                 row[2] is not ("Google Finance / GOOGLEFINANCE" or "Google Finance" or "GOOGLEFINANCE") ||
                 !Hash(row[4]) || !Hash(row[5]) || row[6] != FinanceDatasetIntakeStore.OwnerWorkbookDecisionEvidence)
                 throw new InvalidDataException("Research source/artifact mismatch.");
-            if (row[8] != "0") findings.Add("CanonicalPromotion:research_dataset_revisions:" + row[0]);
-            var count = Count("research_dataset_observations", "revision_id=$a", row[0]);
-            var canonicalRows = Count("observations", "revision_id=$a", row[0]);
-            var canonicalRevisions = Count("revisions", "revision_id=$a", row[0]);
-            datasets.Add(new(row[0], row[1], row[2], row[3], row[4], row[5], row[6], Number(row[7]), count,
-                row[8] != "0", canonicalRows, canonicalRevisions));
             revisionIds.Add(row[0]);
-            if (count != Number(row[7])) findings.Add("ObservationCountDrift:" + row[0]);
+        }
+
+        // Scan canonical observation metadata once, even without a standalone revision_id index.
+        var revisionFilter = JsonSerializer.Serialize(revisionIds.Order(StringComparer.Ordinal));
+        var storedCounts = CountByRevision("research_dataset_observations", revisionFilter);
+        var canonicalCounts = CountByRevision("observations", revisionFilter);
+        var canonicalRevisionCounts = CountByRevision("revisions", revisionFilter);
+        foreach (var row in heldRevisions)
+        {
+            var revision = row[0];
+            var count = storedCounts.GetValueOrDefault(revision);
+            var canonicalRows = canonicalCounts.GetValueOrDefault(revision);
+            var canonicalRevisions = canonicalRevisionCounts.GetValueOrDefault(revision);
+            var promoted = row[8] != "0";
+            if (promoted) findings.Add("CanonicalPromotion:research_dataset_revisions:" + revision);
+            datasets.Add(new(revision, row[1], row[2], row[3], row[4], row[5], row[6], Number(row[7]), count,
+                promoted, canonicalRows, canonicalRevisions));
+            if (count != Number(row[7])) findings.Add("ObservationCountDrift:" + revision);
             if (canonicalRows != 0 || canonicalRevisions != 0)
-                findings.Add("CanonicalReference:" + row[0]);
+                findings.Add("CanonicalReference:" + revision);
         }
         if (datasets.Count != 18 || datasets.Sum(x => x.CatalogCount) != 154_345 || !revisionIds.Contains(LegacyRevision) ||
             datasets.Select(x => x.WorkbookSha256).Distinct(StringComparer.Ordinal).Count() != 1)
@@ -167,6 +177,9 @@ internal sealed class FinanceGoogleRetirementPreview
         foreach (var hash in datasets.Select(x => x.WorkbookSha256).Distinct(StringComparer.Ordinal))
             if (Count("dataset_candidate_files", "candidate_id=$a AND sha256=$b", Workbook, hash) == 0)
                 findings.Add("UnverifiedExtractedWorkbookArtifactReference");
+
+        InspectBacktestCatalogLineage();
+        InspectRobustnessResultLineage();
 
         // Only explicit lineage metadata is selected; retained configuration headers are read separately below.
         var runIds = JsonLineage("backtest_runs", "run_id", "market_revisions_json", revisionIds,
@@ -200,6 +213,7 @@ internal sealed class FinanceGoogleRetirementPreview
         targets.Add(LegacyRun);
         targets.Add(LegacyCampaign);
         targets.Add(LegacyRevision);
+        InspectEmbeddedReferences(targets);
         InspectRetainedConfigurations(targets);
         if (featureIds.Count > 0 || evaluationIds.Count > 0 || predictions.Count > 0 || outcomes.Count > 0)
             findings.Add("DependencyDrift:featureRobustnessOrShadowReferences");
@@ -608,7 +622,48 @@ internal sealed class FinanceGoogleRetirementPreview
                     relations.Add(new("research_runs", row[0], experiments.Order(StringComparer.Ordinal).ToArray(), 1, State: row[1]));
             });
         if (experiments.Count != 0 || runs.Count != 0) findings.Add("DependencyDrift:researchExperimentsOrRuns");
-        unverified.Add("UninspectedColumns:research_runs.result_json; research_experiments.result_json (direct robustness IDs and run relationships were checked).");
+    }
+
+    private void InspectEmbeddedReferences(HashSet<string> targets)
+    {
+        const int rowLimit = 1_000;
+        var ids = JsonSerializer.Serialize(targets.Order(StringComparer.Ordinal));
+        var columns = new[]
+        {
+            (Table: "research_runs", Key: "run_id", Json: "result_json"),
+            (Table: "research_experiments", Key: "experiment_id", Json: "result_json"),
+            (Table: "dataset_candidates", Key: "candidate_id", Json: "manifest_json"),
+            (Table: "dataset_candidates", Key: "candidate_id", Json: "validation_json"),
+            (Table: "research_campaigns", Key: "campaign_id", Json: "scorecard_json")
+        };
+        foreach (var (table, key, column) in columns)
+        {
+            var relation = $"{table}.{column}:exactReferences";
+            TryRelation(relation, () =>
+            {
+                // SQL returns only a row identifier and reference status, never a JSON body.
+                var rows = Rows(table, $"""
+                    {key}, CASE
+                        WHEN {column} IS NULL THEN 0
+                        WHEN length(CAST({column} AS BLOB))>{MaximumJsonBytes} OR json_valid({column})=0 THEN -1
+                        ELSE EXISTS (
+                            SELECT 1 FROM json_tree({table}.{column}) item
+                            WHERE (item.type='text' AND item.value IN (SELECT value FROM json_each($a)))
+                               OR (typeof(item.key)='text' AND item.key IN (SELECT value FROM json_each($a)))
+                        )
+                    END
+                    """, a: ids, limit: rowLimit);
+                if (rows.Count > rowLimit || rows.Any(row => row[1] == "-1"))
+                    throw new InvalidDataException("Embedded reference metadata could not be verified.");
+                foreach (var row in rows.Where(row => row[1] == "1"))
+                {
+                    if (table == "dataset_candidates" && row[0] is Workbook or Csv ||
+                        table == "research_campaigns" && targets.Contains(row[0]))
+                        continue;
+                    findings.Add($"DependencyDrift:embeddedReference:{relation}:{row[0]}");
+                }
+            });
+        }
     }
 
     private Decision BuildDecision(Source[] sources, List<Dataset> datasets)
@@ -646,6 +701,15 @@ internal sealed class FinanceGoogleRetirementPreview
         return JsonDocument.Parse(value, new JsonDocumentOptions { MaxDepth = 64 });
     }
     private static long Number(string value) => long.Parse(value, CultureInfo.InvariantCulture);
+    private Dictionary<string, long> CountByRevision(string table, string revisionFilter)
+    {
+        const string filter = "revision_id IN (SELECT value FROM json_each($a)) GROUP BY revision_id";
+        var counts = Rows(table, "revision_id,COUNT(*)", filter, revisionFilter)
+            .ToDictionary(row => row[0], row => Number(row[1]), StringComparer.Ordinal);
+        checkedRelations.Add(table + ":revisionCounts");
+        return counts;
+    }
+
     private long Count(string table, string where, string a, string? b = null)
     {
         var count = Number(Rows(table, "COUNT(*)", where, a, b).Single()[0]);
