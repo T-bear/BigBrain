@@ -843,7 +843,11 @@ native revision records. It found zero additional candidate-file rows for that
 checksum. The protected WIKI archive still contained the checksummed 3,722
 observations, with no aliases under the live API or Web mounts. The live API
 identity had write access to both the PR139 archive file and its parent. That
-archive remains outside the protected replacement proof.
+archive remains outside the protected replacement proof. The same API identity
+also had write access to the BB-090 pre-v93 and restore-staging files. The
+restore-staging and BB-091 parents were writable and traversable, while the
+BB-091 file itself was not writable. These access probes made no write, delete
+or rename attempt and do not establish replacement custody.
 
 The #145 isolated rehearsal with the expanded #172 pack and one exact
 public-domain WIKI native backtest preserved all 130 observations and the
