@@ -1000,6 +1000,28 @@ series. [Riksbank source transition](https://www.riksbank.se/en-gb/statistics/in
 · [ECB EUR/USD series](https://data.ecb.europa.eu/data/datasets/EXR/EXR.D.USD.EUR.SP00.A)
 · [ECB EUR/SEK series](https://data.ecb.europa.eu/data/datasets/EXR/EXR.D.SEK.EUR.SP00.A)
 
+The remaining promoted macro rows are bound to these exact revisions:
+
+| Provider revision | Observations | Unresolved scope |
+| --- | ---: | --- |
+| `fred-5800c2de8f2ef185` | 36 | API vintage |
+| `fred-9300bb944c8c319d` | 36 | API vintage |
+| `fred-a98118273a99adc9` | 58,196 | Graph CSV |
+| `riksbank-59a0bf52c63b994b` | 5,025 | GBP/SEK, pre-transition |
+| `riksbank-6c240515b912e8d4` | 5,021 | EUR/SEK, crosses transition |
+| `riksbank-8831f43793dfc2ed` | 1,662 | EUR/SEK, pre-transition |
+| `riksbank-93257f77777353ae` | 681 | USD/SEK, pre-transition |
+| `riksbank-e886713bdcaad783` | 5,022 | USD/SEK, crosses transition |
+
+The live API's writable backup directory still holds two COMPLETE WIKI copies,
+`finance-backup-3b093584173d74f6` and `finance-backup-8b549915b4e4129c`.
+Both manifest sets match the protected cold restore by revision, feature,
+183 backtest IDs and three robustness IDs. Their exact original bytes are
+outside protected custody. At 495,977,922 and 495,977,949 bytes, the original
+payloads exceed the existing host publisher's 256 MiB admission limit.
+Preserve the two originals. Retain the protected split archives as the
+verified logical restore path and keep old-copy isolation open under H5.
+
 No complete protected replacement or production migration follows from
 these scoped restores. Keep PR139 and the existing held copies in custody
 until the remaining provider and operational evidence is resolved.
