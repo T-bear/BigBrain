@@ -254,6 +254,24 @@ public sealed class FinanceGoogleRetirementPreviewTests
     }
 
     [Fact]
+    public void ExhaustedMetadataBudgetStillReportsTheSchemaInventoryAndKnownScope()
+    {
+        using var f = new Fixture(fullCounts: true);
+        f.Execute("CREATE TABLE additional_references(revision_id TEXT)");
+        var metadata = JsonSerializer.Serialize(new[] { new string('x', 250_000) });
+        for (var index = 0; index < 36; index++)
+            f.Insert("feature_revisions", new() { ["revision_id"] = $"oversized-scope-{index}", ["source_revisions_json"] = metadata });
+
+        var report = f.Read();
+
+        Assert.Equal("ReviewOnly", report.Decision.Status);
+        Assert.Contains("UnsupportedOrBoundExceeded:feature_revisions.source_revisions_json", report.Unverified);
+        Assert.Contains("UninspectedTable:additional_references", report.Unverified);
+        Assert.Contains(report.Relations, x => x.Identity == Preview.LegacyRun && x.Table == "backtest_events" && x.Count == 6253);
+        Assert.False(report.Decision.ExecutionAuthorized || report.Decision.CopyRestoreSafe);
+    }
+
+    [Fact]
     public void OversizedUnrelatedRunLineageDoesNotHideKnownRunOrItsCounts()
     {
         using var f = new Fixture(fullCounts: true);

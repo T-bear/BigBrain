@@ -133,6 +133,7 @@ internal sealed class FinanceGoogleRetirementPreview
         Func<FinanceGoogleRetirementPreview, HashSet<string>, HashSet<string>> inspectFeatureSources)
     {
         var sources = new[] { VerifySource(Workbook, workbook), VerifySource(Csv, csv) };
+        var tables = Rows("sqlite_master", "name", "type='table' AND name NOT LIKE 'sqlite_%'");
         InspectLearningRoots();
         foreach (var row in Rows("dataset_candidates", "candidate_id", "artifact_sha256 IN ($a,$b)", workbook.ArtifactSha256, csv.ArtifactSha256))
             if (row[0] != Workbook && row[0] != Csv) findings.Add("SourceExpansion:artifactAlsoReferencedByCandidate:" + row[0]);
@@ -198,7 +199,7 @@ internal sealed class FinanceGoogleRetirementPreview
         InspectRetainedConfigurations(targets);
         if (featureIds.Count > 0 || evaluationIds.Count > 0 || predictions.Count > 0 || outcomes.Count > 0)
             findings.Add("DependencyDrift:featureRobustnessOrShadowReferences");
-        foreach (var row in Rows("sqlite_master", "name", "type='table' AND name NOT LIKE 'sqlite_%'"))
+        foreach (var row in tables)
             if (!inspectedTables.Contains(row[0]) && row[0] != "finance_schema_migrations")
                 unverified.Add("UninspectedTable:" + row[0]);
         return new("PREVIEW", "PartialExactRelationsOnly", version, sources, datasets.ToArray(), relations.ToArray(),
