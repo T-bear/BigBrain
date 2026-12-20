@@ -13,15 +13,14 @@
 
 ### U.S. macro data acquisition and backup scope, 2026-12-16
 
-The current [FRED Services terms](https://fred.stlouisfed.org/legal/) include both
-FRED and ALFRED. The additional API prohibitions (k) and (l) cover use in
-development/training and storing, caching or archiving accessed content.
-The general API licence incorporates the site legal terms. A series attribution
-label and BLS authorship do not establish permission for the route used to acquire
-the existing FRED files. No further download through FRED/ALFRED or expansion into
-development/training is qualified. The production FRED option was already disabled.
-Retained evidence and its original access policy stay intact. Exclude API-sourced
-content from new backups until its exact retention scope is resolved.
+The current [FRED Services terms](https://fred.stlouisfed.org/legal/) cover both
+FRED and ALFRED. The service terms restrict archiving and use for development
+or training. The API-specific terms also restrict both activities. A series
+attribution label and the original statistical publisher do not establish
+permission for the route used to acquire the existing files. The production
+FRED acquisition option is disabled. Preserve the existing custody and keep
+both import paths outside new backup and historical-learning scope until
+their retention and use rights are established.
 [API licence](https://fred.stlouisfed.org/docs/api/terms_of_use.html).
 
 The retained point-in-time store has 72 observations across two FRED revisions of
@@ -30,11 +29,18 @@ custody read confirmed `fred-5800c2de8f2ef185` (UNRATE) and
 `fred-9300bb944c8c319d` (CPIAUCSL), each with 36 rows and its own staged
 single-link JSON whose streamed SHA-256 agrees with the immutable import record.
 The 2020 GPO issues supply a separately sourced research path on their documented
-availability dates. They do not duplicate the original ALFRED release timing. The separate
-58,196-observation revised-history revision remains identified as exploratory.
-The authenticated WIKI regime replay returned all 390 causal classifications as
-unknown with the retained vintage coverage. Evidence counted here predates this
-terms check. It changes no data authorizations.
+availability dates. They do not duplicate the original ALFRED release timing.
+A separate read-only inventory verified exploratory revision
+`fred-a98118273a99adc9` and its graph CSV import record
+`fred-candidate-41f1bd87e4079b47`. It contains 58,196 observations across CPIAUCSL
+(955), DFF (26,342), DGS10 (16,858), DGS2 (13,098) and UNRATE (943). All five
+staged CSVs are single-link regular files and their combined SHA-256 matches
+the candidate. The historical catalog label `PublicDomainCitationRequested`
+appears on all three FRED candidates. The graph CSV import record establishes
+the recorded source and artifact identity. The original acquisition evidence
+and permission to make a new backup remain unresolved. The earlier WIKI regime
+replay returned all 390 causal classifications as unknown with the retained
+vintage coverage.
 
 The first-party [BLS archive](https://www.bls.gov/bls/news-release/) has dated
 releases for historical inflation and unemployment, and BLS identifies its
