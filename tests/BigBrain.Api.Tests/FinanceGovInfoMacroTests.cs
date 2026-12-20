@@ -174,7 +174,7 @@ public sealed class FinanceGovInfoMacroTests : IDisposable
         Assert.Equal(234.582m, lastVintages.Where(x => x.SeriesId == "CPIAUCSL").MaxBy(x => x.ReferencePeriod)!.Value);
         Assert.Equal(6.6m, lastVintages.Where(x => x.SeriesId == "UNRATE").MaxBy(x => x.ReferencePeriod)!.Value);
         var preceding = FinanceMacroMemory.RegimeForHistoricalSession(new(2014, 1, 15), lastBoundary,
-            snapshot.Observations, revision, MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider);
+            snapshot.Observations, revision, MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider, GovInfoMacroArchive.Early2014Pack);
         Assert.Equal("UNKNOWN", preceding.Inflation);
         Assert.Equal("UNKNOWN", preceding.Labor);
         var springBoundary = new DateTimeOffset(2014, 4, 10, 4, 0, 0, TimeSpan.Zero);
@@ -186,7 +186,7 @@ public sealed class FinanceGovInfoMacroTests : IDisposable
         Assert.Equal(6.7m, marchVintage.Where(x => x.SeriesId == "UNRATE").MaxBy(x => x.ReferencePeriod)!.Value);
 
         MarketRegime Classify(DateOnly session) => FinanceMacroMemory.RegimeForHistoricalSession(session, cutoff,
-            snapshot.Observations, revision, MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider);
+            snapshot.Observations, revision, MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider, GovInfoMacroArchive.Early2014Pack);
         Assert.Equal("UNKNOWN", Classify(new(2014, 3, 17)).Inflation);
         Assert.Equal("UNKNOWN", Classify(new(2014, 4, 9)).Labor);
         Assert.NotEqual("UNKNOWN", Classify(new(2014, 4, 10)).Inflation);
@@ -215,6 +215,16 @@ public sealed class FinanceGovInfoMacroTests : IDisposable
         Assert.All(snapshot.Observations, row => Assert.True(row.ReferencePeriod.Year >= 2019));
         Assert.Throws<ArgumentException>(() => memory.SelectAnalysisSnapshot(MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider, "missing"));
         Assert.Throws<ArgumentException>(() => memory.SelectAnalysisSnapshot(MacroEvidenceClass.PointInTimeCausal, "FRED", "2020"));
+
+        var finalBoundary = snapshot.Observations.Max(row => row.KnowledgeTimeUtc);
+        foreach (var dayInGap in new[] { 11, 12, 13 })
+        {
+            var classified = FinanceMacroMemory.RegimeForHistoricalSession(new(2020, 5, dayInGap),
+                finalBoundary, snapshot.Observations, revision, MacroEvidenceClass.PointInTimeCausal,
+                GovInfoMacroArchive.Provider, GovInfoMacroArchive.PandemicPack);
+            Assert.NotEqual("UNKNOWN", classified.Inflation);
+            Assert.NotEqual("UNKNOWN", classified.Labor);
+        }
 
         const string featureId = "labor.unemployment";
         var boundary = DateTimeOffset.Parse("2020-05-14T04:00:00+00:00", CultureInfo.InvariantCulture);
