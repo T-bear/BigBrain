@@ -72,8 +72,38 @@ internal sealed partial class EodhdMarketMemory
 
     private static void RecoverInterruptedRuns(SqliteConnection c, DateTimeOffset recoveredAt)
     {
-        var stale = new List<(string Id, string Key, DateTimeOffset Created)>(); using (var x = c.CreateCommand()) { x.CommandText = "SELECT run_id,idempotency_key,created_utc FROM research_runs WHERE state IN ('Pending','Running') ORDER BY created_utc,run_id"; using var r = x.ExecuteReader(); while (r.Read()) stale.Add((r.GetString(0), r.GetString(1), DateTimeOffset.Parse(r.GetString(2), CultureInfo.InvariantCulture))); }
-        foreach (var row in stale) { var experiments = ReadRunExperiments(c, row.Id); var failed = CreateRun(row.Id, row.Key, ResearchExperimentState.Failed, row.Created, recoveredAt, experiments, "research.run.interruptedBeforeCompletion", "RECOVERED_AFTER_RESTART"); Execute(c, null, "UPDATE research_runs SET state='Failed',completed_utc=$done,result_json=$json WHERE run_id=$id AND state IN ('Pending','Running')", ("$done", recoveredAt.ToString("O", CultureInfo.InvariantCulture)), ("$json", JsonSerializer.Serialize(failed, ResearchJson)), ("$id", row.Id)); }
+        Execute(c, null, "BEGIN IMMEDIATE;");
+        try
+        {
+            // The writer lock covers both the durable owner check and the recovery update.
+            if (ResearchScalar(c, "SELECT owner FROM finance_scientific_lease LIMIT 1") is null)
+            {
+                var stale = new List<(string Id, string Key, DateTimeOffset Created)>();
+                using (var query = c.CreateCommand())
+                {
+                    query.CommandText = "SELECT run_id,idempotency_key,created_utc FROM research_runs WHERE state IN ('Pending','Running') ORDER BY created_utc,run_id";
+                    using var reader = query.ExecuteReader();
+                    while (reader.Read())
+                        stale.Add((reader.GetString(0), reader.GetString(1), DateTimeOffset.Parse(reader.GetString(2), CultureInfo.InvariantCulture)));
+                }
+
+                foreach (var row in stale)
+                {
+                    var experiments = ReadRunExperiments(c, row.Id);
+                    var failed = CreateRun(row.Id, row.Key, ResearchExperimentState.Failed, row.Created, recoveredAt,
+                        experiments, "research.run.interruptedBeforeCompletion", "RECOVERED_AFTER_RESTART");
+                    Execute(c, null, "UPDATE research_runs SET state='Failed',completed_utc=$done,result_json=$json WHERE run_id=$id AND state IN ('Pending','Running')",
+                        ("$done", recoveredAt.ToString("O", CultureInfo.InvariantCulture)), ("$json", JsonSerializer.Serialize(failed, ResearchJson)), ("$id", row.Id));
+                }
+            }
+
+            Execute(c, null, "COMMIT;");
+        }
+        catch
+        {
+            TryRollback(c);
+            throw;
+        }
     }
 
     internal AutonomousResearchRun RunAutonomousResearch(string idempotencyKey, int maximumExperiments)
