@@ -1013,6 +1013,19 @@ The remaining promoted macro rows are bound to these exact revisions:
 | `riksbank-93257f77777353ae` | 681 | USD/SEK, pre-transition |
 | `riksbank-e886713bdcaad783` | 5,022 | USD/SEK, crosses transition |
 
+The Federal Reserve Board's first-party H.15 SDMX archive provides a
+replacement source for the DFF reference interval. The exact daily series
+`H15/H15/RIFSPFF_N.D` has 26,468 consecutive observations from 1954-07-01
+through 2026-12-17, including all 26,342 dates in the FRED DFF interval
+through 2026-08-13. Protected package `board-h15-effr-4c2627f731a2bcdc`
+binds the Board archive digest to the extracted series and verified readback
+from sealed custody. This is source-level revised-history evidence. Finance
+promotion and historical availability at decision cutoffs are unverified.
+The FRED original keeps its distinct acquisition route, revision and custody.
+[Board series](https://www.federalreserve.gov/datadownload/Preview.aspx?pi=400&preview=H15%2FH15%2FRIFSPFF_N.D&rel=H15)
+· [Board reuse policy](https://www.federalreserve.gov/disclaimer.htm)
+· [FRED service and API terms](https://fred.stlouisfed.org/legal/terms/)
+
 The live API's writable backup directory still holds two COMPLETE WIKI copies,
 `finance-backup-3b093584173d74f6` and `finance-backup-8b549915b4e4129c`.
 Both manifest sets match the protected cold restore by revision, feature,
