@@ -850,15 +850,26 @@ A separate read verified that the staged workbook's checksum matches all 18
 native revision records. It found zero additional candidate-file rows for that
 checksum. The protected WIKI archive still contained the checksummed 3,722
 observations, with no aliases under the live API or Web mounts. The same
-provider-tagged export and host publisher additionally protected the live
-WIKI canonical revision, feature `feature-3833eb92bb641e51` and exact native
-replay `backtest-275b4f68904a4f76` together in
-`finance-backup-e33bcd743c6f2de8`. The isolated restore matched the identity,
-all 3,722 observations and content fingerprint
-`sha256:e33bcd743c6f2de8dd245fa09a723b6fa4163991f92f8fb5417d08f`.
-Both archive files are single-link mode 0400 and outside API/Web mounts.
-This preserves one actual WIKI replay with its dependency; it has no
-coverage for other WIKI replays or restricted providers.
+provider-tagged export and host publisher protected the full observed
+canonical-only WIKI replay set in four bounded archives:
+`finance-backup-426265ea1b5fee9a`, `finance-backup-6a037c91a9db2502`,
+`finance-backup-77fd43d2a38321e3` and `finance-backup-a4afc9ebf2d6ca2d`.
+Their manifest identities matched all 183 native backtests and three
+robustness evaluations tied solely to WIKI canonical revision
+`wiki-5713d7dccfa38f56` and feature revision `feature-3833eb92bb641e51`.
+
+A cold-restore rehearsal found that the existing export omitted two
+native companion relations. The same export now serializes the selected
+`revisions` and `revision_price_capabilities` rows, with the original
+timestamps and price-capability metadata. Both were published in the
+protected companion archive `finance-backup-736dc3e7a5f4bb0b`; the
+previous four archives needed no rewrite. Restoring solely from the five
+protected archives into a fresh isolated database reproduced all 3,722
+observations, all 183 backtests and all three evaluations. The native
+foreign-key and integrity checks passed, and the authenticated API read
+`backtest-275b4f68904a4f76` with its original checksum. Each archived
+payload was checked against its manifest. This proof excludes other
+providers and the separate WIKI research-only revisions.
 
 The live API identity had write access to both the PR139 archive file and its parent. That
 archive remains outside the protected replacement proof. The same API identity
