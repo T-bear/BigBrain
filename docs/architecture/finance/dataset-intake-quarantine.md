@@ -828,9 +828,14 @@ The preview includes these five exact-reference checks in its read-only snapshot
 An unparseable value or a breached size or row limit leaves the corresponding
 field unverified. The revision totals now group each of the three tables in one
 query. SQLite's production query plan shows one scan of the canonical
-observations index for all held revision IDs. All 47 focused tests passed. A
-live run of the updated preview returned `PreviewUnavailable` with
-`IdentitySchemaOrReadBoundNotVerified`. The independent indexed counts and JSON
+observations index for all held revision IDs. All 47 focused tests passed.
+After a production attempt returned `IdentitySchemaOrReadBoundNotVerified`,
+two bounded read-only diagnostics executed the same snapshot reader. The
+readback verified schema 99, all five JSON fields, all three revision-count
+relations and 18 held revisions with 154,345 rows. It returned `ReviewOnly`
+with scope `sha256:5842f966affdae9da8dc82527539ef5f3fec44c760da8bd6101ad4ef6ef71194`.
+The feature-value scan reached its bound, and the sole finding was the missing
+workbook candidate-file reference. The independent indexed counts and JSON
 checks above retain their individual scope.
 
 A separate read verified that the staged workbook's checksum matches all 18

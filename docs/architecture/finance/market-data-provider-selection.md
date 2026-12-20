@@ -13,6 +13,20 @@
 
 ### U.S. macro data acquisition and backup scope, 2026-12-16
 
+The schema-99 production inventory identified seven Riksbank revisions with
+23,196 observations and four ECB revisions with 18,792 observations. Both
+groups are catalogued as exploratory revisions with `LOCAL_RESEARCH` rights.
+Riksbank's open-data terms allow reuse with its stated source and date rules.
+The ECB policy applies to public ESCB statistics in their standard form
+with attribution and restricts changes to the statistics and metadata.
+Third-party values require their own permission. Preserve source, series and
+the original artifact identities when determining each backup scope. The
+inventory also identified both public-domain BLS-GovInfo revisions (156
+observations) and the separate CC0 Treasury revision (17,514 observations).
+These counts cover the production catalog and add no copy authorization.
+[Riksbank open data](https://www.riksbank.se/sv/om-riksbanken/om-webbplatsen/oppna-data--information-tillganglig-for-vidareutnyttjande/)
+· [ECB reuse policy](https://www.ecb.europa.eu/stats/ecb_statistics/governance_and_quality_framework/html/usage_policy.en.html)
+
 The current [FRED Services terms](https://fred.stlouisfed.org/legal/) cover both
 FRED and ALFRED. The service terms restrict archiving and use for development
 or training. The API-specific terms also restrict both activities. A series
