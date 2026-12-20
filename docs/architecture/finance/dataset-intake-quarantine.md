@@ -1044,14 +1044,17 @@ original keeps its distinct acquisition route, revision and custody.
 · [Board reuse policy](https://www.federalreserve.gov/disclaimer.htm)
 · [FRED service and API terms](https://fred.stlouisfed.org/legal/terms/)
 
-The live API's writable backup directory still holds two COMPLETE WIKI copies,
-`finance-backup-3b093584173d74f6` and `finance-backup-8b549915b4e4129c`.
-Both manifest sets match the protected cold restore by revision, feature,
-183 backtest IDs and three robustness IDs. Their exact original bytes are
-outside protected custody. At 495,977,922 and 495,977,949 bytes, the original
-payloads exceed the existing host publisher's 256 MiB admission limit.
-Preserve the two originals. Retain the protected split archives as the
-verified logical restore path and keep old-copy isolation open under H5.
+The two COMPLETE WIKI originals from the live API's writable backup directory,
+`finance-backup-3b093584173d74f6` and `finance-backup-8b549915b4e4129c`,
+now have byte-identical copies in protected package
+`wiki-originals-58ca3be83a8ba469`. Their 495,977,922 and 495,977,949 byte
+payloads were streamed under the existing owner-authorized WIKI scope using
+the already captured manifest commitments. The sealed copies match the original
+source policy, 3,722 observations, one feature, 183 backtests and three
+robustness identities, and exclude the exact held Google identities.
+The protected split archives remain the exercised native cold restore path.
+The originals remain in the live directory, so original disposition and
+complete H5 cutover remain open.
 
 No complete protected replacement or production migration follows from
 these scoped restores. Keep PR139 and the existing held copies in custody
