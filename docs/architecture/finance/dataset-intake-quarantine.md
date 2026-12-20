@@ -723,17 +723,25 @@ An immutable read-only inventory on 2026-12-17 queried only exact source IDs and
 migration metadata in the four named SQLite snapshots. It selected no
 observation values or result bodies and made no copies.
 
-| Retained SQLite snapshot | Google candidates / revisions / legacy replay | FRED API vintage revisions |
-| --- | --- | ---: |
-| `bb-091-pre-migration-20260817.db` | 0 / table absent / 0 | 2 |
-| BB-090 `eodhd-market-memory.pre-v93.db` | 0 / table absent / 0 | table absent |
-| PR139 `market-memory.db` | 2 / 18 / 1 | 2 |
-| `restore-staging/bb090-closure-drill.db` | 0 / table absent / 0 | 0 |
+| Retained SQLite snapshot | Google candidates / revisions / legacy replay | FRED API vintage revisions | FRED revised CSV revision |
+| --- | --- | ---: | ---: |
+| `bb-091-pre-migration-20260817.db` | 0 / table absent / 0 | 2 | 1 |
+| BB-090 `eodhd-market-memory.pre-v93.db` | 0 / table absent / 0 | table absent | table absent |
+| PR139 `market-memory.db` | 2 / 18 / 1 | 2 | 1 |
+| `restore-staging/bb090-closure-drill.db` | 0 / table absent / 0 | 0 | 0 |
 
 All four had one hard link and no adjacent WAL or SHM at inspection.
-The PR139 snapshot is the verified Google-bearing member of this set and
-also contains the two FRED API vintages. The older BB-091 backup has a
-separate FRED disposition. These results cover the named Finance paths.
+An immutable follow-up on 2026-12-20 queried the three exact FRED revision IDs
+and reproduced the Google counts above. BB-091 and PR139 each contain both API
+vintages and the separate revised pack `fred-a98118273a99adc9`. The latter was
+acquired via the FRED graph CSV endpoint and has revised-history-only evidence.
+The [FRED Services terms](https://fred.stlouisfed.org/legal/terms/) restrict
+storage and archiving under the general terms and separately under the API
+terms. Keep both lineages out of newly prepared backup or learning scopes
+pending verified source-specific disposition. The independently acquired BLS
+and Treasury records have their own rights and coverage. These checks cover
+only the four named Finance snapshots. No observation values or result bodies
+were selected, and no files were copied or removed.
 
 #### Retirement decision scope
 
@@ -755,6 +763,15 @@ finite/recurring roots. The exact scope also binds the 18 held price revisions,
 both candidates and their checksums. The native feature-values check reached
 its combined read limit. The earlier independent exact feature reference
 check and staged workbook file hash remain separate evidence.
+
+The 2026-12-20 checkpoint resolves row-level feature source IDs before tracing
+dependent backtests and robustness evaluations. The read-only scan has a separate
+budget on the same SQLite snapshot, so reaching it leaves that relation unverified
+while the remaining catalog checks keep their budget. A generated metadata fixture
+proves transitive detection even when a feature header omits the held source.
+All 35 focused preview/rehearsal tests passed. The isolated read-only invocation
+against the deployed schema returned no usable preview. The previous dated digest
+remains historical evidence and provides no current retirement scope.
 
 | Item | Proposed disposition | Evidence still needed before irreversible action |
 | --- | --- | --- |

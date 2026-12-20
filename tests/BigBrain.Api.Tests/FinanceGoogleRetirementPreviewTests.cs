@@ -237,6 +237,23 @@ public sealed class FinanceGoogleRetirementPreviewTests
     }
 
     [Fact]
+    public void FeatureValueSourceIsFollowedEvenWhenTheRevisionHeaderOmitsIt()
+    {
+        using var f = new Fixture();
+        f.Insert("feature_revisions", new() { ["revision_id"] = "feature-extra", ["source_revisions_json"] = "[]" });
+        f.Insert("feature_values", new() { ["revision_id"] = "feature-extra", ["source_revision_id"] = Preview.LegacyRevision });
+        f.Insert("backtest_runs", new() { ["run_id"] = "backtest-extra", ["market_revisions_json"] = "[]", ["feature_revision_id"] = "feature-extra" });
+        f.Insert("robustness_run_references", new() { ["evaluation_id"] = "evaluation-extra", ["run_id"] = "backtest-extra" });
+
+        var report = f.Read();
+
+        Assert.Contains("feature_values.source_revision_id", report.CheckedRelations);
+        Assert.Contains(report.Relations, x => x.Identity == "backtest-extra" && x.Table == "backtest_runs");
+        Assert.Contains(report.Relations, x => x.Identity == "evaluation-extra" && x.Table == "robustness_run_references");
+        Assert.False(report.Decision.ExecutionAuthorized || report.Decision.CopyRestoreSafe);
+    }
+
+    [Fact]
     public void OversizedUnrelatedRunLineageDoesNotHideKnownRunOrItsCounts()
     {
         using var f = new Fixture(fullCounts: true);

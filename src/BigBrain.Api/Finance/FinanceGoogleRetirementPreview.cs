@@ -94,15 +94,31 @@ internal sealed class FinanceGoogleRetirementPreview
         }
         var watch = Stopwatch.StartNew();
         var steps = 0;
-        SQLitePCL.raw.sqlite3_progress_handler(c.Handle, 1000,
-            _ => ++steps > 50_000 || watch.Elapsed > TimeSpan.FromSeconds(30) ? 1 : 0, null);
+        int CheckCatalogBudget(object? _) => ++steps > 50_000 || watch.Elapsed > TimeSpan.FromSeconds(30) ? 1 : 0;
+        SQLitePCL.raw.sqlite3_progress_handler(c.Handle, 1000, CheckCatalogBudget, null);
+
+        HashSet<string> InspectFeatureSources(FinanceGoogleRetirementPreview preview, HashSet<string> revisionIds)
+        {
+            // The unindexed row scan has its own budget and shares the original read snapshot.
+            watch.Stop();
+            var featureWatch = Stopwatch.StartNew();
+            var featureSteps = 0;
+            SQLitePCL.raw.sqlite3_progress_handler(c.Handle, 1000,
+                _ => ++featureSteps > 50_000 || featureWatch.Elapsed > TimeSpan.FromSeconds(10) ? 1 : 0, null);
+            try { return preview.Direct("feature_values", "revision_id", "source_revision_id", revisionIds); }
+            finally
+            {
+                watch.Start();
+                SQLitePCL.raw.sqlite3_progress_handler(c.Handle, 1000, CheckCatalogBudget, null);
+            }
+        }
         try
         {
             // This first read establishes the snapshot, including for all subsequent schema checks.
             var version = FinanceSchemaCompatibility.Version(c);
             if (version < FinanceSchemaMigrator.LatestVersion) throw new InvalidDataException("Unsupported schema.");
             snapshotTestHook?.Invoke(c);
-            return new FinanceGoogleRetirementPreview(c).Inspect(version, workbook, csv);
+            return new FinanceGoogleRetirementPreview(c).Inspect(version, workbook, csv, InspectFeatureSources);
         }
         finally { SQLitePCL.raw.sqlite3_progress_handler(c.Handle, 0, null, null); }
         // Closing the connection ends the read transaction; no checkpoint or journal-mode change.
@@ -113,7 +129,8 @@ internal sealed class FinanceGoogleRetirementPreview
         && Hash(identity.ArtifactSha256);
     private static bool Hash(string value) => value.Length == 71 && value.StartsWith("sha256:", StringComparison.Ordinal) && value[7..].All(x => x is >= '0' and <= '9' or >= 'a' and <= 'f');
 
-    private Report Inspect(int version, Identity workbook, Identity csv)
+    private Report Inspect(int version, Identity workbook, Identity csv,
+        Func<FinanceGoogleRetirementPreview, HashSet<string>, HashSet<string>> inspectFeatureSources)
     {
         var sources = new[] { VerifySource(Workbook, workbook), VerifySource(Csv, csv) };
         InspectLearningRoots();
@@ -155,6 +172,8 @@ internal sealed class FinanceGoogleRetirementPreview
         AddRunCounts(runIds);
 
         var featureIds = JsonLineage("feature_revisions", "revision_id", "source_revisions_json", revisionIds);
+        // Include row-level sources before resolving dependants of a feature revision.
+        featureIds.UnionWith(inspectFeatureSources(this, revisionIds));
         var additionalRuns = JsonLineage("backtest_runs", "run_id", "market_revisions_json", revisionIds,
             "feature_revision_id", featureIds, excludeRunId: LegacyRun);
         if (additionalRuns.Count > 0) findings.Add("DependencyDrift:additionalBacktestRuns");
@@ -177,8 +196,6 @@ internal sealed class FinanceGoogleRetirementPreview
         targets.Add(LegacyCampaign);
         targets.Add(LegacyRevision);
         InspectRetainedConfigurations(targets);
-        // Keep the expensive observation-level relation after the bounded catalog header check.
-        featureIds.UnionWith(Direct("feature_values", "revision_id", "source_revision_id", revisionIds));
         if (featureIds.Count > 0 || evaluationIds.Count > 0 || predictions.Count > 0 || outcomes.Count > 0)
             findings.Add("DependencyDrift:featureRobustnessOrShadowReferences");
         foreach (var row in Rows("sqlite_master", "name", "type='table' AND name NOT LIKE 'sqlite_%'"))
