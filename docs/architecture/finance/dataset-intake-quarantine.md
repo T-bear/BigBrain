@@ -1019,9 +1019,13 @@ replacement source for the DFF reference interval. The exact daily series
 through 2026-12-17, including all 26,342 dates in the FRED DFF interval
 through 2026-08-13. Protected package `board-h15-effr-4c2627f731a2bcdc`
 binds the Board archive digest to the extracted series and verified readback
-from sealed custody. This is source-level revised-history evidence. Finance
-promotion and historical availability at decision cutoffs are unverified.
-The FRED original keeps its distinct acquisition route, revision and custody.
+from sealed custody. A disposable Finance store restored the series through
+the native macro writer and as-of reader as `fed-board-h15-d9fa959c33a7bc4e`,
+using the observed acquisition time `2026-12-20T19:36:29.009694Z`. The
+isolated schema 100 migration, restart and predecessor each returned all
+26,468 exact rows as revised-history evidence. The causal and pre-acquisition
+reads returned zero. Production intake and promotion remain open. The FRED
+original keeps its distinct acquisition route, revision and custody.
 [Board series](https://www.federalreserve.gov/datadownload/Preview.aspx?pi=400&preview=H15%2FH15%2FRIFSPFF_N.D&rel=H15)
 · [Board reuse policy](https://www.federalreserve.gov/disclaimer.htm)
 · [FRED service and API terms](https://fred.stlouisfed.org/legal/terms/)
