@@ -143,12 +143,13 @@ internal sealed partial class FinanceMacroMemory
     internal static MarketRegime RegimeForHistoricalSession(DateOnly session, DateTimeOffset snapshotCutoff,
         IReadOnlyList<MacroObservation> observations, string revision, MacroEvidenceClass evidenceClass, string? provider = null)
     {
-        if (provider == GovInfoMacroArchive.Provider && session > DateOnly.FromDateTime(snapshotCutoff.UtcDateTime).AddMonths(1))
-            observations = [];
         var cutoff = evidenceClass == MacroEvidenceClass.PointInTimeCausal
             ? UsMarketCalendar.Session(session)?.CloseUtc ?? throw new InvalidOperationException("Historical regime requires a market session.")
             : snapshotCutoff;
         if (cutoff > snapshotCutoff) cutoff = snapshotCutoff;
+        if (provider == GovInfoMacroArchive.Provider && !observations.Any(row =>
+                row.KnowledgeTimeUtc <= cutoff && session <= DateOnly.FromDateTime(row.KnowledgeTimeUtc.UtcDateTime).AddMonths(1)))
+            observations = [];
         var features = MacroFeatureEngine.At(session, cutoff, observations, revision, evidenceClass);
         return MacroFeatureEngine.Regime(session, cutoff, features, revision, evidenceClass);
     }
@@ -196,12 +197,12 @@ internal static class FinanceMacroMaintenanceCommand
             var options = configuration.GetSection(EodhdFinanceOptions.Section).Get<EodhdFinanceOptions>() ?? new();
             var govInfoStorage = configuration.GetSection(FinanceFredOptions.Section).Get<FinanceFredOptions>() ?? new();
             var govInfoMemory = new FinanceMacroMemory(options, govInfoStorage);
-            var govInfoRevision = govInfoMemory.StageAndPromoteGovInfo(bytes, acquired);
+            var govInfoRevision = govInfoMemory.StageAndPromoteGovInfo(bytes, acquired, out var observationCount);
             Console.WriteLine(JsonSerializer.Serialize(new
             {
                 provider = GovInfoMacroArchive.Provider,
                 revision = govInfoRevision,
-                observations = 78,
+                observations = observationCount,
                 limitation = GovInfoMacroArchive.Limitation
             }));
             return true;
