@@ -758,6 +758,30 @@ were selected, and no files were copied or removed.
 
 #### Retirement decision scope
 
+The workbook selector is the exact current catalog set below. The separate CSV
+candidate has no research revision.
+
+| Symbol | Exact research revision | Observations |
+| --- | --- | ---: |
+| AAPL | `research-2be8e5ba1eed5177` | 11,523 |
+| DJIA | `research-b331cae376e6ba07` | 11,811 |
+| EURSEK | `research-47dc8d7e58ef1d45` | 8,397 |
+| EURUSD | `research-cdb636e8089893bd` | 8,355 |
+| GBPSEK | `research-0e6f681db395214a` | 7,224 |
+| GOOG | `research-a7f1880044c83ede` | 3,126 |
+| IWM | `research-68718f33f3673157` | 6,599 |
+| JNJ | `research-c7e095e457b17576` | 11,759 |
+| JPM | `research-9cffa7a404f8bbc1` | 11,761 |
+| MSFT | `research-6bb25da6cf184406` | 10,195 |
+| NASDAQ_COMPOSITE | `research-e3bb16b754e33afa` | 11,770 |
+| OMXS30 | `research-184f99fc38e72935` | 4,238 |
+| QQQ | `research-3bd374f3e16ab5ad` | 6,894 |
+| SP500 | `research-47786d03b307c393` | 7,487 |
+| SPY | `research-2f345e7310ab29d1` | 8,455 |
+| USDSEK | `research-ac9b03c52dfe1c7b` | 7,381 |
+| VIX | `research-21d1aa170ea0a809` | 5,607 |
+| XOM | `research-77db7bcbd7f2342a` | 11,763 |
+
 The preview records exact candidate-file checksums and a hash of each persisted file
 locator, without emitting the locator. It derives the legacy campaign's four counts
 from the declared disposition and identity fields. Direct experiment-to-robustness
@@ -869,7 +893,12 @@ observations, all 183 backtests and all three evaluations. The native
 foreign-key and integrity checks passed, and the authenticated API read
 `backtest-275b4f68904a4f76` with its original checksum. Each archived
 payload was checked against its manifest. This proof excludes other
-providers and the separate WIKI research-only revisions.
+providers and the separate WIKI research-only revisions. A separate verified
+copy of this WIKI-only cold restore then passed the #145 schema-100 migration,
+restart and catalog readback under the installed schema-99 predecessor.
+Native checksums and all 183/3 result identities remained equal. This
+exercises the archived canonical WIKI set; production migration still
+requires the complete permitted backup.
 
 The live API identity had write access to both the PR139 archive file and its parent. That
 archive remains outside the protected replacement proof. The same API identity
