@@ -845,13 +845,25 @@ observations, with no aliases under the live API or Web mounts. The live API
 identity had write access to both the PR139 archive file and its parent. That
 archive remains outside the protected replacement proof.
 
-An independent PR #145 drill used only the qualified early-2014 BLS pack and
-one exact public-domain WIKI native backtest. The source-tagged SQLite backup,
-checksum restore, schema-100 migration and restart, exact STANDARD predecessor
-readback and SQLite integrity check all passed. It preserved all 52 macro
-observations, their source and acquisition timestamps and the WIKI result
-checksum. This proof covers those two inputs. The complete permitted production
-archive and independently protected replacement remain pending. [Early BLS checkpoint](https://github.com/T-bear/BigBrain/pull/172)
+The #145 isolated rehearsal with the expanded #172 pack and one exact
+public-domain WIKI native backtest preserved all 130 observations and the
+WIKI result checksum. After checksum restore and schema-100 migration, the
+predecessor catalog readback and the authenticated replay reproduced the
+isolated analysis, with 77 improving-labor, 19 stable-labor and 29 unknown
+returns. [Early BLS checkpoint](https://github.com/T-bear/BigBrain/pull/172)
+
+A separate read-only projection on the released schema-99 store selected only
+the two named production BLS-GovInfo revisions and the independently
+qualified Treasury revision. With the expanded isolated BLS pack, the
+provider-tagged sample contained 286 BLS observations and 17,514 Treasury
+observations. The checksummed SQLite restore, schema-100 migration, restart,
+predecessor catalog readback and integrity check passed. Candidate, revision
+and observation hashes matched before and after the restore, including the
+original production acquisition timestamps. The authenticated context read
+preserved the April 10 boundary, returned BLS as causal and Treasury as
+exploratory, and retained all 17,514 Treasury observations. This macro-only
+proof leaves complete production archive coverage and protected replacement
+custody open.
 
 | Item | Proposed disposition | Evidence still needed before irreversible action |
 | --- | --- | --- |
