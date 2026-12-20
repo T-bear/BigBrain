@@ -64,12 +64,17 @@ reference date or an expected Monday. The February 17 holiday cell is expressly
 marked in the source; it is not evidence of a market session. March 17 did not
 resolve at the tested archive path and falls outside this verified sample.
 The Board describes a volume-weighted mean before March 1, 2016 and a
-transaction-volume-weighted median thereafter. The Board's disclaimer allows
-copying its own public-domain information with attribution and separately
-identifies non-Board material. New York Fed reference-rate API terms have their
-own attribution and indemnification conditions. This evidence qualifies the
-scope of the Board archive sample for follow-up. No H.15 pack entered Finance.
-[Board disclaimer](https://www.federalreserve.gov/disclaimer.htm)
+transaction-volume-weighted median thereafter. The New York Fed's 2015
+statement identifies its own daily publication and names broker-supplied data
+as the input under the old method. The Board's disclaimer permits copying its
+own public-domain material with attribution and gives separate treatment to
+non-Board material. The Board archive verifies dates and cells. The right to
+use the embedded New York Fed series for a Finance data pack remains open,
+and direct New York Fed reference-rate use carries separate attribution and
+indemnification conditions. No H.15 pack entered Finance.
+[New York Fed 2015 methodology statement](https://www.newyorkfed.org/markets/opolicy/operating_policy_150202.html)
+· [New York Fed reference-rate terms](https://www.newyorkfed.org/privacy/termsofuse)
+· [Board disclaimer](https://www.federalreserve.gov/disclaimer.htm)
 · [H.15 method](https://www.federalreserve.gov/releases/h15/)
 · [2014 release history](https://www.federalreserve.gov/feeds/H15.html)
 · [February 24 release](https://www.federalreserve.gov/releases/h15/20140224/default.htm)

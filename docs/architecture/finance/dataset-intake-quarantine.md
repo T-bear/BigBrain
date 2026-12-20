@@ -733,8 +733,9 @@ observation values or result bodies and made no copies.
 All four had one hard link and no adjacent WAL or SHM at inspection.
 An immutable follow-up on 2026-12-20 queried the three exact FRED revision IDs
 and reproduced the Google counts above. BB-091 and PR139 each contain both API
-vintages and the separate revised pack `fred-a98118273a99adc9`. The latter was
-acquired via the FRED graph CSV endpoint and has revised-history-only evidence.
+vintages and the separate revised pack `fred-a98118273a99adc9`. The revised
+pack's import record names the FRED graph CSV endpoint and the retained
+evidence is revised history only.
 The live candidate `fred-candidate-41f1bd87e4079b47` references five single-link
 staged CSVs totalling 932,112 bytes. Their ordered aggregate SHA-256 matched the
 candidate and the revision contains 58,196 observation rows. This used streaming
