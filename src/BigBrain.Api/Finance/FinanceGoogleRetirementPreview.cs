@@ -46,7 +46,7 @@ internal sealed class FinanceGoogleRetirementPreview
     private readonly HashSet<string> inspectedTables = new(StringComparer.Ordinal);
     private readonly List<string> unverified = [
         "Raw custody, source/drop markers, staged files, prior copies and all backups: metadata plan only; not opened or reverified.",
-        "UninspectedColumns:backtest_runs.result_json (known legacy run and all content after retained configuration headers); robustness_evaluations.result_json; backtest_catalog_projection.summary_json; dataset_candidates.manifest_json/validation_json; research_campaigns.scorecard_json; other unlisted columns.",
+        "UninspectedColumns:backtest_runs.result_json (known legacy run and all content after retained configuration headers); robustness_evaluations.result_json outside the native identity, plan lineage and run-reference fields; backtest_catalog_projection.summary_json outside the four native identity/lineage fields; dataset_candidates.manifest_json/validation_json; research_campaigns.scorecard_json; other unlisted columns.",
         "Further transitive/encoded references and unknown schema extensions: unverified; listed relations are not a complete closure.",
         "SQLite deleted pages/WAL custody and erasure: not assessed; no deletion or copy safety conclusion."
     ];
@@ -135,6 +135,8 @@ internal sealed class FinanceGoogleRetirementPreview
         var sources = new[] { VerifySource(Workbook, workbook), VerifySource(Csv, csv) };
         var tables = Rows("sqlite_master", "name", "type='table' AND name NOT LIKE 'sqlite_%'");
         InspectLearningRoots();
+        InspectBacktestCatalogLineage();
+        InspectRobustnessResultLineage();
         foreach (var row in Rows("dataset_candidates", "candidate_id", "artifact_sha256 IN ($a,$b)", workbook.ArtifactSha256, csv.ArtifactSha256))
             if (row[0] != Workbook && row[0] != Csv) findings.Add("SourceExpansion:artifactAlsoReferencedByCandidate:" + row[0]);
         foreach (var row in Rows("research_dataset_revisions", "revision_id,candidate_id", "artifact_sha256 IN ($a,$b)", workbook.ArtifactSha256, csv.ArtifactSha256))
@@ -207,6 +209,85 @@ internal sealed class FinanceGoogleRetirementPreview
         return new("PREVIEW", "PartialExactRelationsOnly", version, sources, datasets.ToArray(), relations.ToArray(),
             checkedRelations.Order(StringComparer.Ordinal).ToArray(), unverified.ToArray(), findings.Distinct(StringComparer.Ordinal).ToArray(),
             files.ToArray(), dispositions.ToArray(), BuildDecision(sources, datasets));
+    }
+
+    private void InspectBacktestCatalogLineage()
+    {
+        TryRelation("backtest_catalog_projection.summary_json:nativeLineage", () =>
+        {
+            // SQLite reads the four identity fields. Only identifiers of discrepant rows leave the query.
+            const string projection = "backtest_catalog_projection";
+            foreach (var row in Rows(projection, "run_id", $"""
+                CASE
+                    WHEN error IS NOT NULL OR summary_json IS NULL
+                         OR length(CAST(summary_json AS BLOB))>{MaximumJsonBytes} THEN 1
+                    WHEN json_valid(summary_json)=0 THEN 1
+                    WHEN json_type(summary_json)<>'object'
+                         OR json_type(summary_json,'$.marketRevisionIds') IS NOT 'array' THEN 1
+                    WHEN (SELECT count(*) FROM json_each({projection}.summary_json)
+                          WHERE lower(key) IN ('runid','checksum','featurerevisionid','marketrevisionids'))<>4 THEN 1
+                    ELSE NOT EXISTS (
+                        SELECT 1 FROM backtest_runs r
+                        WHERE r.run_id={projection}.run_id AND r.checksum={projection}.checksum
+                          AND json_extract({projection}.summary_json,'$.runId')=r.run_id
+                          AND json_extract({projection}.summary_json,'$.checksum')=r.checksum
+                          AND json_extract({projection}.summary_json,'$.featureRevisionId')=r.feature_revision_id
+                          AND json_extract({projection}.summary_json,'$.marketRevisionIds')=r.market_revisions_json
+                    )
+                END
+                """))
+                findings.Add("BacktestCatalogLineageMismatch:" + row[0]);
+        });
+        TryRelation("backtest_catalog_projection.run_id:nativeCoverage", () =>
+        {
+            foreach (var row in Rows("backtest_runs", "run_id", """
+                NOT EXISTS (SELECT 1 FROM backtest_catalog_projection p WHERE p.run_id=backtest_runs.run_id)
+                """))
+                findings.Add("BacktestCatalogProjectionMissing:" + row[0]);
+        });
+    }
+
+    private void InspectRobustnessResultLineage()
+    {
+        TryRelation("robustness_evaluations.result_json:nativeLineage", () =>
+        {
+            foreach (var row in Rows("robustness_evaluations", "evaluation_id", $"""
+                CASE
+                    WHEN length(CAST(result_json AS BLOB))>{MaximumJsonBytes} OR json_valid(result_json)=0 THEN 1
+                    WHEN json_type(result_json)<>'object'
+                         OR json_type(result_json,'$.plan') IS NOT 'object'
+                         OR json_type(result_json,'$.plan.marketRevisionIds') IS NOT 'array'
+                         OR json_type(result_json,'$.underlyingRunIds') IS NOT 'array' THEN 1
+                    WHEN (SELECT count(*) FROM json_each(robustness_evaluations.result_json)
+                          WHERE lower(key) IN ('evaluationid','checksum','plan','underlyingrunids'))<>4
+                         OR (SELECT count(*) FROM json_each(robustness_evaluations.result_json,'$.plan')
+                             WHERE lower(key) IN ('featurerevisionid','marketrevisionids'))<>2 THEN 1
+                    WHEN json_extract(result_json,'$.evaluationId') IS NOT evaluation_id
+                         OR json_extract(result_json,'$.checksum') IS NOT checksum
+                         OR json_extract(result_json,'$.plan.featureRevisionId') IS NOT feature_revision_id
+                         OR json_extract(result_json,'$.plan.marketRevisionIds') IS NOT market_revisions_json THEN 1
+                    WHEN EXISTS (
+                        SELECT value FROM json_each(robustness_evaluations.result_json,'$.underlyingRunIds')
+                        EXCEPT SELECT r.run_id FROM robustness_run_references r
+                               WHERE r.evaluation_id=robustness_evaluations.evaluation_id
+                    ) OR EXISTS (
+                        SELECT r.run_id FROM robustness_run_references r
+                        WHERE r.evaluation_id=robustness_evaluations.evaluation_id
+                        EXCEPT SELECT value FROM json_each(robustness_evaluations.result_json,'$.underlyingRunIds')
+                    ) THEN 1
+                    ELSE EXISTS (
+                        SELECT 1 FROM json_tree(robustness_evaluations.result_json) ref
+                        WHERE lower(ref.key) IN ('runid','trainrunid','testrunid','validationrunid','selectedholdoutrunid')
+                          AND ref.type<>'null'
+                          AND (ref.type<>'text' OR NOT EXISTS (
+                              SELECT 1 FROM robustness_run_references r
+                              WHERE r.evaluation_id=robustness_evaluations.evaluation_id AND r.run_id=ref.value
+                          ))
+                    )
+                END
+                """))
+                findings.Add("RobustnessResultLineageMismatch:" + row[0]);
+        });
     }
 
     private void InspectLearningRoots()

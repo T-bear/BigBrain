@@ -233,12 +233,22 @@ public sealed class FinanceGoogleRetirementRehearsalTests
         f.Insert("revisions", new() { ["revision_id"] = "unrelated-canonical" });
         f.Insert("observations", new() { ["revision_id"] = "unrelated-canonical", ["close"] = "102" });
         // The native insert trigger already seeded the unrelated pending projection.
-        foreach (var table in new[] { "backtest_events", "backtest_fills", "backtest_equity", "backtest_catalog_projection" })
+        foreach (var table in new[] { "backtest_events", "backtest_fills", "backtest_equity" })
             f.Insert(table, new() { ["run_id"] = "unrelated-run" });
         f.Insert("research_campaigns", new() { ["campaign_id"] = Preview.LegacyCampaign + "-not-selected", ["checksum"] = "unrelated-campaign", ["definition_json"] = "{\"datasetRevisionIds\":[\"unrelated-revision\"]}" });
         f.Insert("feature_revisions", new() { ["revision_id"] = "unrelated-feature", ["source_revisions_json"] = "[\"unrelated-revision\"]" });
         f.Insert("feature_values", new() { ["revision_id"] = "unrelated-feature", ["source_revision_id"] = UnrelatedRevision });
-        f.Insert("robustness_evaluations", new() { ["evaluation_id"] = "unrelated-evaluation", ["feature_revision_id"] = "unrelated-feature", ["market_revisions_json"] = "[\"unrelated-revision\"]" });
+        f.Insert("robustness_evaluations", new()
+        {
+            ["evaluation_id"] = "unrelated-evaluation",
+            ["feature_revision_id"] = "unrelated-feature",
+            ["market_revisions_json"] = "[\"unrelated-revision\"]",
+            ["result_json"] = """
+                {"evaluationId":"unrelated-evaluation","checksum":"fixture",
+                 "plan":{"marketRevisionIds":["unrelated-revision"],"featureRevisionId":"unrelated-feature"},
+                 "underlyingRunIds":["unrelated-run"],"score":{"total":73}}
+                """
+        });
         foreach (var table in new[] { "robustness_windows", "robustness_parameter_sensitivity", "robustness_cost_sensitivity", "robustness_run_references" })
         {
             var values = new Dictionary<string, object?> { ["evaluation_id"] = "unrelated-evaluation" };

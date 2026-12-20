@@ -792,6 +792,23 @@ workbook still has no extracted-file entry in the candidate catalog. A capped
 relation is reported as unverified. Embedded result bodies and complete backup
 custody remain open. The review grants no retirement, copy or restore authority.
 
+The same-snapshot follow-up checked catalog projection coverage and the four
+native identity/source fields against all 2,058 live backtest rows. It also checked
+the embedded evaluation/plan identities and run references against the relational
+metadata of all 79 live robustness results. No discrepancy was reported. These
+checks return only identifiers of discrepant records, without returning result
+values. The isolated live preview remained `ReviewOnly`, scope
+`sha256:ffb4aa2094a5bf67e38d00c9102d71f55b4cff30299f8cf7eeb5f2b5944aa343`.
+The feature-value scan retained its existing bound. All 45 focused tests passed.
+
+A separate indexed read of the known GOOG run checked its 6,253 event identity
+records in both live Finance and the PR139 archive. Both had 3,127 events with the
+exact held market revision and 3,126 without a market revision. Feature IDs
+matched their native run and sequence numbers matched their native rows. PR139
+predates the catalog projection table. The live catalog had one matching
+projection for that run. Other retained event bodies and unlisted fields are
+outside these checks.
+
 | Item | Proposed disposition | Evidence still needed before irreversible action |
 | --- | --- | --- |
 | Workbook and CSV candidates, 18 research revisions and 154,345 rows | Keep a metadata receipt with candidate/revision IDs, both package checksums, workbook and dataset fingerprints, original provenance, counts and disposition. Remove only the two exact candidates and the rows joined to their scoped revisions. | Reconcile the decision receipt with the exact current baseline. Close relevant embedded lineage across retained records without acquiring held price/result values. |

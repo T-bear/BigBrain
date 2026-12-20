@@ -122,6 +122,60 @@ public sealed class FinanceGoogleRetirementPreviewTests
         Assert.False(report.Decision.ExecutionAuthorized || report.Decision.CopyRestoreSafe);
     }
 
+    [Theory]
+    [InlineData("$.runId", "other-run")]
+    [InlineData("$.checksum", "other-checksum")]
+    [InlineData("$.featureRevisionId", "other-feature")]
+    [InlineData("$.marketRevisionIds[0]", Preview.LegacyRevision)]
+    public void CatalogLineageMustMatchTheNativeRun(string path, string value)
+    {
+        using var f = new Fixture();
+        f.Execute($"UPDATE backtest_catalog_projection SET summary_json=json_set(summary_json,'{path}',$a) WHERE run_id='unrelated-run'", value);
+        var report = f.Read();
+        Assert.Contains("backtest_catalog_projection.summary_json:nativeLineage", report.CheckedRelations);
+        Assert.Contains("BacktestCatalogLineageMismatch:unrelated-run", report.Findings);
+        Assert.DoesNotContain("PROTECTED_BODY", JsonSerializer.Serialize(report), StringComparison.Ordinal);
+        Assert.False(report.Decision.ExecutionAuthorized || report.Decision.CopyRestoreSafe);
+    }
+
+    [Fact]
+    public void AbsentOrUnverifiableCatalogProjectionsAreReported()
+    {
+        using var f = new Fixture();
+        f.Execute("UPDATE backtest_catalog_projection SET summary_json=replace(summary_json,'{','{\"RunId\":\"duplicate\",') WHERE run_id='unrelated-run'");
+        f.Execute("DELETE FROM backtest_catalog_projection WHERE run_id=$a", Preview.LegacyRun);
+        var report = f.Read();
+        Assert.Contains("BacktestCatalogLineageMismatch:unrelated-run", report.Findings);
+        Assert.Contains("BacktestCatalogProjectionMissing:" + Preview.LegacyRun, report.Findings);
+    }
+
+    [Theory]
+    [InlineData("$.plan.featureRevisionId")]
+    [InlineData("$.underlyingRunIds[0]")]
+    [InlineData("$.walkForwardWindows[0].testRunId")]
+    public void EmbeddedRobustnessLineageMustMatchNativeReferences(string path)
+    {
+        using var f = new Fixture();
+        f.Insert("robustness_evaluations", new()
+        {
+            ["evaluation_id"] = "evaluation-fixture",
+            ["market_revisions_json"] = "[\"unrelated-revision\"]",
+            ["result_json"] = """
+                {"evaluationId":"evaluation-fixture","checksum":"fixture",
+                 "plan":{"marketRevisionIds":["unrelated-revision"],"featureRevisionId":"fixture"},
+                 "underlyingRunIds":["unrelated-run"],"walkForwardWindows":[{"testRunId":"unrelated-run"}]}
+                """
+        });
+        f.Insert("robustness_run_references", new() { ["evaluation_id"] = "evaluation-fixture", ["run_id"] = "unrelated-run" });
+        Assert.DoesNotContain("RobustnessResultLineageMismatch:evaluation-fixture", f.Read().Findings);
+
+        f.Execute($"UPDATE robustness_evaluations SET result_json=json_set(result_json,'{path}',$a)", Preview.LegacyRun);
+        var report = f.Read();
+        Assert.Contains("robustness_evaluations.result_json:nativeLineage", report.CheckedRelations);
+        Assert.Contains("RobustnessResultLineageMismatch:evaluation-fixture", report.Findings);
+        Assert.False(report.Decision.ExecutionAuthorized || report.Decision.CopyRestoreSafe);
+    }
+
     [Fact]
     public void ExactMetadataPreviewIsBoundedReadOnlyAndPreservesUnrelatedData()
     {
@@ -162,7 +216,8 @@ public sealed class FinanceGoogleRetirementPreviewTests
         Assert.Equal(0, campaign.Robust);
         Assert.Equal(0, campaign.Unknown);
         Assert.DoesNotContain(reads, x => x.EndsWith(".close", StringComparison.Ordinal) || x.EndsWith(".volume", StringComparison.Ordinal) ||
-            x.EndsWith(".result_json", StringComparison.Ordinal) || x.EndsWith(".event_json", StringComparison.Ordinal) ||
+            (x.EndsWith(".result_json", StringComparison.Ordinal) && x != "robustness_evaluations.result_json") ||
+            x.EndsWith(".event_json", StringComparison.Ordinal) ||
             (x.EndsWith(".snapshot_json", StringComparison.Ordinal) && x != "learning_governance.snapshot_json") ||
             x.EndsWith(".fill_json", StringComparison.Ordinal) || x.EndsWith(".point_json", StringComparison.Ordinal));
         Assert.Contains("learning_governance.snapshot_json:emptyNativeSeed", result.CheckedRelations);
@@ -439,7 +494,7 @@ public sealed class FinanceGoogleRetirementPreviewTests
             });
             foreach (var (table, key, body, count) in new[] { ("backtest_events", "sequence", "event_json", 6253), ("backtest_fills", "fill_id", "fill_json", 1), ("backtest_equity", "session_date", "point_json", 3126) })
                 Execute($"WITH RECURSIVE n(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i<{(fullCounts ? count : 1)}) INSERT INTO {table}(run_id,{key},{body}) SELECT $a,i,'PROTECTED_BODY' FROM n", Preview.LegacyRun);
-            Insert("backtest_catalog_projection", new() { ["run_id"] = Preview.LegacyRun });
+            AddCatalogProjection(Preview.LegacyRun, Preview.LegacyRevision);
             Execute("DELETE FROM backtest_catalog_pending");
             Insert("research_campaigns", new()
             {
@@ -449,6 +504,24 @@ public sealed class FinanceGoogleRetirementPreviewTests
                 ["results_json"] = JsonSerializer.Serialize(Enumerable.Range(0, 24).Select(i => new { datasetRevisionId = ids[i % 8], disposition = (int)ResearchCampaignDisposition.InconclusiveNotEvaluable }))
             });
             Insert("backtest_runs", new() { ["run_id"] = "unrelated-run", ["market_revisions_json"] = "[\"unrelated-revision\"]", ["result_json"] = "UNRELATED_PROTECTED_BODY" });
+            AddCatalogProjection("unrelated-run", "unrelated-revision");
+        }
+
+        private void AddCatalogProjection(string runId, string marketRevision)
+        {
+            Insert("backtest_catalog_projection", new()
+            {
+                ["run_id"] = runId,
+                ["error"] = null,
+                ["summary_json"] = JsonSerializer.Serialize(new
+                {
+                    runId,
+                    checksum = "fixture",
+                    featureRevisionId = runId == Preview.LegacyRun ? "research-no-features-v1" : "fixture",
+                    marketRevisionIds = new[] { marketRevision },
+                    limitations = new[] { marketRevision + ":PROTECTED_BODY" }
+                })
+            });
         }
         internal Preview.Report Read() => Preview.Read(Path, Workbook, Csv);
         internal string[] Args() => [Preview.Command, Path, Workbook.Source, Workbook.ArtifactSha256, Csv.Source, Csv.ArtifactSha256];
