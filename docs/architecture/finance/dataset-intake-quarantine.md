@@ -984,18 +984,28 @@ single BB-088 timestamp/status row. The original columns and values survived
 schema 100 migration, restart and predecessor readback in isolation.
 The test did not require a new copy of EODHD prices or an active cadence.
 
+The 2026-12-20 owner decision authorizes source-tagged protected local
+copies and isolated restore for qualified data under the applicable provider
+terms. The EODHD Free scope is exactly 408 production revisions and 102,720
+observations with the attributable source, research, result, risk and
+operational records. ADR 0028 restricted private handling remains in force.
+Google and Zenodo/Yahoo are excluded. This decision does not authorize
+redistribution or Google destruction.
+
 Remaining production recovery gaps in the same inventory:
 
 | Scope | Excluded or unresolved evidence |
 | --- | --- |
-| EODHD Free | 408 canonical revisions, 102,720 observations, 408 raw payload records and 410 acquisition records (408 successful and two failures). The native graph includes 54 feature revisions, 1,863 backtests, 76 robustness evaluations and 24 completed research experiments linked to EODHD robustness evidence. No new EODHD payload copy was made. ADR 0028 requires exact owner-approved copy/restore scope. |
-| Riksbank FX with historical Nasdaq input | Five revisions, 17,411 observations. All five revisions contain pre-transition records, and two span the transition. Preserve the existing originals while checking applicable provenance/rights. Copying fragments would not preserve the original artifact identities. |
-| FRED custody | Three revisions, 58,268 rows, including 72 API-vintage rows. Existing custody remains; independent BLS and Treasury do not retroactively grant the FRED acquisition routes a new backup scope. |
+| EODHD Free | 408 canonical revisions, 102,720 observations, 408 raw payload records and 410 acquisition records (408 successful and two failures). The native graph includes 54 feature revisions, 1,863 backtests, 76 robustness evaluations and 24 completed research experiments linked to EODHD robustness evidence. The exact copy and isolated restore are authorized under ADR 0028 and in progress. |
+| FRED custody | Three revisions, 58,268 rows, including 72 API-vintage rows. Existing custody remains. The published FRED service and API terms contain route-specific archive restrictions. New copies of the three FRED originals require the applicable exception or permission covering the graph export and the two API vintages. |
 | Excluded candidates | The held Google set is the exact retirement selector above, with its one legacy run and completed campaign. Keep existing copies until authorized disposition. Yahoo remains quarantined, and the one rejected ECB artifact has no promoted revision. |
 | Operational and research state | Original scheduler/operations evidence, risk/shadow state and learning governance are outside these provider packages. After restoring the two historical terminal rows, 63 opportunities from the EODHD research scheduler remain, including 12 completed, one failed and 50 skipped. The same scheduler links all 13 research runs and the one operational incident. The remaining state includes 1,218 shadow predictions, 1,170 shadow outcomes and 1,170 risk evaluations. All predictions identify EODHD as provider, and all three tables use EODHD source revision IDs. The operational state still needs a defined restore scope. There were no prospective candidates/results or active finite/recurring learning sessions in the checked store. |
 
-The five unarchived Riksbank FX revisions include three wholly
-pre-transition releases and two cross-transition releases. The qualified
+Protected package `riksbank-legacy-fx-99807da5d944fc6d` holds five
+owner-authorized Riksbank revisions, 17,411 observations and five original
+source artifacts. The exact native rows and artifacts passed isolated schema
+100 migration, restart and predecessor readback. The restored provenance
+preserves three pre-transition releases and two cross-transition releases. The qualified
 GBP/SEK revision begins on the documented 2023-11-27 transition; publication
 attribution remains Sveriges Riksbank, with the ECB calculation provenance.
 The ECB series metadata identifies the ECB as source for the three exact
@@ -1004,9 +1014,9 @@ series. [Riksbank source transition](https://www.riksbank.se/en-gb/statistics/in
 · [ECB EUR/USD series](https://data.ecb.europa.eu/data/datasets/EXR/EXR.D.USD.EUR.SP00.A)
 · [ECB EUR/SEK series](https://data.ecb.europa.eu/data/datasets/EXR/EXR.D.SEK.EUR.SP00.A)
 
-The remaining promoted macro rows are bound to these exact revisions:
+The exact FRED and legacy Riksbank macro revisions are:
 
-| Provider revision | Observations | Unresolved scope |
+| Provider revision | Observations | Source scope |
 | --- | ---: | --- |
 | `fred-5800c2de8f2ef185` | 36 | API vintage |
 | `fred-9300bb944c8c319d` | 36 | API vintage |
