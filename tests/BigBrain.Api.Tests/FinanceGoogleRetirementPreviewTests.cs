@@ -267,6 +267,7 @@ public sealed class FinanceGoogleRetirementPreviewTests
         Assert.Equal("ReviewOnly", report.Decision.Status);
         Assert.Contains("UnsupportedOrBoundExceeded:feature_revisions.source_revisions_json", report.Unverified);
         Assert.Contains("UninspectedTable:additional_references", report.Unverified);
+        Assert.DoesNotContain("LegacyCampaignMissingOrUnlinked", report.Findings);
         Assert.Contains(report.Relations, x => x.Identity == Preview.LegacyRun && x.Table == "backtest_events" && x.Count == 6253);
         Assert.False(report.Decision.ExecutionAuthorized || report.Decision.CopyRestoreSafe);
     }
@@ -294,7 +295,9 @@ public sealed class FinanceGoogleRetirementPreviewTests
         Assert.Contains("MixedOrExpandedSources:research_campaigns:" + Preview.LegacyCampaign, report.Findings);
         Assert.DoesNotContain("PROTECTED_BODY", JsonSerializer.Serialize(report), StringComparison.Ordinal);
         f.Execute("UPDATE research_campaigns SET definition_json='{}'");
-        Assert.DoesNotContain(f.Read().Relations, x => x.Table == "research_campaigns");
+        var unlinked = f.Read();
+        Assert.DoesNotContain(unlinked.Relations, x => x.Table == "research_campaigns");
+        Assert.Contains("LegacyCampaignMissingOrUnlinked", unlinked.Findings);
     }
 
     [Fact]
@@ -320,6 +323,7 @@ public sealed class FinanceGoogleRetirementPreviewTests
         var r = f.Read();
         Assert.Contains("UnsupportedOrBoundExceeded:research_campaigns.definition_json+results_json", r.Unverified);
         Assert.DoesNotContain("research_campaigns.definition_json+results_json", r.CheckedRelations);
+        Assert.DoesNotContain("LegacyCampaignMissingOrUnlinked", r.Findings);
     }
 
     [Theory]

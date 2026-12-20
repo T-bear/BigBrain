@@ -735,6 +735,10 @@ An immutable follow-up on 2026-12-20 queried the three exact FRED revision IDs
 and reproduced the Google counts above. BB-091 and PR139 each contain both API
 vintages and the separate revised pack `fred-a98118273a99adc9`. The latter was
 acquired via the FRED graph CSV endpoint and has revised-history-only evidence.
+The live candidate `fred-candidate-41f1bd87e4079b47` references five single-link
+staged CSVs totalling 932,112 bytes. Their ordered aggregate SHA-256 matched the
+candidate and the revision contains 58,196 observation rows. This used streaming
+hashes and an indexed count without exporting values.
 The [FRED Services terms](https://fred.stlouisfed.org/legal/terms/) restrict
 storage and archiving under the general terms and separately under the API
 terms. Keep both lineages out of newly prepared backup or learning scopes
@@ -769,9 +773,15 @@ dependent backtests and robustness evaluations. The read-only scan has a separat
 budget on the same SQLite snapshot, so reaching it leaves that relation unverified
 while the remaining catalog checks keep their budget. A generated metadata fixture
 proves transitive detection even when a feature header omits the held source.
-All 35 focused preview/rehearsal tests passed. The isolated read-only invocation
-against the deployed schema returned no usable preview. The previous dated digest
-remains historical evidence and provides no current retirement scope.
+An isolated read-only diagnostic on the live store reached the shared metadata-byte
+bound before the final schema inventory. The preview now captures the schema inventory
+before the bounded relations, and a fixture verifies that budget exhaustion preserves
+the known scope and names the unverified relations. All 36 focused preview/rehearsal
+tests passed. The read-only CLI produced a schema-99 report for 18 held revisions
+and 154,345 rows. Feature-value, retained backtest, robustness, campaign and native
+header checks remained incomplete. A capped relation is reported as unverified;
+it cannot support a missing-or-unlinked conclusion. The review remains partial
+and does not authorize retirement, copying or restore.
 
 | Item | Proposed disposition | Evidence still needed before irreversible action |
 | --- | --- | --- |

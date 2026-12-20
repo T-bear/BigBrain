@@ -169,7 +169,8 @@ internal sealed class FinanceGoogleRetirementPreview
         // Only explicit lineage metadata is selected; retained configuration headers are read separately below.
         var runIds = JsonLineage("backtest_runs", "run_id", "market_revisions_json", revisionIds,
             "feature_revision_id", [], LegacyRun);
-        if (!runIds.Contains(LegacyRun)) findings.Add("LegacyRunMissingOrUnlinked");
+        if (checkedRelations.Contains("backtest_runs.market_revisions_json:knownRun") && !runIds.Contains(LegacyRun))
+            findings.Add("LegacyRunMissingOrUnlinked");
         AddRunCounts(runIds);
 
         var featureIds = JsonLineage("feature_revisions", "revision_id", "source_revisions_json", revisionIds);
@@ -190,7 +191,8 @@ internal sealed class FinanceGoogleRetirementPreview
         var targets = new HashSet<string>(revisionIds, StringComparer.Ordinal) { Workbook, Csv };
         targets.UnionWith(featureIds); targets.UnionWith(runIds); targets.UnionWith(evaluationIds); targets.UnionWith(predictions); targets.UnionWith(outcomes);
         var campaigns = MetadataReferences("research_campaigns", "campaign_id", ["definition_json", "results_json"], targets);
-        if (!campaigns.Contains(LegacyCampaign)) findings.Add("LegacyCampaignMissingOrUnlinked");
+        if (checkedRelations.Contains("research_campaigns.definition_json+results_json") && !campaigns.Contains(LegacyCampaign))
+            findings.Add("LegacyCampaignMissingOrUnlinked");
         if (campaigns.Any(x => x != LegacyCampaign)) findings.Add("DependencyDrift:additionalCampaigns");
         targets.UnionWith(campaigns);
         targets.Add(LegacyRun);
