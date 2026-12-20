@@ -731,6 +731,14 @@ observation values or result bodies and made no copies.
 | `restore-staging/bb090-closure-drill.db` | 0 / table absent / 0 | 0 | 0 |
 
 All four had one hard link and no adjacent WAL or SHM at inspection.
+The finite PR139 replacement check compared native keys and available stored
+checksums, fingerprints and observation counts against a current read-only
+production snapshot. No PR139-only records or compared identity changes were
+found among 305 canonical revisions, 18 research revisions, four dataset
+candidates, 42 feature revisions, 1,038 backtests, 37 robustness evaluations,
+one campaign, nine macro revisions and ten macro candidates. This establishes
+catalog coverage for those relations. Recovery of the permitted live payloads
+still needs the protected backup, and the older snapshot remains in custody.
 An immutable follow-up on 2026-12-20 queried the three exact FRED revision IDs
 and reproduced the Google counts above. BB-091 and PR139 each contain both API
 vintages and the separate revised pack `fred-a98118273a99adc9`. The revised
@@ -841,8 +849,18 @@ checks above retain their individual scope.
 A separate read verified that the staged workbook's checksum matches all 18
 native revision records. It found zero additional candidate-file rows for that
 checksum. The protected WIKI archive still contained the checksummed 3,722
-observations, with no aliases under the live API or Web mounts. The live API
-identity had write access to both the PR139 archive file and its parent. That
+observations, with no aliases under the live API or Web mounts. The same
+provider-tagged export and host publisher additionally protected the live
+WIKI canonical revision, feature `feature-3833eb92bb641e51` and exact native
+replay `backtest-275b4f68904a4f76` together in
+`finance-backup-e33bcd743c6f2de8`. The isolated restore matched the identity,
+all 3,722 observations and content fingerprint
+`sha256:e33bcd743c6f2de8dd245fa09a723b6fa4163991f92f8fb5417d08f`.
+Both archive files are single-link mode 0400 and outside API/Web mounts.
+This preserves one actual WIKI replay with its dependency; it has no
+coverage for other WIKI replays or restricted providers.
+
+The live API identity had write access to both the PR139 archive file and its parent. That
 archive remains outside the protected replacement proof. The same API identity
 also had write access to the BB-090 pre-v93 and restore-staging files. The
 restore-staging and BB-091 parents were writable and traversable, while the
