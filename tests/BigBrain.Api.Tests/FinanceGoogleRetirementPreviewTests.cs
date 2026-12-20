@@ -258,7 +258,7 @@ public sealed class FinanceGoogleRetirementPreviewTests
     {
         using var f = new Fixture(fullCounts: true);
         f.Execute("CREATE TABLE additional_references(revision_id TEXT)");
-        var metadata = JsonSerializer.Serialize(new[] { new string('x', 250_000) });
+        var metadata = JsonSerializer.Serialize(new[] { Preview.LegacyRevision, new string('x', 250_000) });
         for (var index = 0; index < 36; index++)
             f.Insert("feature_revisions", new() { ["revision_id"] = $"oversized-scope-{index}", ["source_revisions_json"] = metadata });
 
@@ -270,6 +270,26 @@ public sealed class FinanceGoogleRetirementPreviewTests
         Assert.DoesNotContain("LegacyCampaignMissingOrUnlinked", report.Findings);
         Assert.Contains(report.Relations, x => x.Identity == Preview.LegacyRun && x.Table == "backtest_events" && x.Count == 6253);
         Assert.False(report.Decision.ExecutionAuthorized || report.Decision.CopyRestoreSafe);
+    }
+
+    [Fact]
+    public void LargeUnrelatedLineageDoesNotExhaustTheMatchedMetadataBudget()
+    {
+        using var f = new Fixture();
+        var unrelated = JsonSerializer.Serialize(new[] { new string('x', 250_000) });
+        for (var index = 0; index < 36; index++)
+            f.Insert("feature_revisions", new() { ["revision_id"] = $"unrelated-{index}", ["source_revisions_json"] = unrelated });
+        f.Insert("feature_revisions", new()
+        {
+            ["revision_id"] = "held-feature",
+            ["source_revisions_json"] = JsonSerializer.Serialize(new[] { Preview.LegacyRevision })
+        });
+
+        var report = f.Read();
+
+        Assert.Contains("feature_revisions.source_revisions_json", report.CheckedRelations);
+        Assert.Contains(report.Relations, x => x.Table == "feature_revisions" && x.Identity == "held-feature");
+        Assert.DoesNotContain("UnsupportedOrBoundExceeded:feature_revisions.source_revisions_json", report.Unverified);
     }
 
     [Fact]

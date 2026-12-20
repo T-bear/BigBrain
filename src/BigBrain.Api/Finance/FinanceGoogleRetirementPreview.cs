@@ -266,10 +266,25 @@ internal sealed class FinanceGoogleRetirementPreview
         var result = new HashSet<string>(StringComparer.Ordinal);
         var relation = table + "." + json + (onlyRunId is null ? "" : ":knownRun");
         var filter = onlyRunId is not null ? key + "=$a" : excludeRunId is not null ? key + "<>$a" : "1=1";
+        var lineage = table + "." + json;
+        var directMatch = directColumn is null ? "0" :
+            directColumn + " IN (SELECT value FROM json_each($b, '$.features'))";
+        var suspects = $"""
+            CASE
+                WHEN {lineage} IS NULL OR length(CAST({lineage} AS BLOB))>{MaximumJsonBytes} THEN 1
+                WHEN json_valid({lineage})=0 THEN 1
+                WHEN json_type({lineage})<>'array' THEN 1
+                WHEN EXISTS (SELECT 1 FROM json_each({lineage}) AS source
+                             WHERE source.type<>'text' OR source.value IN (SELECT value FROM json_each($b, '$.markets'))) THEN 1
+                ELSE {directMatch}
+            END
+            """;
+        var identities = JsonSerializer.Serialize(new { markets = targets, features = directTargets });
         TryRelation(relation, () =>
         {
+            // Keep malformed metadata visible while leaving unrelated lineage arrays in SQLite.
             foreach (var row in Rows(table, key + "," + BoundedJson(json) + (directColumn is null ? "" : "," + directColumn) + ",checksum",
-                         filter, onlyRunId ?? excludeRunId))
+                         filter + " AND " + suspects, onlyRunId ?? excludeRunId, identities))
             {
                 using var document = Parse(row[1]);
                 if (document.RootElement.ValueKind != JsonValueKind.Array || document.RootElement.EnumerateArray().Any(x => x.ValueKind != JsonValueKind.String))
@@ -368,7 +383,7 @@ internal sealed class FinanceGoogleRetirementPreview
     {
         TryRelation(RetainedConfigurationRelation, () =>
         {
-            // Metadata shares the existing bounds. Header I/O has its own smaller row and byte budget.
+            // Stored lineage metadata and header I/O have separate bounded allowances.
             var rows = Rows("backtest_runs", "rowid,run_id,checksum," + BoundedJson("market_revisions_json"),
                 "run_id<>$a ORDER BY rowid", LegacyRun, limit: MaximumConfigurationHeaders, configurationMetadata: true);
             if (rows.Count > MaximumConfigurationHeaders) throw new InvalidDataException("Header row bound exceeded.");
@@ -569,6 +584,7 @@ internal sealed class FinanceGoogleRetirementPreview
         var result = new List<string[]>();
         var configurationBytes = 0;
         ref var bytes = ref (configurationMetadata ? ref configurationBytes : ref metadataBytes);
+        var byteLimit = configurationMetadata ? MaximumConfigurationHeaderTotalBytes : MaximumMetadataBytes;
         while (reader.Read())
         {
             if (++rowsRead > MaximumRows) throw new InvalidDataException("Metadata row bound exceeded.");
@@ -578,7 +594,7 @@ internal sealed class FinanceGoogleRetirementPreview
                 // GetBytes is not available for TEXT; SQL caps JSON before it reaches this reader.
                 row[i] = reader.IsDBNull(i) ? "" : Convert.ToString(reader.GetValue(i), CultureInfo.InvariantCulture)!;
                 bytes = checked(bytes + Encoding.UTF8.GetByteCount(row[i]));
-                if (row[i].Length > MaximumJsonBytes || bytes > MaximumMetadataBytes)
+                if (row[i].Length > MaximumJsonBytes || bytes > byteLimit)
                     throw new InvalidDataException("Metadata byte bound exceeded.");
             }
             result.Add(row);

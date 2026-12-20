@@ -776,12 +776,21 @@ proves transitive detection even when a feature header omits the held source.
 An isolated read-only diagnostic on the live store reached the shared metadata-byte
 bound before the final schema inventory. The preview now captures the schema inventory
 before the bounded relations, and a fixture verifies that budget exhaustion preserves
-the known scope and names the unverified relations. All 36 focused preview/rehearsal
-tests passed. The read-only CLI produced a schema-99 report for 18 held revisions
-and 154,345 rows. Feature-value, retained backtest, robustness, campaign and native
-header checks remained incomplete. A capped relation is reported as unverified;
-it cannot support a missing-or-unlinked conclusion. The review remains partial
-and does not authorize retirement, copying or restore.
+the known scope and names the unverified relations. The 2,058 live backtest
+market-revision arrays occupy 8,475,516 bytes. Filtering exact lineage references
+inside SQLite kept unrelated arrays out of the matched-metadata budget. Malformed
+metadata remains visible to the bounded verifier. The native header check uses
+its separate 16 MiB allowance for stored lineage metadata and preserves the
+existing limits on reading the result configuration itself. All 37 focused
+preview/rehearsal tests passed.
+
+The updated read-only CLI reproduced the earlier review digest on schema 99.
+It verified 18 held revisions and 154,345 rows, retained backtest and robustness
+lineage, campaign metadata and the retained native configuration headers.
+The current aggregate feature-value relation still hit its bound, and the staged
+workbook still has no extracted-file entry in the candidate catalog. A capped
+relation is reported as unverified. Embedded result bodies and complete backup
+custody remain open. The review grants no retirement, copy or restore authority.
 
 | Item | Proposed disposition | Evidence still needed before irreversible action |
 | --- | --- | --- |
