@@ -978,7 +978,11 @@ identities. After regenerating the replays on isolated copies, restore each exac
 `replayIdentities` through the corresponding historical evidence view.
 The native WIKI and ETF views returned both terminal statuses and all eight
 exact results after schema 100 migration, restart and predecessor readback.
-Both rows retain the original RESEARCH / 0 SEK / NONE evidence.
+Both rows retain the original RESEARCH / 0 SEK / NONE evidence. The
+private `cadence-evidence-47fbbc5d269e68c4` package separately preserves the
+single BB-088 timestamp/status row. The original columns and values survived
+schema 100 migration, restart and predecessor readback in isolation.
+The test did not require a new copy of EODHD prices or an active cadence.
 
 Remaining production recovery gaps in the same inventory:
 
