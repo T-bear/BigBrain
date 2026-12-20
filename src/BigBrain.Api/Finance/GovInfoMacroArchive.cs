@@ -13,7 +13,7 @@ internal static class GovInfoMacroArchive
     internal const string DefaultPack = "2015-2016";
     internal const string PandemicPack = "2020";
     internal const string Early2014Pack = "2013-2014";
-    private const string Early2014Sha256 = "218e125d8dd7110cf1d7df6a89f835c3d0c931151155ca310442e96db7bd61bb";
+    private const string Early2014Sha256 = "b0693277243eed2e97b3d3766c6e69b3d8525f46cf1a06468ed4232a1fcedba0";
     private const string PandemicSha256 = "c935b26febff2d5ea8460d7c277ee71e95e0c4e411027724ed8ff40e8b6bdabf";
     internal static string? PackDigest(string pack) => pack switch
     {
@@ -32,7 +32,7 @@ internal static class GovInfoMacroArchive
     };
 
     internal static string CandidateId(string digest) => "bls-govinfo-candidate-" + digest[..16];
-    internal const string Limitation = "Dated published BLS table vintages only; no initial-release coverage. Knowledge starts at the next New York midnight after the documented GovInfo archive date, bounded by session close. Missing series and sessions beyond one month after the final archive boundary remain unknown; no strategy or training authority.";
+    internal const string Limitation = "Dated published BLS table vintages only; no initial-release coverage. Knowledge starts at the next New York midnight after the documented GovInfo archive date, bounded by session close. Missing series and sessions beyond one month after the latest eligible archive boundary remain unknown; no strategy or training authority.";
     internal static readonly IReadOnlyList<MacroSeriesDefinition> Series =
     [
         new("CPIAUCSL", "CPI-U All Items, seasonally adjusted", "Index 1982-1984=100", "Monthly", "BLS via U.S. Government Publishing Office", "PublicDomainGovernmentTables", "year-over-year percent change"),
