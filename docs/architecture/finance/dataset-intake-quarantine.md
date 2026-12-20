@@ -809,6 +809,24 @@ predates the catalog projection table. The live catalog had one matching
 projection for that run. Other retained event bodies and unlisted fields are
 outside these checks.
 
+A separate bounded snapshot check compared decoded exact JSON keys and strings
+against the two held candidate IDs, 18 revision IDs, known backtest and campaign.
+Both live Finance and PR139 matched only the two expected candidate manifests.
+There were no matches in the 13 live research-run results, 24 experiment
+results, 16 non-null live candidate validations or live campaign scorecard.
+PR139 had empty research-run and experiment tables, plus four candidate
+validations and one campaign scorecard with no matches. The checks returned
+counts and matched native candidate identities only. Other embedded representations
+and archive paths remain unverified.
+
+An independent PR #145 drill used only the qualified early-2014 BLS pack and
+one exact public-domain WIKI native backtest. The source-tagged SQLite backup,
+checksum restore, schema-100 migration and restart, exact STANDARD predecessor
+readback and SQLite integrity check all passed. It preserved all 52 macro
+observations, their source and acquisition timestamps and the WIKI result
+checksum. This proof covers those two inputs. The complete permitted production
+archive and independently protected replacement remain pending. [Early BLS checkpoint](https://github.com/T-bear/BigBrain/pull/172)
+
 | Item | Proposed disposition | Evidence still needed before irreversible action |
 | --- | --- | --- |
 | Workbook and CSV candidates, 18 research revisions and 154,345 rows | Keep a metadata receipt with candidate/revision IDs, both package checksums, workbook and dataset fingerprints, original provenance, counts and disposition. Remove only the two exact candidates and the rows joined to their scoped revisions. | Reconcile the decision receipt with the exact current baseline. Close relevant embedded lineage across retained records without acquiring held price/result values. |
