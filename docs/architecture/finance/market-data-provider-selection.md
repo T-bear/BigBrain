@@ -45,8 +45,30 @@ establish distinct December 4 and December 15 embargo times at 08:30 EST.
 Revisions published later must retain their own knowledge time. Do not equate the
 headline unadjusted annual inflation change with seasonally adjusted CPIAUCSL,
 or today's revised BLS API values with dated releases. BigBrain's direct archive
-requests returned HTTP 403. No BLS market or macro artifact has been imported.
-[BLS copyright policy](https://www.bls.gov/bls/linksite.htm).
+requests returned HTTP 403. The separate GovInfo route supplies the later 2015–2016
+and 2020 production vintages, and the early-2014 candidate has isolated verification.
+[BLS copyright policy](https://www.bls.gov/bls/linksite.htm) · [Early-2014 candidate](https://github.com/T-bear/BigBrain/pull/172).
+
+The Board of Governors' archived H.15 releases independently identify a bounded
+effective federal funds rate source. The releases dated February 10, 18 and 24
+and March 4 and 10, 2014 contain 25 dated daily-rate cells from February 3 through
+March 7. The March 4 release follows the documented March 3 Board closure.
+Use the actual release date rather than inferring availability from the rate's
+reference date or an expected Monday. The February 17 holiday cell is expressly
+marked in the source; it is not evidence of a market session. March 17 did not
+resolve at the tested archive path and falls outside this verified sample.
+The Board describes a volume-weighted mean before March 1, 2016 and a
+transaction-volume-weighted median thereafter. The Board's disclaimer allows
+copying its own public-domain information with attribution and separately
+identifies non-Board material. New York Fed reference-rate API terms have their
+own attribution and indemnification conditions. This evidence qualifies the
+scope of the Board archive sample for follow-up. No H.15 pack entered Finance.
+[Board disclaimer](https://www.federalreserve.gov/disclaimer.htm)
+· [H.15 method](https://www.federalreserve.gov/releases/h15/)
+· [2014 release history](https://www.federalreserve.gov/feeds/H15.html)
+· [February 24 release](https://www.federalreserve.gov/releases/h15/20140224/default.htm)
+· [March 4 release](https://www.federalreserve.gov/releases/h15/20140304/default.htm)
+· [New York Fed terms](https://www.newyorkfed.org/privacy/termsofuse).
 
 ### Issuer corporate-action follow-up, 2026-12-11
 
