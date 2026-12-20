@@ -927,6 +927,74 @@ exploratory, and retained all 17,514 Treasury observations. This macro-only
 proof leaves complete production archive coverage and protected replacement
 custody open.
 
+#### Protected replacement coverage and remaining scope, 2026-12-20
+
+The production snapshot was compared with the protected WIKI manifests by
+native revision, feature, backtest and robustness IDs. The following
+provider-scoped native recovery artifacts were independently published in
+private host custody. Each restored database was made from the archived
+bytes, not a second production read. The scope was verified against its
+manifest and exercised through isolated schema 100 migration, restart and
+schema-99 predecessor catalog readback. The installed production schema
+remains 99.
+
+| Scope | Protected archive and restored data |
+| --- | --- |
+| WIKI research-only Alphabet Class C | `wiki-research-9c35e876c3df1e23`, two revisions (684 rows), both sealed receipts and two saved backtests verified through the authenticated API. |
+| Alpaca Basic historical SIP raw daily bars | `alpaca-sip-7cb59560022ccc52`, all ten revisions (23,598 rows), ten sealed receipts and one independently bound native backtest. The private local scope follows the existing owner decision and does not settle termination rights. |
+| Alpaca replays with issuer actions | `alpaca-issuer-replays-5317afeea4a25f23`, six saved replays with exact native issuer/SEC action lineage, restored with the SIP companion. The authenticated readback matched the seven saved replay checksums. |
+| Alpaca Basic historical IEX evidence | `alpaca-iex-a916d0684393742e`, nine original daily receipts, seven mapping edges, one mapping manifest and one clock row. Exact owner-accepted policy and receipt checksums verified. Isolated restoration does not activate observation or execution authority. |
+| BLS and Treasury | `public-macro-88ee7fcc67f5f69c`, all three BLS revisions and the single Treasury revision (17,800 observations), four original staged artifacts. Authenticated readback preserved causal BLS and exploratory Treasury separation. |
+| First-party European policy rates | `europe-policy-rates-241916e04f0d2838`, ECB MRR and Riksbank policy rate (11,536 observations), two original staged artifacts. Restored source, series and exploratory class passed authenticated readback. |
+| Exact European reference FX | `europe-reference-fx-1d02ae8a46d73c9a`, three directly sourced ECB revisions and the post-transition Riksbank GBP/SEK revision (13,041 observations), four original staged artifacts. Restored source, series and exploratory class passed authenticated readback. |
+
+These native recovery packages are separate from the BB-085 WIKI JSON
+inventory. The original source artifacts are preserved verbatim with the
+native candidate provenance, source identity and acquisition date. The new
+public/private recovery directories are owner-only. Archive files are
+single-link and read-only, with no ancestor or alias mount in the live API
+or Web containers. No runtime configuration or existing archive changed.
+
+Eight replays outside the stored WIKI/Alpaca backtest archives are recoverable
+from protected inputs. The existing model-free ETF builder was run entirely
+in isolation on the SIP archive, including the three pinned sealed receipts
+at their native quarantine locations. Use as-of `2026-12-11T17:30:00Z` and
+revision-set checksum
+`sha256:63d5408ef48722e42ca89f0fa3b4c2b1952ebce3d2facada46b638db1b8241ff`.
+Its six persisted runs matched the production run IDs, checksums and three
+transient feature identities. The read-only
+`finance-historical-backtest-preview` ran against the WIKI cold restore at
+`2026-12-03T10:40:00Z` with snapshot checksum
+`sha256:ad5db63d5996463ea4ce23a9c28fe53e14aadcd137616dce6267f9bf997c405e`.
+Both historical runs matched the production checksums and feature identity. These paths regenerate their transient
+features. A persistent feature-table row is unnecessary for these eight
+replays. No provider request, scheduler activation or model execution was
+used in these rehearsals.
+
+Remaining production recovery gaps in the same inventory:
+
+| Scope | Excluded or unresolved evidence |
+| --- | --- |
+| EODHD Free | 408 canonical revisions, 102,720 observations, 408 raw payload records and 410 acquisition records (408 successful and two failures). The native graph includes 54 feature revisions, 1,863 backtests, 76 robustness evaluations and 24 completed research experiments linked to EODHD robustness evidence. No new EODHD payload copy was made. ADR 0028 requires exact owner-approved copy/restore scope. |
+| Riksbank FX with historical Nasdaq input | Five revisions, 17,411 observations. All five revisions contain pre-transition records, and two span the transition. Preserve the existing originals while checking applicable provenance/rights. Copying fragments would not preserve the original artifact identities. |
+| FRED custody | Three revisions, 58,268 rows, including 72 API-vintage rows. Existing custody remains; independent BLS and Treasury do not retroactively grant the FRED acquisition routes a new backup scope. |
+| Excluded candidates | The held Google set is the exact retirement selector above, with its one legacy run and completed campaign. Keep existing copies until authorized disposition. Yahoo remains quarantined, and the one rejected ECB artifact has no promoted revision. |
+| Operational and research state | Original scheduler/operations evidence, risk/shadow state and learning governance are outside these provider packages. The live inventory had 13 research runs, 65 scheduler opportunities, 1,218 shadow predictions, 1,170 shadow outcomes and 1,170 risk evaluations. All predictions identify EODHD as provider, and all three tables use EODHD source revision IDs. The operational state still needs a defined restore scope. There were no prospective candidates/results or active finite/recurring learning sessions in the checked store. |
+
+The five unarchived Riksbank FX revisions include three wholly
+pre-transition releases and two cross-transition releases. The qualified
+GBP/SEK revision begins on the documented 2023-11-27 transition; publication
+attribution remains Sveriges Riksbank, with the ECB calculation provenance.
+The ECB series metadata identifies the ECB as source for the three exact
+series. [Riksbank source transition](https://www.riksbank.se/en-gb/statistics/interest-rates-and-exchange-rates/retrieving-interest-rates-and-exchange-rates-via-api/faq--the-api-for-interest-rates-and-exchange-rates/)
+· [ECB reuse policy](https://www.ecb.europa.eu/stats/ecb_statistics/governance_and_quality_framework/html/usage_policy.en.html)
+· [ECB EUR/USD series](https://data.ecb.europa.eu/data/datasets/EXR/EXR.D.USD.EUR.SP00.A)
+· [ECB EUR/SEK series](https://data.ecb.europa.eu/data/datasets/EXR/EXR.D.SEK.EUR.SP00.A)
+
+No complete protected replacement or production migration follows from
+these scoped restores. Keep PR139 and the existing held copies in custody
+until the remaining provider and operational evidence is resolved.
+
 | Item | Proposed disposition | Evidence still needed before irreversible action |
 | --- | --- | --- |
 | Workbook and CSV candidates, 18 research revisions and 154,345 rows | Keep a metadata receipt with candidate/revision IDs, both package checksums, workbook and dataset fingerprints, original provenance, counts and disposition. Remove only the two exact candidates and the rows joined to their scoped revisions. | Reconcile the decision receipt with the exact current baseline. Close relevant embedded lineage across retained records without acquiring held price/result values. |
