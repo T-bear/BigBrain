@@ -284,6 +284,44 @@ European region/class/as-of access, and applies session-close point-in-time cuto
 See [ADR 0031](../../adr/0031-finance-macro-knowledge-time-and-us-session-calendar.md).
 No macro revisions are rewritten, and the 72 vintage rows are not a broad causal history.
 
+### Bounded early-2014 BLS archive evidence — 2026-12-20
+
+Two U.S. Government Publishing Office `Economic Indicators` issues supply 52
+BLS statistical observations for the explicit `2013-2014` GovInfo pack.
+The fixture takes the seasonally adjusted all-items CPI-U and all civilian
+workers' seasonally adjusted unemployment rate, with 13 monthly observations
+per series and issue. Each number was checked using both layout extraction and
+the PDF column coordinates. BLS and GovInfo describe the rights for
+government-authored statistical tables. [BLS rights](https://www.bls.gov/bls/linksite.htm)
+· [GovInfo rights](https://www.govinfo.gov/about/policies)
+
+| Issue | Data as of | PREMIS ACP creation | First eligible boundary UTC | PDF SHA-256 |
+| --- | --- | --- | --- | --- |
+| [ECONI-2013-12](https://www.govinfo.gov/app/details/ECONI-2013-12) | 2014-01-10 | 2014-01-15 | 2014-01-16 05:00 | `a16834cebbbe45479c44eac509c735577cb0f3ff008711a7e47d67581769e498` |
+| [ECONI-2014-01](https://www.govinfo.gov/app/details/ECONI-2014-01) | 2014-02-07 | 2014-02-13 | 2014-02-14 05:00 | `bf5e2c08c791906b8755a83eeef59b80ce8e41c3ff372c93712d84d50c29f916` |
+
+The existing selector starts coverage at the next New York midnight after the
+recorded archive date. Values before the first boundary and beyond the existing
+one-month freshness limit remain unknown. The issue labelled February 2014 has
+a later reprocessing record and remains outside this pack. [December PREMIS](https://www.govinfo.gov/metadata/pkg/ECONI-2013-12/premis.xml)
+· [January PREMIS](https://www.govinfo.gov/metadata/pkg/ECONI-2014-01/premis.xml)
+· [February PREMIS](https://www.govinfo.gov/metadata/pkg/ECONI-2014-02/premis.xml)
+
+The normalized artifact digest is
+`218e125d8dd7110cf1d7df6a89f835c3d0c931151155ca310442e96db7bd61bb`.
+Fifteen focused tests passed. Import receipts report the actual pinned pack
+row count. The explicit pack leaves source selection for the existing default
+and 2020 vintages intact. In isolation, two CLI imports returned the same
+revision `bls-govinfo-1ae33bb9e51bbf36` and 52 observations, with the original
+acquisition time preserved. The authenticated analysis of public-domain WIKI
+replay `backtest-275b4f68904a4f76` preserved checksum
+`sha256:7b3d2adf45cbab02c8aef7acda94bb2db1943039061f58dafc9c3d4e53cbcbd5`.
+It classified 40 returns as low inflation and improving labor, and 85 remained
+unknown. Rate and curve dimensions remained unknown throughout. The test
+confirmed default pack selection and unauthenticated denial. It used one
+bounded WIKI result projected by exact revision and checksum into the isolated
+store. Historical deployment and grants remain separately governed.
+
 ### MSFT production verification, 2026-12-11
 
 PR #152 merged at `fe3518fcd28abd32dc2fbab303a519db79ab8d0d`; exact main CI

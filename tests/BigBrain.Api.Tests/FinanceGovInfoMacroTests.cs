@@ -147,6 +147,44 @@ public sealed class FinanceGovInfoMacroTests : IDisposable
     }
 
     [Fact]
+    public void Early2014VintageKeepsPublicationBoundariesAndExistingPackSelection()
+    {
+        var memory = Memory();
+        var artifact = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "govinfo-bls-2013-2014.json"));
+        var revision = memory.StageAndPromoteGovInfo(artifact, Acquired, out var count);
+        Assert.Equal(52, count);
+        Assert.Equal(revision, Memory().StageAndPromoteGovInfo(artifact, Acquired.AddDays(1), out var retryCount));
+        Assert.Equal(count, retryCount);
+        Assert.Null(memory.SelectAnalysisSnapshot(MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider).Status.LatestRevision);
+        var defaultRevision = memory.StageAndPromoteGovInfo(Artifact(), Acquired);
+        Assert.NotEqual(revision, defaultRevision);
+        Assert.Equal(defaultRevision, memory.SelectAnalysisSnapshot(MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider).Status.LatestRevision);
+
+        var snapshot = memory.SelectAnalysisSnapshot(MacroEvidenceClass.PointInTimeCausal,
+            GovInfoMacroArchive.Provider, GovInfoMacroArchive.Early2014Pack);
+        Assert.Equal(revision, snapshot.Status.LatestRevision);
+        Assert.Equal(52, snapshot.Observations.Count);
+        Assert.All(snapshot.Observations, row => Assert.Equal(Acquired, row.AcquiredAtUtc));
+
+        var firstBoundary = new DateTimeOffset(2014, 1, 16, 5, 0, 0, TimeSpan.Zero);
+        var lastBoundary = new DateTimeOffset(2014, 2, 14, 5, 0, 0, TimeSpan.Zero);
+        Assert.Equal(26, snapshot.Observations.Count(x => x.KnowledgeTimeUtc == firstBoundary));
+        Assert.Equal(26, snapshot.Observations.Count(x => x.KnowledgeTimeUtc == lastBoundary));
+        var lastVintages = snapshot.Observations.Where(x => x.KnowledgeTimeUtc == lastBoundary).ToArray();
+        Assert.Equal(234.582m, lastVintages.Where(x => x.SeriesId == "CPIAUCSL").MaxBy(x => x.ReferencePeriod)!.Value);
+        Assert.Equal(6.6m, lastVintages.Where(x => x.SeriesId == "UNRATE").MaxBy(x => x.ReferencePeriod)!.Value);
+        var preceding = FinanceMacroMemory.RegimeForHistoricalSession(new(2014, 1, 15), lastBoundary,
+            snapshot.Observations, revision, MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider);
+        Assert.Equal("UNKNOWN", preceding.Inflation);
+        Assert.Equal("UNKNOWN", preceding.Labor);
+        var stale = FinanceMacroMemory.RegimeForHistoricalSession(new(2014, 3, 17), lastBoundary,
+            snapshot.Observations, revision, MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider);
+        Assert.Equal("UNKNOWN", stale.Inflation);
+        Assert.Equal("UNKNOWN", stale.Labor);
+        Assert.Empty(memory.Snapshot().Observations);
+    }
+
+    [Fact]
     public void PandemicPackIsAnIndependentVintageWithNoDefaultFallback()
     {
         var memory = Memory();

@@ -196,12 +196,12 @@ internal static class FinanceMacroMaintenanceCommand
             var options = configuration.GetSection(EodhdFinanceOptions.Section).Get<EodhdFinanceOptions>() ?? new();
             var govInfoStorage = configuration.GetSection(FinanceFredOptions.Section).Get<FinanceFredOptions>() ?? new();
             var govInfoMemory = new FinanceMacroMemory(options, govInfoStorage);
-            var govInfoRevision = govInfoMemory.StageAndPromoteGovInfo(bytes, acquired);
+            var govInfoRevision = govInfoMemory.StageAndPromoteGovInfo(bytes, acquired, out var observationCount);
             Console.WriteLine(JsonSerializer.Serialize(new
             {
                 provider = GovInfoMacroArchive.Provider,
                 revision = govInfoRevision,
-                observations = 78,
+                observations = observationCount,
                 limitation = GovInfoMacroArchive.Limitation
             }));
             return true;
