@@ -807,8 +807,12 @@ records in both live Finance and the PR139 archive. Both had 3,127 events with t
 exact held market revision and 3,126 without a market revision. Feature IDs
 matched their native run and sequence numbers matched their native rows. PR139
 predates the catalog projection table. The live catalog had one matching
-projection for that run. Other retained event bodies and unlisted fields are
-outside these checks.
+projection for that run. A separate bounded inventory sought each distinct
+run ID through the leading column of the three child-table indexes. The live
+snapshot had 2,058 run IDs in each of events, fills and equity. The immutable
+PR139 snapshot had 1,038 in each. Both matched their native backtest sets
+exactly. This covered parent/child identities only. Other retained event
+bodies and unlisted fields remain outside these checks.
 
 A separate bounded snapshot check compared decoded exact JSON keys and strings
 against the two held candidate IDs, 18 revision IDs, known backtest and campaign.

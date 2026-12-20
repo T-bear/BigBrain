@@ -60,8 +60,15 @@ the staging UID. The installed historical unit is inactive with no active
 cgroup; its effective resource settings specify CPU 200%, 4 GiB memory, swap
 disabled and 32 tasks. The unit file contains `MountFlags=private`. Static
 properties and the staged loader check do not prove the final runtime isolation
-or protected journal custody. The standing historical operator contract governs
-the bounded grant and journal custody.
+or protected journal custody. The effective production API UID and GID are 1654
+with zero permitted, effective and ambient capabilities. Its process has
+`NoNewPrivs=0`, which fails the existing journal protection contract. A
+disposable instance of the same image, with the documented capability drop
+and no-new-privileges settings, reported UID/GID 1654, zero capabilities and
+`NoNewPrivs=1`. That check used no authority, data or model mounts. Production
+configuration, the trusted profile and the protected journal remain open.
+The standing historical operator contract governs the bounded grant and
+journal custody.
 
 Data Foundation remains open. Analysis engine is the next roadmap phase after its data dependencies are satisfied.
 
