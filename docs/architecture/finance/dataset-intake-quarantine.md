@@ -971,6 +971,15 @@ features. A persistent feature-table row is unnecessary for these eight
 replays. No provider request, scheduler activation or model execution was
 used in these rehearsals.
 
+The private `historical-terminal-abe2c2f7260d7daf` manifest binds the two
+original completed scheduler rows to the same eight run, checksum and feature
+identities. After regenerating the replays on isolated copies, restore each exact
+`terminalOpportunity` into `research_schedule_opportunities` and check its
+`replayIdentities` through the corresponding historical evidence view.
+The native WIKI and ETF views returned both terminal statuses and all eight
+exact results after schema 100 migration, restart and predecessor readback.
+Both rows retain the original RESEARCH / 0 SEK / NONE evidence.
+
 Remaining production recovery gaps in the same inventory:
 
 | Scope | Excluded or unresolved evidence |
@@ -979,7 +988,7 @@ Remaining production recovery gaps in the same inventory:
 | Riksbank FX with historical Nasdaq input | Five revisions, 17,411 observations. All five revisions contain pre-transition records, and two span the transition. Preserve the existing originals while checking applicable provenance/rights. Copying fragments would not preserve the original artifact identities. |
 | FRED custody | Three revisions, 58,268 rows, including 72 API-vintage rows. Existing custody remains; independent BLS and Treasury do not retroactively grant the FRED acquisition routes a new backup scope. |
 | Excluded candidates | The held Google set is the exact retirement selector above, with its one legacy run and completed campaign. Keep existing copies until authorized disposition. Yahoo remains quarantined, and the one rejected ECB artifact has no promoted revision. |
-| Operational and research state | Original scheduler/operations evidence, risk/shadow state and learning governance are outside these provider packages. The live inventory had 13 research runs, 65 scheduler opportunities, 1,218 shadow predictions, 1,170 shadow outcomes and 1,170 risk evaluations. All predictions identify EODHD as provider, and all three tables use EODHD source revision IDs. The operational state still needs a defined restore scope. There were no prospective candidates/results or active finite/recurring learning sessions in the checked store. |
+| Operational and research state | Original scheduler/operations evidence, risk/shadow state and learning governance are outside these provider packages. After restoring the two historical terminal rows, 63 opportunities from the EODHD research scheduler remain, including 12 completed, one failed and 50 skipped. The same scheduler links all 13 research runs and the one operational incident. The remaining state includes 1,218 shadow predictions, 1,170 shadow outcomes and 1,170 risk evaluations. All predictions identify EODHD as provider, and all three tables use EODHD source revision IDs. The operational state still needs a defined restore scope. There were no prospective candidates/results or active finite/recurring learning sessions in the checked store. |
 
 The five unarchived Riksbank FX revisions include three wholly
 pre-transition releases and two cross-transition releases. The qualified
