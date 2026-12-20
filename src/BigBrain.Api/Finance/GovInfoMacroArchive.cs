@@ -32,7 +32,11 @@ internal static class GovInfoMacroArchive
     };
 
     internal static string CandidateId(string digest) => "bls-govinfo-candidate-" + digest[..16];
-    internal const string Limitation = "Dated published BLS table vintages only; no initial-release coverage. Knowledge starts at the next New York midnight after the documented GovInfo archive date, bounded by session close. Missing series and sessions beyond one month after the latest eligible archive boundary remain unknown; no strategy or training authority.";
+    internal const string Limitation = "Dated published BLS table vintages only; no initial-release coverage. Knowledge starts at the next New York midnight after the documented GovInfo archive date, bounded by session close. Missing series and sessions beyond one month after the final archive boundary remain unknown; no strategy or training authority.";
+    internal static string AnalysisLimitation(string? pack) => pack == Early2014Pack
+        ? Limitation.Replace("final archive boundary", "latest eligible archive boundary", StringComparison.Ordinal)
+        : Limitation;
+
     internal static readonly IReadOnlyList<MacroSeriesDefinition> Series =
     [
         new("CPIAUCSL", "CPI-U All Items, seasonally adjusted", "Index 1982-1984=100", "Monthly", "BLS via U.S. Government Publishing Office", "PublicDomainGovernmentTables", "year-over-year percent change"),
@@ -182,7 +186,7 @@ internal sealed partial class FinanceMacroMemory
         var status = new FinanceMacroStatus("RESEARCH", GovInfoMacroArchive.Provider, revision is null ? "BOOTSTRAPPING" : "AVAILABLE",
             revision is null ? "UNAVAILABLE" : evidence.ToString(), FredMacroPackV1.FeatureRevision, FredMacroPackV1.RegimePolicy,
             rows.Select(x => x.SeriesId).Distinct(StringComparer.Ordinal).Count(), rows.Count, revision is null ? 0 : 1,
-            "Public-domain government-authored BLS statistical table rows only", GovInfoMacroArchive.Limitation, revision, false, false);
+            "Public-domain government-authored BLS statistical table rows only", GovInfoMacroArchive.AnalysisLimitation(vintagePack), revision, false, false);
         return new(status, GovInfoMacroArchive.Series, rows, null);
     }
 
