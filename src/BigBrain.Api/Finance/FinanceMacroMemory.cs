@@ -63,9 +63,12 @@ internal sealed partial class FinanceMacroMemory
     }
     private void RecordEuropeanCandidate(string id, string provider, string url, string rightsUrl, string path, string hash, DateTimeOffset acquired, string series, string rights, string validation, string decision, string? revision, string[]? seriesIds = null)
     { using var c = new SqliteConnection(_connection); c.Open(); using var x = c.CreateCommand(); x.CommandText = "INSERT OR REPLACE INTO macro_candidates(candidate_id,provider,source_url,artifact_path,artifact_hash,acquired_utc,rights_class,rights_evidence_url,series_json,schema_fingerprint,validation_result,promotion_decision,canonical_revision_id) VALUES($id,$provider,$url,$path,$hash,$at,$rights,$rightsUrl,$series,$schema,$validation,$decision,$revision)"; x.Parameters.AddWithValue("$id", id); x.Parameters.AddWithValue("$provider", provider); x.Parameters.AddWithValue("$url", url); x.Parameters.AddWithValue("$path", Path.GetFileName(path)); x.Parameters.AddWithValue("$hash", hash); x.Parameters.AddWithValue("$at", acquired.ToString("O", CultureInfo.InvariantCulture)); x.Parameters.AddWithValue("$rights", rights); x.Parameters.AddWithValue("$rightsUrl", rightsUrl); x.Parameters.AddWithValue("$series", JsonSerializer.Serialize(seriesIds ?? [series])); x.Parameters.AddWithValue("$schema", "sha256:" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(provider + "|" + series + "|v1"))).ToLowerInvariant()); x.Parameters.AddWithValue("$validation", validation); x.Parameters.AddWithValue("$decision", decision); x.Parameters.AddWithValue("$revision", revision is null ? DBNull.Value : revision); x.ExecuteNonQuery(); }
-    private string Promote(IEnumerable<MacroObservation> input, string provider = "FRED")
+    private string Promote(IEnumerable<MacroObservation> input, string provider = "FRED") =>
+        PromoteWithFormat(input, provider, CultureInfo.CurrentCulture);
+
+    private string PromoteWithFormat(IEnumerable<MacroObservation> input, string provider, IFormatProvider formatProvider)
     {
-        var rows = input.OrderBy(x => x.SeriesId).ThenBy(x => x.ReferencePeriod).ThenBy(x => x.KnowledgeTimeUtc).ToArray(); Validate(rows); var hash = MacroFeatureEngine.Hash(rows); var id = provider.ToLowerInvariant() + "-" + hash[7..23]; using var c = new SqliteConnection(_connection); c.Open(); using var t = c.BeginTransaction(); Exec(c, t, "INSERT OR IGNORE INTO macro_revisions(revision_id,provider,artifact_hash,created_utc,evidence_class,quality_result) VALUES($id,$provider,$hash,$at,$class,'PASS')", ("$id", id), ("$provider", provider), ("$hash", hash), ("$at", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture)), ("$class", rows[0].EvidenceClass.ToString()));
+        var rows = input.OrderBy(x => x.SeriesId).ThenBy(x => x.ReferencePeriod).ThenBy(x => x.KnowledgeTimeUtc).ToArray(); Validate(rows); var hash = MacroFeatureEngine.HashWithFormat(rows, formatProvider); var id = provider.ToLowerInvariant() + "-" + hash[7..23]; using var c = new SqliteConnection(_connection); c.Open(); using var t = c.BeginTransaction(); Exec(c, t, "INSERT OR IGNORE INTO macro_revisions(revision_id,provider,artifact_hash,created_utc,evidence_class,quality_result) VALUES($id,$provider,$hash,$at,$class,'PASS')", ("$id", id), ("$provider", provider), ("$hash", hash), ("$at", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture)), ("$class", rows[0].EvidenceClass.ToString()));
         foreach (var r in rows) Exec(c, t, "INSERT OR IGNORE INTO macro_observations(revision_id,series_id,reference_period,value,knowledge_time_utc,acquired_utc,realtime_start,realtime_end,artifact_hash,evidence_class,provider,region,unit,frequency,base_currency,quote_currency) VALUES($revision,$series,$period,$value,$knowledge,$acquired,$start,$end,$hash,$class,$provider,$region,$unit,$frequency,$base,$quote)", ("$revision", id), ("$series", r.SeriesId), ("$period", r.ReferencePeriod.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)), ("$value", r.Value is null ? (object)DBNull.Value : r.Value.Value.ToString(CultureInfo.InvariantCulture)), ("$knowledge", r.KnowledgeTimeUtc.ToString("O", CultureInfo.InvariantCulture)), ("$acquired", r.AcquiredAtUtc.ToString("O", CultureInfo.InvariantCulture)), ("$start", r.RealtimeStart.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)), ("$end", r.RealtimeEnd.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)), ("$hash", r.ArtifactHash), ("$class", r.EvidenceClass.ToString()), ("$provider", r.Provider), ("$region", r.Region.ToString()), ("$unit", r.Unit), ("$frequency", r.Frequency), ("$base", r.BaseCurrency is null ? DBNull.Value : r.BaseCurrency), ("$quote", r.QuoteCurrency is null ? DBNull.Value : r.QuoteCurrency)); t.Commit(); return id;
     }
     private string RecordCandidateAndPromote(string candidateId, string sourceUrl, string rights, string rightsUrl, IReadOnlyList<string> staged, string artifactHash, IReadOnlyList<MacroObservation> rows, string schema)
@@ -135,20 +138,28 @@ internal sealed partial class FinanceMacroMemory
         var treasuryReferenceDates = provider == TreasuryMacroArchive.Provider ? all.ToLookup(row => row.ReferencePeriod) : null;
         IReadOnlyList<MacroObservation> ObservationsFor(DateOnly session) =>
             treasuryReferenceDates is null ? all : treasuryReferenceDates[session].ToArray();
-        var runs = new List<RegimeAnalysisRun>(); var selected = runId is null ? market.BacktestCatalog().Runs.Select(x => x.RunId) : [runId]; foreach (var selectedId in selected) { var result = market.BacktestResult(selectedId); if (result is null || result.EquityCurve.Count < 2) continue; var points = result.EquityCurve.Zip(result.EquityCurve.Skip(1), (a, b) => (a, b, ret: a.TotalEquity == 0 ? 0 : b.TotalEquity / a.TotalEquity - 1)).Select(x => (x.b.Session, x.ret, regime: RegimeForHistoricalSession(x.b.Session, cutoff, ObservationsFor(x.b.Session), snapshot.Status.LatestRevision, evidenceClass, provider))).GroupBy(x => x.regime.Composite).Select(g => { decimal cumulative = 0, peak = 1, maxDrawdown = 0; foreach (var p in g.OrderBy(x => x.Session)) { cumulative = (1 + cumulative) * (1 + p.ret) - 1; peak = Math.Max(peak, 1 + cumulative); maxDrawdown = Math.Min(maxDrawdown, (1 + cumulative) / peak - 1); } return new RegimeAnalysisBucket(g.Key, g.Count(), cumulative, maxDrawdown, g.Count() < 20 ? "INSUFFICIENT_SAMPLE" : "Observed result; no significance claim."); }).OrderBy(x => x.Composite, StringComparer.Ordinal).ToArray(); runs.Add(new(result.RunId, result.Configuration.Strategy.Id, result.Configuration.Strategy.Version, snapshot.Status.LatestRevision, FredMacroPackV1.FeatureRevision, FredMacroPackV1.RegimePolicy, evidenceClass.ToString(), points)); }
+        var runs = new List<RegimeAnalysisRun>(); var selected = runId is null ? market.BacktestCatalog().Runs.Select(x => x.RunId) : [runId]; foreach (var selectedId in selected) { var result = market.BacktestResult(selectedId); if (result is null || result.EquityCurve.Count < 2) continue; var points = result.EquityCurve.Zip(result.EquityCurve.Skip(1), (a, b) => (a, b, ret: a.TotalEquity == 0 ? 0 : b.TotalEquity / a.TotalEquity - 1)).Select(x => (x.b.Session, x.ret, regime: RegimeForHistoricalSession(x.b.Session, cutoff, ObservationsFor(x.b.Session), snapshot.Status.LatestRevision, evidenceClass, provider, vintagePack))).GroupBy(x => x.regime.Composite).Select(g => { decimal cumulative = 0, peak = 1, maxDrawdown = 0; foreach (var p in g.OrderBy(x => x.Session)) { cumulative = (1 + cumulative) * (1 + p.ret) - 1; peak = Math.Max(peak, 1 + cumulative); maxDrawdown = Math.Min(maxDrawdown, (1 + cumulative) / peak - 1); } return new RegimeAnalysisBucket(g.Key, g.Count(), cumulative, maxDrawdown, g.Count() < 20 ? "INSUFFICIENT_SAMPLE" : "Observed result; no significance claim."); }).OrderBy(x => x.Composite, StringComparer.Ordinal).ToArray(); runs.Add(new(result.RunId, result.Configuration.Strategy.Id, result.Configuration.Strategy.Version, snapshot.Status.LatestRevision, FredMacroPackV1.FeatureRevision, FredMacroPackV1.RegimePolicy, evidenceClass.ToString(), points)); }
         if (provider == TreasuryMacroArchive.Provider)
             return new("RESEARCH", evidenceClass.ToString(), runs, TreasuryMacroArchive.Limitation);
-        return new("RESEARCH", evidenceClass.ToString(), runs, provider == GovInfoMacroArchive.Provider ? GovInfoMacroArchive.Limitation : evidenceClass == MacroEvidenceClass.PointInTimeCausal ? "Point-in-time evidence is bounded by the session close and selected FRED revision; unavailable series remain unknown. Regime grouping does not change strategy logic." : "Regime grouping analyzes existing runs; it does not change strategy logic. Revised-history evidence is not point-in-time causal.");
+        return new("RESEARCH", evidenceClass.ToString(), runs, provider == GovInfoMacroArchive.Provider ? GovInfoMacroArchive.AnalysisLimitation(vintagePack) : evidenceClass == MacroEvidenceClass.PointInTimeCausal ? "Point-in-time evidence is bounded by the session close and selected FRED revision; unavailable series remain unknown. Regime grouping does not change strategy logic." : "Regime grouping analyzes existing runs; it does not change strategy logic. Revised-history evidence is not point-in-time causal.");
     }
     internal static MarketRegime RegimeForHistoricalSession(DateOnly session, DateTimeOffset snapshotCutoff,
-        IReadOnlyList<MacroObservation> observations, string revision, MacroEvidenceClass evidenceClass, string? provider = null)
+        IReadOnlyList<MacroObservation> observations, string revision, MacroEvidenceClass evidenceClass, string? provider = null, string? vintagePack = null)
     {
-        if (provider == GovInfoMacroArchive.Provider && session > DateOnly.FromDateTime(snapshotCutoff.UtcDateTime).AddMonths(1))
-            observations = [];
         var cutoff = evidenceClass == MacroEvidenceClass.PointInTimeCausal
             ? UsMarketCalendar.Session(session)?.CloseUtc ?? throw new InvalidOperationException("Historical regime requires a market session.")
             : snapshotCutoff;
         if (cutoff > snapshotCutoff) cutoff = snapshotCutoff;
+        if (provider == GovInfoMacroArchive.Provider)
+        {
+            // The early pack has documented gaps between issues. Earlier packs retain
+            // their historical final-release cutoff and session-close evaluation.
+            var fresh = vintagePack == GovInfoMacroArchive.Early2014Pack
+                ? observations.Any(row => row.KnowledgeTimeUtc <= cutoff &&
+                    session <= DateOnly.FromDateTime(row.KnowledgeTimeUtc.UtcDateTime).AddMonths(1))
+                : session <= DateOnly.FromDateTime(snapshotCutoff.UtcDateTime).AddMonths(1);
+            if (!fresh) observations = [];
+        }
         var features = MacroFeatureEngine.At(session, cutoff, observations, revision, evidenceClass);
         return MacroFeatureEngine.Regime(session, cutoff, features, revision, evidenceClass);
     }
@@ -162,7 +173,28 @@ internal static class FinanceMacroMaintenanceCommand
 {
     internal static bool TryRun(string[] args, IConfiguration configuration)
     {
-        if (args.Length == 0 || args[0] is not ("finance-macro-promote" or "finance-fred-vintage-drill" or "finance-european-macro-drill" or "finance-govinfo-macro-import" or "finance-treasury-yields-import")) return false;
+        if (args.Length == 0 || args[0] is not ("finance-macro-promote" or "finance-fred-vintage-drill" or "finance-european-macro-drill" or "finance-govinfo-macro-import" or "finance-treasury-yields-import" or "finance-board-h15-import")) return false;
+        if (args[0] == "finance-board-h15-import")
+        {
+            if (args.Length != 2) throw new ArgumentException("Use finance-board-h15-import <pinned-series-xml>.");
+            using var input = File.OpenRead(args[1]);
+            if (input.Length is 0 or > BoardH15MacroArchive.MaximumArtifactBytes)
+                throw new InvalidDataException("H.15 artifact size is outside the import limit.");
+            var content = new byte[input.Length];
+            input.ReadExactly(content);
+            var boardMarket = configuration.GetSection(EodhdFinanceOptions.Section).Get<EodhdFinanceOptions>() ?? new();
+            var boardQuarantine = configuration.GetSection(FinanceFredOptions.Section).Get<FinanceFredOptions>() ?? new();
+            var boardMemory = new FinanceMacroMemory(boardMarket, boardQuarantine);
+            var boardRevision = boardMemory.StageAndPromoteBoardH15(content);
+            Console.WriteLine(JsonSerializer.Serialize(new
+            {
+                provider = BoardH15MacroArchive.Provider,
+                revision = boardRevision,
+                observations = BoardH15MacroArchive.ObservationCount,
+                classification = "REVISED_HISTORY_EXPLORATORY"
+            }));
+            return true;
+        }
         if (args[0] == "finance-treasury-yields-import")
         {
             if (args.Length != 2) throw new ArgumentException("Use finance-treasury-yields-import <pinned-csv>.");
@@ -196,12 +228,12 @@ internal static class FinanceMacroMaintenanceCommand
             var options = configuration.GetSection(EodhdFinanceOptions.Section).Get<EodhdFinanceOptions>() ?? new();
             var govInfoStorage = configuration.GetSection(FinanceFredOptions.Section).Get<FinanceFredOptions>() ?? new();
             var govInfoMemory = new FinanceMacroMemory(options, govInfoStorage);
-            var govInfoRevision = govInfoMemory.StageAndPromoteGovInfo(bytes, acquired);
+            var govInfoRevision = govInfoMemory.StageAndPromoteGovInfo(bytes, acquired, out var observationCount);
             Console.WriteLine(JsonSerializer.Serialize(new
             {
                 provider = GovInfoMacroArchive.Provider,
                 revision = govInfoRevision,
-                observations = 78,
+                observations = observationCount,
                 limitation = GovInfoMacroArchive.Limitation
             }));
             return true;

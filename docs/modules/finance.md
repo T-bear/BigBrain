@@ -1632,6 +1632,18 @@ checksum while 301 returns received a daily curve classification and four
 remained unknown. Repeat import preserved the original acquisition and revision.
 No strategy, scheduler or Learning Ledger admission is granted by this source.
 
+## Federal Reserve Board H.15 effective federal funds rate
+
+`finance-board-h15-import <pinned-series-xml>` imports the exact H.15 source in
+protected package `board-h15-effr-4c2627f731a2bcdc`. Finance records 26,468
+daily observations under `FED-BOARD-H15` as revised-history evidence. The
+original observed acquisition cutoff and bytes are retained. The existing US macro
+context as-of reader preserves the provider identity. Repeat import yields the
+same revision in any locale. Existing FRED revisions and polling are unaffected.
+
+[Board series](https://www.federalreserve.gov/datadownload/Preview.aspx?pi=400&preview=H15%2FH15%2FRIFSPFF_N.D&rel=H15)
+· [Board data reuse policy](https://www.federalreserve.gov/disclaimer.htm).
+
 ## Alpaca raw Alphabet Class C history
 
 The existing local Alpaca Basic SIP intake accepts a distinct, bounded GOOG
