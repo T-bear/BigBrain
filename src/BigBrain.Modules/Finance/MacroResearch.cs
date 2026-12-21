@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -87,5 +88,12 @@ public static class MacroFeatureEngine
         return new(FredMacroPackV1.RegimePolicy, session, rate, curve, inf, lab, $"Rates:{rate}; YieldCurve:{curve}; Inflation:{inf}; Labor:{lab}", macroRevision, FredMacroPackV1.FeatureRevision, evidence, cutoff);
     }
 
-    public static string Hash(IEnumerable<MacroObservation> rows) => "sha256:" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\n', rows.OrderBy(x => x.SeriesId).ThenBy(x => x.ReferencePeriod).ThenBy(x => x.KnowledgeTimeUtc).Select(x => $"{x.SeriesId}|{x.ReferencePeriod}|{x.Value}|{x.KnowledgeTimeUtc:O}|{x.RealtimeStart}|{x.RealtimeEnd}|{x.ArtifactHash}"))))).ToLowerInvariant();
+    public static string Hash(IEnumerable<MacroObservation> rows) => HashWithFormat(rows, CultureInfo.CurrentCulture);
+
+    public static string HashWithFormat(IEnumerable<MacroObservation> rows, IFormatProvider formatProvider)
+    {
+        var lines = rows.OrderBy(x => x.SeriesId).ThenBy(x => x.ReferencePeriod).ThenBy(x => x.KnowledgeTimeUtc)
+            .Select(x => string.Create(formatProvider, $"{x.SeriesId}|{x.ReferencePeriod}|{x.Value}|{x.KnowledgeTimeUtc:O}|{x.RealtimeStart}|{x.RealtimeEnd}|{x.ArtifactHash}"));
+        return "sha256:" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\n', lines))));
+    }
 }
