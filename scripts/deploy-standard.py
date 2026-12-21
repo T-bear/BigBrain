@@ -1326,7 +1326,8 @@ def latency_source_contract(revision):
     command(['git', 'merge-base', '--is-ancestor', LATENCY_RUNTIME, revision])
     paths = set(command(['git', 'diff', '--name-only', LATENCY_RUNTIME, revision, '--',
                          *MEDIA_INPUTS, 'infrastructure/', 'compose.test.yaml']).decode().splitlines())
-    if (command(['git', 'merge-base', ACTIVE_RECOVERY_BASE, revision]).decode().strip() == ACTIVE_RECOVERY_BASE
+    if (BOARD_H15_PATH in paths and ACTIVE_RECOVERY_PATH in paths
+            and command(['git', 'merge-base', ACTIVE_RECOVERY_BASE, revision]).decode().strip() == ACTIVE_RECOVERY_BASE
             and command(['git', 'diff', '--name-only', ACTIVE_RECOVERY_BASE, revision, '--',
                          ACTIVE_RECOVERY_PATH]).strip()):
         return active_recovery_source_plan(revision)
