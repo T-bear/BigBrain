@@ -992,14 +992,32 @@ operational records. ADR 0028 restricted private handling remains in force.
 Google and Zenodo/Yahoo are excluded. This decision does not authorize
 redistribution or Google destruction.
 
+The restricted package `eodhd-free-0356371926738e9d` completed
+on 2026-12-21. Its manifest verifies 436 artifacts, including all 408
+source payloads and 28 provider-selected native tables. The protected
+restore recovered 408 revisions, 102,720 observations, 410 acquisition
+records, 54 feature revisions, 1,863 backtests, 44,214,778 event rows and
+76 robustness evaluations. It also recovered 24 completed experiments,
+13 terminal research runs, their 63 scheduler opportunities, the linked
+operational evidence, 1,218 shadow predictions, 1,170 outcomes and 1,170
+risk evaluations. It preserved the exact terminal states and left the
+isolated scientific lease empty.
+
+The source-tagged archive passed artifact hashes, SQLite integrity and
+foreign-key checks, isolated schema 99 restore, schema 100 migration,
+restart and predecessor readback. Authenticated EODHD backtest, robustness,
+shadow and risk details matched their native identities. The deployed
+H.15 baseline `3dd24f16b662c9585382f5630fd9567d46f8cc73` also reopened the
+same isolated schema-100 store and returned the same catalog. The package
+is stored outside the live API and Web mounts with owner-only access.
+
 Remaining production recovery gaps in the same inventory:
 
 | Scope | Excluded or unresolved evidence |
 | --- | --- |
-| EODHD Free | 408 canonical revisions, 102,720 observations, 408 raw payload records and 410 acquisition records (408 successful and two failures). The native graph includes 54 feature revisions, 1,863 backtests, 76 robustness evaluations and 24 completed research experiments linked to EODHD robustness evidence. The exact copy and isolated restore are authorized under ADR 0028 and in progress. |
 | FRED custody | Three revisions, 58,268 rows, including 72 API-vintage rows. Existing custody remains. The published FRED service and API terms contain route-specific archive restrictions. New copies of the three FRED originals require the applicable exception or permission covering the graph export and the two API vintages. |
 | Excluded candidates | The held Google set is the exact retirement selector above, with its one legacy run and completed campaign. Keep existing copies until authorized disposition. Yahoo remains quarantined, and the one rejected ECB artifact has no promoted revision. |
-| Operational and research state | Original scheduler/operations evidence, risk/shadow state and learning governance are outside these provider packages. After restoring the two historical terminal rows, 63 opportunities from the EODHD research scheduler remain, including 12 completed, one failed and 50 skipped. The same scheduler links all 13 research runs and the one operational incident. The remaining state includes 1,218 shadow predictions, 1,170 shadow outcomes and 1,170 risk evaluations. All predictions identify EODHD as provider, and all three tables use EODHD source revision IDs. The operational state still needs a defined restore scope. There were no prospective candidates/results or active finite/recurring learning sessions in the checked store. |
+| Learning authority | The current store had no prospective candidates/results or active finite/recurring learning sessions. Historical activation still requires the separate trusted profile, protected journal and reserved owner decision. |
 
 Protected package `riksbank-legacy-fx-99807da5d944fc6d` holds five
 owner-authorized Riksbank revisions, 17,411 observations and five original
