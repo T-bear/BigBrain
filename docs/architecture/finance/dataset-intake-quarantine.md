@@ -1011,6 +1011,19 @@ H.15 baseline `3dd24f16b662c9585382f5630fd9567d46f8cc73` also reopened the
 same isolated schema-100 store and returned the same catalog. The package
 is stored outside the live API and Web mounts with owner-only access.
 
+A second isolated read used the previously restored copies together on
+schema 100. The admitted EODHD, WIKI, Alpaca SIP/IEX and public macro sets
+composed with exact native-key conflict checks. The resulting store had
+409 canonical revisions, 106,442 canonical observations, 24,282
+research-only observations, 16 macro revisions with 86,256 observations,
+2,063 backtests, 79 robustness evaluations and 65 terminal scheduler
+opportunities. The existing two WIKI terminal replays and six ETF terminal
+replays were included. The only overlap among the ETF replay sets matched
+the retained run checksum. Foreign-key and authenticated macro context
+checks passed, along with two WIKI result checksums. The combined scope
+excluded held Google and unqualified FRED and Yahoo data. No scientific
+lease or model authority was introduced into the isolated store.
+
 Remaining production recovery gaps in the same inventory:
 
 | Scope | Excluded or unresolved evidence |
