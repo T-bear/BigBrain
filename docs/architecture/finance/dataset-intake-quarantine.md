@@ -284,6 +284,56 @@ European region/class/as-of access, and applies session-close point-in-time cuto
 See [ADR 0031](../../adr/0031-finance-macro-knowledge-time-and-us-session-calendar.md).
 No macro revisions are rewritten, and the 72 vintage rows are not a broad causal history.
 
+### Bounded early-2014 BLS archive evidence — 2026-12-20
+
+Five U.S. Government Publishing Office `Economic Indicators` issues supply 130
+BLS statistical observations for the explicit `2013-2014` GovInfo pack.
+The fixture takes the seasonally adjusted all-items CPI-U and all civilian
+workers' seasonally adjusted unemployment rate, with 13 monthly observations
+per series and issue. Each number was checked using both layout extraction and
+the PDF column coordinates. BLS and GovInfo describe the rights for
+government-authored statistical tables. [BLS rights](https://www.bls.gov/bls/linksite.htm)
+· [GovInfo rights](https://www.govinfo.gov/about/policies)
+
+| Issue | Data as of | PREMIS ACP creation | First eligible boundary UTC | PDF SHA-256 |
+| --- | --- | --- | --- | --- |
+| [ECONI-2013-12](https://www.govinfo.gov/app/details/ECONI-2013-12) | 2014-01-10 | 2014-01-15 | 2014-01-16 05:00 | `a16834cebbbe45479c44eac509c735577cb0f3ff008711a7e47d67581769e498` |
+| [ECONI-2014-01](https://www.govinfo.gov/app/details/ECONI-2014-01) | 2014-02-07 | 2014-02-13 | 2014-02-14 05:00 | `bf5e2c08c791906b8755a83eeef59b80ce8e41c3ff372c93712d84d50c29f916` |
+| [ECONI-2014-03](https://www.govinfo.gov/app/details/ECONI-2014-03) | 2014-04-04 | 2014-04-09 | 2014-04-10 04:00 | `aaa30af3bcfab2b14bd780c8d7296402e2cbf07b452eb1c510f43bede8508db2` |
+| [ECONI-2014-04](https://www.govinfo.gov/app/details/ECONI-2014-04) | 2014-05-02 | 2014-05-07 | 2014-05-08 04:00 | `dcc58b61d654d2bc84b28f1de81a418e74af667c3974d932c9dd2b4fa93bffbe` |
+| [ECONI-2014-05](https://www.govinfo.gov/app/details/ECONI-2014-05) | 2014-06-06 | 2014-06-10 | 2014-06-11 04:00 | `786c618b9bfe52cad820898f36d50247fbc70e8ead6f8565294f6fd97dba165b` |
+
+The selector starts coverage at the next New York midnight after the recorded
+archive date. Each historical session applies the existing one-month freshness
+limit to the latest issue eligible at that session's close. This preserves the
+March gap after the January issue expires, the days before the April boundary,
+and the June gap before the May issue becomes eligible. The February 2014 issue
+has a separate January 2015 reprocessing event and remains outside this pack.
+The March through May PDFs match PREMIS full-document fixity and were checked
+independently by layout and PDF coordinates. [February PREMIS](https://www.govinfo.gov/metadata/pkg/ECONI-2014-02/premis.xml)
+· [March PREMIS](https://www.govinfo.gov/metadata/pkg/ECONI-2014-03/premis.xml)
+· [April PREMIS](https://www.govinfo.gov/metadata/pkg/ECONI-2014-04/premis.xml)
+· [May PREMIS](https://www.govinfo.gov/metadata/pkg/ECONI-2014-05/premis.xml)
+
+The normalized artifact digest is
+`b0693277243eed2e97b3d3766c6e69b3d8525f46cf1a06468ed4232a1fcedba0`.
+Fifteen focused tests passed. Import receipts report the actual pinned pack
+row count. The explicit pack leaves source selection for the existing default
+and 2020 vintages intact. In isolation, two CLI imports returned the same
+revision `bls-govinfo-7a7083bfcf69ee71` and 130 observations, with the original
+acquisition time preserved. The authenticated analysis of public-domain WIKI
+replay `backtest-275b4f68904a4f76` preserved checksum
+`sha256:7b3d2adf45cbab02c8aef7acda94bb2db1943039061f58dafc9c3d4e53cbcbd5`.
+It classified 77 returns as low inflation and improving labor, 19 as low
+inflation and stable labor, and 29 remained unknown. Rate and curve dimensions remained unknown throughout. The test
+confirmed default pack selection and unauthenticated denial. It reused one
+bounded WIKI result from the isolated backup, verified by exact revision and
+checksum. The #145 isolated provider-tagged backup restored by checksum, migrated
+to schema 100, passed restart and predecessor catalog readback, and preserved
+all 130 rows and their timestamps. The authenticated endpoint on the restored
+store returned the same three classification counts and WIKI checksum.
+Historical deployment and grants remain separately governed.
+
 ### MSFT production verification, 2026-12-11
 
 PR #152 merged at `fe3518fcd28abd32dc2fbab303a519db79ab8d0d`; exact main CI
