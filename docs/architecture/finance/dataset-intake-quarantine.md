@@ -1042,8 +1042,12 @@ reads returned zero. PR #175 merged as `3dd24f16b662c9585382f5630fd9567d46f8cc73
 Exact main CI, STANDARD and authenticated production readback passed. The
 pinned maintenance import promoted all 26,468 rows under `FED-BOARD-H15`.
 The historical cutoff and causal exclusions held, and the saved WIKI
-replay checksum matched its prior evidence. The FRED original keeps its
-distinct acquisition route, revision and custody.
+replay checksum matched its prior evidence. Protected package
+`board-h15-production-4350403a546aa2ec` preserves the promoted revision,
+exact source artifact and original native candidate metadata. Its cold
+restore passed schema 100 migration, restart and deployed H.15 predecessor
+readback. The FRED original keeps its distinct acquisition route, revision
+and custody.
 [Board series](https://www.federalreserve.gov/datadownload/Preview.aspx?pi=400&preview=H15%2FH15%2FRIFSPFF_N.D&rel=H15)
 · [Board reuse policy](https://www.federalreserve.gov/disclaimer.htm)
 · [FRED service and API terms](https://fred.stlouisfed.org/legal/terms/)
