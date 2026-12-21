@@ -1038,8 +1038,12 @@ the native macro writer and as-of reader as `fed-board-h15-d9fa959c33a7bc4e`,
 using the observed acquisition time `2026-12-20T19:36:29.009694Z`. The
 isolated schema 100 migration, restart and predecessor each returned all
 26,468 exact rows as revised-history evidence. The causal and pre-acquisition
-reads returned zero. Production intake and promotion remain open. The FRED
-original keeps its distinct acquisition route, revision and custody.
+reads returned zero. PR #175 merged as `3dd24f16b662c9585382f5630fd9567d46f8cc73`.
+Exact main CI, STANDARD and authenticated production readback passed. The
+pinned maintenance import promoted all 26,468 rows under `FED-BOARD-H15`.
+The historical cutoff and causal exclusions held, and the saved WIKI
+replay checksum matched its prior evidence. The FRED original keeps its
+distinct acquisition route, revision and custody.
 [Board series](https://www.federalreserve.gov/datadownload/Preview.aspx?pi=400&preview=H15%2FH15%2FRIFSPFF_N.D&rel=H15)
 · [Board reuse policy](https://www.federalreserve.gov/disclaimer.htm)
 · [FRED service and API terms](https://fred.stlouisfed.org/legal/terms/)
