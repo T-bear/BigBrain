@@ -607,3 +607,18 @@ Terms section 1.6, and Massive Market Data Terms sections 5 and 8. Provider repl
 identify the applicable product and override/addendum if they differ from these public
 defaults. The ready-to-send inquiry is
 [provider retention inquiry](provider-retention-inquiry.md).
+
+### FRED temporary passivation — 2026-12-21
+
+The owner directed temporary passivation of FRED. With the existing
+`Finance:Fred:Enabled=false` setting, the API vintage client and both
+maintenance import commands refuse intake. Active context filters FRED before
+reading observation values. Macro status reports `PASSIVATED`, and the default
+and explicit FRED regime selectors return unavailable. The qualified
+BLS-GOVINFO and US-TREASURY selectors stay available; the as-of context retains
+qualified H.15, European and other provider observations under their existing
+evidence classes. Historical Learning Ledger continues to bind its exact WIKI
+source. FRED is excluded from new research and backup. Existing originals,
+catalog rows, historical observation classes and results stay in their current
+custody. Different source evidence or another owner decision is required to
+change that disposition.

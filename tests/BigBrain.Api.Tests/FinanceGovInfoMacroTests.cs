@@ -119,7 +119,7 @@ public sealed class FinanceGovInfoMacroTests : IDisposable
     [Fact]
     public void SelectorPreservesLegacyFredAndRejectsFallbackOrProviderMixing()
     {
-        var memory = Memory();
+        var memory = new FinanceMacroMemory(Options, new FinanceFredOptions { Enabled = true });
         // Pre-existing FRED fixture records only: no FRED importer, client or acquisition is run.
         Scalar("""
             INSERT INTO macro_revisions VALUES('fred-fixture','FRED','sha256:fixture','2026-12-16T00:00:00+00:00','RevisedHistoryExploratory','PASS');
