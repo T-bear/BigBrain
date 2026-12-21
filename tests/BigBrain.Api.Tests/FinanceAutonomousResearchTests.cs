@@ -57,6 +57,35 @@ public sealed class FinanceAutonomousResearchTests
     }
 
     [Fact]
+    public async Task ASecondStoreCannotRecoverAnActivelyOwnedRun()
+    {
+        using var fixture = Ready();
+        using var acquired = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+        fixture.Memory.AutonomousResearchTestHook = phase =>
+        {
+            if (phase != "lease-acquired") return;
+            acquired.Set();
+            Assert.True(release.Wait(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken));
+        };
+        var task = Task.Run(() => fixture.Memory.RunAutonomousResearch("active-owner", 2),
+            TestContext.Current.CancellationToken);
+        ResearchExperimentState observed;
+        try
+        {
+            Assert.True(acquired.Wait(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken));
+            var independent = new EodhdMarketMemory(fixture.Options);
+            observed = Assert.Single(independent.ResearchRuns(0, 10).Runs).State;
+        }
+        finally
+        {
+            release.Set();
+            await task;
+        }
+        Assert.Equal(ResearchExperimentState.Running, observed);
+    }
+
+    [Fact]
     public async Task DifferentKeysAreGlobalSingleFlightAndLaterRunCanProceed()
     {
         var fixture = Ready(); try
