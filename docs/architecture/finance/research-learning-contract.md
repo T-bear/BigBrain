@@ -93,6 +93,29 @@ in its read-only inspection. The profile diagnostic rejected the absent
 trusted profile. The production Ledger therefore has no new adaptive result
 or execution authority. The historical operator sequence above still applies.
 
+The 2026-12-21 combined protected recovery database contains zero finite
+learning sessions, recurring programs, prospective candidates or prospective
+results. A read-only catalog check established that separation without running
+the model or recreating the recovery set. Seven focused model-free cases passed
+on the review branch, including missing protected authority, no worker call
+when governance refuses it, enrollment without journal provisioning, spent
+budget across reopen and rejection of an older store with the same journal.
+
+The installed historical unit has effective CPU 200%, 4 GiB memory, swap zero,
+32 tasks and no-new-privileges. It is inactive and has no current cgroup. The
+deployed API runs as UID/GID 1654 with no permitted, effective or ambient
+capabilities, and reports `NoNewPrivs=0`. Keep the staged native worker, pinned
+GGUF and source commitment. For the production check the existing profile must
+bind the worker arguments in order (runtime directory, GGUF, dedicated cgroup),
+its coordination directory, the 30 s invocation, 250 ms grace and 2 s reap,
+and the actual isolation evidence and approval references. The dedicated cgroup
+must exist with an empty `cgroup.procs` and the mandated limits at native entry.
+The journal must be independently root-owned and append-only with its dedicated
+mount and restore exclusions. Require `RecurringAuthorityMatched` from the
+exact hardened API identity during maintenance before a separately authorized
+historical run. The current evidence leaves both host gates and completion
+within the 30 s invocation open. No journal or approved profile was created.
+
 ## Recurring real-data implementation checkpoint — 2026-10-14
 
 **REVIEW CHECKPOINT / model-free implementation / NOT DEPLOYED OR ACTIVATED.**

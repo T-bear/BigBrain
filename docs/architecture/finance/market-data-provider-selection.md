@@ -54,7 +54,28 @@ staged CSVs are single-link regular files and their combined SHA-256 matches
 the candidate. The historical catalog label `PublicDomainCitationRequested`
 appears on all three FRED candidates. The graph CSV import record establishes
 the recorded source and artifact identity. The original acquisition evidence
-and permission to make a new backup remain unresolved. The earlier WIKI regime
+and permission to make a new backup remain unresolved.
+
+The owner's existing decision authorizes this private local backup and isolated
+restore within verified provider rights. The outstanding evidence is a governing
+licence clause, including its version or effective date, or a written exception
+from the Federal Reserve Bank of St. Louis. The evidence must cover retaining and
+backing up the acquired files and their normalized SQLite records and provenance,
+and recovering that material inside an isolated private Finance installation.
+
+| Existing revisions | Evidence to bind to the rights document |
+| --- | --- |
+| `fred-5800c2de8f2ef185` (UNRATE) and `fred-9300bb944c8c319d` (CPIAUCSL) | The two JSON receipts from `api.stlouisfed.org/fred/series/observations` dated 2026-08-16 UTC, for 36 point-in-time versions each. The clause or exception must cover the general storage restriction (p) and API-specific restriction (l) for these files. |
+| `fred-a98118273a99adc9` | Acquisition provenance for the five existing `fred.stlouisfed.org/graph/fredgraph.csv` files bound to `fred-candidate-41f1bd87e4079b47` (58,196 rows). A dated receipt, original export record or provider confirmation must link the retained package to acquisition under terms permitting the specified private use under general restriction (p). One written exception that identifies the existing files can supply both facts. |
+
+One document can cover both routes. A point-in-time substitute or fresh series
+download has its own acquisition and rights and does not resolve custody of
+these originals. Leave the existing FRED copies in custody and keep them
+outside the new recovery package. Model development and training remain outside
+this request and FRED remains excluded from historical Learning Ledger input.
+See the [FRED Services terms and API provisions](https://fred.stlouisfed.org/legal/terms/).
+
+The earlier WIKI regime
 replay returned all 390 causal classifications as unknown with the retained
 vintage coverage.
 

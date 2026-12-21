@@ -737,8 +737,9 @@ production snapshot. No PR139-only records or compared identity changes were
 found among 305 canonical revisions, 18 research revisions, four dataset
 candidates, 42 feature revisions, 1,038 backtests, 37 robustness evaluations,
 one campaign, nine macro revisions and ten macro candidates. This establishes
-catalog coverage for those relations. Recovery of the permitted live payloads
-still needs the protected backup, and the older snapshot remains in custody.
+catalog coverage for those relations as of that check. The protected replacement
+and disposition evidence below supersedes the earlier open recovery check.
+The older snapshot remains in custody.
 An immutable follow-up on 2026-12-20 queried the three exact FRED revision IDs
 and reproduced the Google counts above. BB-091 and PR139 each contain both API
 vintages and the separate revised pack `fred-a98118273a99adc9`. The revised
@@ -1023,6 +1024,37 @@ the retained run checksum. Foreign-key and authenticated macro context
 checks passed, along with two WIKI result checksums. The combined scope
 excluded held Google and unqualified FRED and Yahoo data. No scientific
 lease or model authority was introduced into the isolated store.
+
+### PR139 exact replacement and disposition, 2026-12-21
+
+The existing combined isolated restore was compared directly with the retained
+8,937,517,056-byte PR139 `market-memory.db`. The catalog-only comparison used one
+read-only transaction per database and selected native identities, available
+stored checksums/fingerprints, counts and selected states. The recovery set was
+not recreated. The PR139 file had one hard link and no adjacent WAL, SHM or
+rollback journal. Its streamed file fingerprint was
+`sha256:186dc024b50f7aaa7ab336ca213ad82c15e2ca8ec90ea98201fa317b33f286d4`.
+The file identity and timestamps were unchanged during hashing. The deployed API
+identity still has write access to the file and its containing directory.
+
+| PR139 relation | Direct comparison with the protected replacement |
+| --- | --- |
+| Canonical market and feature revisions | All 305 market and 42 feature revisions matched on native ID, checksum and counts. |
+| Backtests and robustness | 1,037 of 1,038 backtest checksums and all 37 robustness checksums matched. The excluded backtest is the held Google replay. |
+| Dataset metadata | The WIKI candidate matched on source, archive bytes, archive SHA-256 and canonical binding. The two exact Google candidates and 18 revisions in the retirement selector, one legacy replay and one campaign were absent as intended. Zenodo candidate `zenodo-20192822-v1` remains quarantined. |
+| Macro metadata | Six revisions and six candidate bindings matched the retained source and artifact hashes. The three FRED revisions and linked candidates remain excluded pending the route-specific evidence. ECB candidate `ecb-candidate-cec0507f8bd6b80e` was rejected and has no promoted revision. Live read-only Finance still shows Yahoo retained in manual review and the ECB candidate rejected without a linked revision. |
+| Operational and learning metadata | The singleton governance checksum, all 44 scheduler opportunity IDs and states, all 906 prediction IDs and states, all 858 outcome IDs and their prediction references, and all 858 risk evaluation IDs matched. These are identity and state checks against the existing native payload recovery evidence. |
+
+The file is a mixed-custody retirement candidate. Keep it until the preserved
+FRED lineage has a lawful verified replacement or a documented source-specific
+disposition and the owner separately approves irreversible Google retirement
+for the exact file. The proposed Google scope covers only this named PR139
+database alongside the separately reviewed live and staged Google scope.
+Keep BB-091 and the non-Google backup sets outside the PR139 operation. Before
+any approved removal, recheck the selected file identity, link count, adjacent
+SQLite files and its recovery role. After removal, verify the intended path
+is absent, the protected manifests remain intact and Finance's authenticated
+readback and runtime still pass. No file was copied or removed.
 
 Remaining production recovery gaps in the same inventory:
 
