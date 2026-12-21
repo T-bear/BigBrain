@@ -1326,11 +1326,12 @@ def latency_source_contract(revision):
     command(['git', 'merge-base', '--is-ancestor', LATENCY_RUNTIME, revision])
     paths = set(command(['git', 'diff', '--name-only', LATENCY_RUNTIME, revision, '--',
                          *MEDIA_INPUTS, 'infrastructure/', 'compose.test.yaml']).decode().splitlines())
-    if (command(['git', 'merge-base', FRED_PASSIVATION_BASE, revision]).decode().strip() == FRED_PASSIVATION_BASE
-            and command(['git', 'diff', '--name-only', FRED_PASSIVATION_BASE, revision, '--',
-                         FRED_PASSIVATION_PATH]).strip()):
-        return fred_passivation_source_plan(revision)
     if BOARD_H15_PATH in paths:
+        if (FRED_PASSIVATION_PATH in paths
+                and command(['git', 'merge-base', FRED_PASSIVATION_BASE, revision]).decode().strip() == FRED_PASSIVATION_BASE
+                and command(['git', 'diff', '--name-only', FRED_PASSIVATION_BASE, revision, '--',
+                             FRED_PASSIVATION_PATH]).strip()):
+            return fred_passivation_source_plan(revision)
         return board_h15_source_plan(revision)
     if (EARLY_GOVINFO_PATH in paths
             and command(['git', 'merge-base', GOVINFO_COMPAT_BASE, revision]).decode().strip() == GOVINFO_COMPAT_BASE
