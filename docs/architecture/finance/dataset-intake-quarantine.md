@@ -684,3 +684,24 @@ an interrupted pending state from actual payload presence. `ManualReviewRequired
 Macro Memory uses the same evidence philosophy without forcing macro rows through equity OHLCV validation. A FRED artifact is copied into Macro quarantine before parsing; the candidate records the first-party source URL, provider, artifact names/hash, acquisition time, rights evidence, expected series IDs, schema fingerprint, validation result and promotion decision. Only `PASS` can reference an immutable Macro revision. Malformed or wrong-series candidates remain `FAIL/REJECTED` and have no canonical revision. Re-ingesting the same artifact is idempotent.
 
 Revised-history CSV and official API vintage evidence coexist as distinct evidence classes. A point-in-time request must select `POINT_IN_TIME_CAUSAL` explicitly and never falls back to `REVISED_HISTORY_EXPLORATORY`. The optional API key is runtime secret configuration only and is never candidate provenance.
+
+### Mixed-custody release dependencies — 2026-12-21
+
+The FRED hold can be applied at the acquisition and active query boundaries
+without a data migration. The existing Finance data volume and PR139 still
+contain held FRED alongside other sources. PR139 also contains the scoped
+Google set; deleting the whole file would delete held FRED from that copy.
+The Google maintenance preview is read-only and has no guarded removal path
+that establishes exact Google erasure from the mixed SQLite file, its WAL and
+deleted page custody while preserving FRED. Keep PR139 and the existing
+originals. The already verified source-tagged recovery proofs continue to
+cover the eligible material.
+
+The schema 100 migration adds EODHD-only schema objects. Source passivation
+changes neither the physical contents of the mixed database nor the need
+for a recoverable pre-migration state. A full file copy would capture held
+FRED; a source-tagged restore recovers the eligible scope only. The existing
+STANDARD backup excludes the Finance volume and rejects a production schema
+change. The source-only plan in #145 therefore remains ineligible for
+production execution. Preserve the existing recovery evidence and keep
+both live operations open until each has a permitted, verified recovery path.

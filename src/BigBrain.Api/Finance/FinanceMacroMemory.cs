@@ -20,6 +20,11 @@ public sealed record FinanceFredOptions
     public int MaximumVintageObservations { get; set; } = 5000;
     public string QuarantineDirectory { get; set; } = Path.Combine(Path.GetTempPath(), "bigbrain-finance", "macro-quarantine");
     internal bool ApiKeyConfigured => !string.IsNullOrWhiteSpace(ApiKey);
+    internal const string PassivatedMessage = "FRED is passivated. Use qualified first-party macro sources.";
+    internal void RequireEnabled()
+    {
+        if (!Enabled) throw new InvalidOperationException(PassivatedMessage);
+    }
     internal void Validate() { if (!Uri.TryCreate(BaseUrl, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps || !string.Equals(uri.Host, "api.stlouisfed.org", StringComparison.OrdinalIgnoreCase) || TimeoutSeconds is < 5 or > 120 || MaximumVintageObservations is < 1 or > 10000) throw new InvalidOperationException("FRED configuration is invalid or not first-party bounded."); }
 }
 
@@ -36,11 +41,15 @@ internal sealed partial class FinanceMacroMemory
     internal FinanceMacroMemory(EodhdFinanceOptions options, FinanceFredOptions? fred = null) { FinanceSchemaMigrator.Migrate(options.DatabasePath); _connection = new SqliteConnectionStringBuilder { DataSource = options.DatabasePath }.ToString(); _fred = fred ?? new(); }
     internal string StageAndPromoteCsvPack(IReadOnlyList<string> paths, FinanceFredOptions options)
     {
+        _fred.RequireEnabled();
+        options.RequireEnabled();
         options.Validate(); if (paths.Count == 0) throw new InvalidDataException("Macro candidate is empty."); Directory.CreateDirectory(options.QuarantineDirectory); var acquired = new DateTimeOffset(DateOnly.FromDateTime(DateTime.UtcNow).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero); var expected = paths.Select(Path.GetFileNameWithoutExtension).Select(x => x?.ToUpperInvariant() ?? "").Order(StringComparer.Ordinal).ToArray(); var artifactHash = HashFiles(paths); var candidateId = "fred-candidate-" + artifactHash[7..23]; var root = Path.Combine(options.QuarantineDirectory, candidateId); Directory.CreateDirectory(root); var staged = new List<string>(); foreach (var source in paths.Order(StringComparer.Ordinal)) { var target = Path.Combine(root, Path.GetFileName(source)); File.Copy(source, target, true); staged.Add(target); }
         try { if (expected.Distinct(StringComparer.Ordinal).Count() != expected.Length || expected.Any(x => !FredMacroPackV1.Series.Any(s => s.SeriesId == x))) throw new InvalidDataException("Macro candidate contains an unexpected or duplicate series."); var rows = ParseFredCsv(staged, acquired, MacroEvidenceClass.RevisedHistoryExploratory); return RecordCandidateAndPromote(candidateId, "https://fred.stlouisfed.org/graph/fredgraph.csv", "PublicDomainCitationRequested", "https://fred.stlouisfed.org/legal/terms/", staged, artifactHash, rows, "fred-csv-v1"); } catch (Exception ex) when (ex is InvalidDataException or FormatException or JsonException) { RecordRejectedCandidate(candidateId, "https://fred.stlouisfed.org/graph/fredgraph.csv", staged, artifactHash, acquired, expected, ex.Message); throw; }
     }
     internal string StageAndPromoteVintage(string seriesId, byte[] json, FinanceFredOptions options, DateTimeOffset acquired)
     {
+        _fred.RequireEnabled();
+        options.RequireEnabled();
         options.Validate(); if (seriesId is not ("CPIAUCSL" or "UNRATE")) throw new InvalidDataException("Vintage drill is bounded to CPIAUCSL or UNRATE."); var hash = "sha256:" + Convert.ToHexString(SHA256.HashData(json)).ToLowerInvariant(); var id = "fred-vintage-candidate-" + hash[7..23]; var root = Path.Combine(options.QuarantineDirectory, id); Directory.CreateDirectory(root); var path = Path.Combine(root, $"{seriesId}.json"); File.WriteAllBytes(path, json); try { var rows = ParseVintageJson(seriesId, json, acquired, options.MaximumVintageObservations); return RecordCandidateAndPromote(id, "https://api.stlouisfed.org/fred/series/observations", "PublicDomainCitationRequested", "https://fred.stlouisfed.org/docs/api/terms_of_use.html", [path], hash, rows, "fred-api-vintage-json-v2"); } catch (Exception ex) when (ex is InvalidDataException or FormatException or JsonException or KeyNotFoundException or InvalidOperationException) { RecordRejectedCandidate(id, "https://api.stlouisfed.org/fred/series/observations", [path], hash, acquired, [seriesId], ex.Message); throw; }
     }
     internal string StageAndPromoteRiksbank(string seriesId, byte[] json, DateTimeOffset acquired, bool localResearchRights = true)
@@ -111,6 +120,11 @@ internal sealed partial class FinanceMacroMemory
     private static string HashFiles(IEnumerable<string> paths) { using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256); foreach (var path in paths.Order(StringComparer.Ordinal)) { var bytes = File.ReadAllBytes(path); hash.AppendData(bytes); } return "sha256:" + Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant(); }
     internal FinanceMacroSnapshot Snapshot(MacroEvidenceClass? evidenceClass = null)
     {
+        if (!_fred.Enabled)
+            return new(new("RESEARCH", "FRED", "PASSIVATED", "UNAVAILABLE", FredMacroPackV1.FeatureRevision,
+                FredMacroPackV1.RegimePolicy, 0, 0, 0, "Held in existing custody", "Excluded from active research",
+                null, false, _fred.ApiKeyConfigured), [], [], null);
+
         using var c = new SqliteConnection(_connection); c.Open(); var rows = new List<MacroObservation>();
         using var selection = c.CreateCommand();
         selection.CommandText = """
@@ -127,13 +141,35 @@ internal sealed partial class FinanceMacroMemory
     }
     internal IReadOnlyList<MacroObservation> AsOf(MacroRegion region, DateTimeOffset asOfUtc, MacroEvidenceClass evidenceClass)
     {
-        if (asOfUtc.Offset != TimeSpan.Zero) throw new ArgumentException("As-of time must be UTC.", nameof(asOfUtc)); using var c = new SqliteConnection(_connection); c.Open(); using var x = c.CreateCommand(); x.CommandText = "SELECT series_id,reference_period,value,knowledge_time_utc,acquired_utc,realtime_start,realtime_end,artifact_hash,evidence_class,provider,region,unit,frequency,base_currency,quote_currency FROM macro_observations WHERE region=$region AND evidence_class=$class AND knowledge_time_utc<=$asof ORDER BY provider,series_id,reference_period,knowledge_time_utc"; x.Parameters.AddWithValue("$region", region.ToString()); x.Parameters.AddWithValue("$class", evidenceClass.ToString()); x.Parameters.AddWithValue("$asof", asOfUtc.ToString("O", CultureInfo.InvariantCulture)); using var r = x.ExecuteReader(); var rows = new List<MacroObservation>(); while (r.Read()) rows.Add(new(r.GetString(0), DateOnly.Parse(r.GetString(1), CultureInfo.InvariantCulture), r.IsDBNull(2) ? null : decimal.Parse(r.GetString(2), CultureInfo.InvariantCulture), DateTimeOffset.Parse(r.GetString(3), CultureInfo.InvariantCulture), DateTimeOffset.Parse(r.GetString(4), CultureInfo.InvariantCulture), DateOnly.Parse(r.GetString(5), CultureInfo.InvariantCulture), DateOnly.Parse(r.GetString(6), CultureInfo.InvariantCulture), r.GetString(7), Enum.Parse<MacroEvidenceClass>(r.GetString(8)), r.GetString(9), Enum.Parse<MacroRegion>(r.GetString(10)), r.GetString(11), r.GetString(12), r.IsDBNull(13) ? null : r.GetString(13), r.IsDBNull(14) ? null : r.GetString(14))); return MacroAsOf.Select(rows, region, asOfUtc, evidenceClass);
+        if (asOfUtc.Offset != TimeSpan.Zero)
+            throw new ArgumentException("As-of time must be UTC.", nameof(asOfUtc));
+        using var c = new SqliteConnection(_connection);
+        c.Open();
+        using var x = c.CreateCommand();
+        x.CommandText = """
+            SELECT series_id,reference_period,value,knowledge_time_utc,acquired_utc,realtime_start,realtime_end,
+                   artifact_hash,evidence_class,provider,region,unit,frequency,base_currency,quote_currency
+            FROM macro_observations
+            WHERE region=$region AND evidence_class=$class AND knowledge_time_utc<=$asof
+              AND ($includeFred OR provider<>'FRED')
+            ORDER BY provider,series_id,reference_period,knowledge_time_utc
+            """;
+        x.Parameters.AddWithValue("$includeFred", _fred.Enabled);
+        x.Parameters.AddWithValue("$region", region.ToString());
+        x.Parameters.AddWithValue("$class", evidenceClass.ToString());
+        x.Parameters.AddWithValue("$asof", asOfUtc.ToString("O", CultureInfo.InvariantCulture));
+        using var r = x.ExecuteReader();
+        var rows = new List<MacroObservation>(); while (r.Read()) rows.Add(new(r.GetString(0), DateOnly.Parse(r.GetString(1), CultureInfo.InvariantCulture), r.IsDBNull(2) ? null : decimal.Parse(r.GetString(2), CultureInfo.InvariantCulture), DateTimeOffset.Parse(r.GetString(3), CultureInfo.InvariantCulture), DateTimeOffset.Parse(r.GetString(4), CultureInfo.InvariantCulture), DateOnly.Parse(r.GetString(5), CultureInfo.InvariantCulture), DateOnly.Parse(r.GetString(6), CultureInfo.InvariantCulture), r.GetString(7), Enum.Parse<MacroEvidenceClass>(r.GetString(8)), r.GetString(9), Enum.Parse<MacroRegion>(r.GetString(10)), r.GetString(11), r.GetString(12), r.IsDBNull(13) ? null : r.GetString(13), r.IsDBNull(14) ? null : r.GetString(14))); return MacroAsOf.Select(rows, region, asOfUtc, evidenceClass);
     }
     internal FinanceRegimeAnalysis Analyze(EodhdMarketMemory market, MacroEvidenceClass evidenceClass = MacroEvidenceClass.RevisedHistoryExploratory, string? runId = null, string? provider = null, string? vintagePack = null)
     {
         if (provider == TreasuryMacroArchive.Provider && string.IsNullOrWhiteSpace(runId))
             throw new ArgumentException("US-TREASURY analysis requires one saved backtest ID.", nameof(runId));
-        var snapshot = SelectAnalysisSnapshot(evidenceClass, provider, vintagePack); if (snapshot.Status.LatestRevision is null) return new("RESEARCH", "UNAVAILABLE", [], "Macro Memory is bootstrapping."); using var c = new SqliteConnection(_connection); c.Open(); var all = new List<MacroObservation>(); using (var x = c.CreateCommand()) { x.CommandText = "SELECT series_id,reference_period,value,knowledge_time_utc,acquired_utc,realtime_start,realtime_end,artifact_hash,evidence_class,provider,region,unit,frequency,base_currency,quote_currency FROM macro_observations WHERE revision_id=$revision"; x.Parameters.AddWithValue("$revision", snapshot.Status.LatestRevision); using var r = x.ExecuteReader(); while (r.Read()) all.Add(ReadProviderObservation(r)); }
+        var snapshot = SelectAnalysisSnapshot(evidenceClass, provider, vintagePack);
+        if (snapshot.Status.LatestRevision is null)
+            return new("RESEARCH", "UNAVAILABLE", [], snapshot.Status.Availability == "PASSIVATED"
+                ? FinanceFredOptions.PassivatedMessage : "Macro Memory is bootstrapping.");
+        using var c = new SqliteConnection(_connection); c.Open(); var all = new List<MacroObservation>(); using (var x = c.CreateCommand()) { x.CommandText = "SELECT series_id,reference_period,value,knowledge_time_utc,acquired_utc,realtime_start,realtime_end,artifact_hash,evidence_class,provider,region,unit,frequency,base_currency,quote_currency FROM macro_observations WHERE revision_id=$revision"; x.Parameters.AddWithValue("$revision", snapshot.Status.LatestRevision); using var r = x.ExecuteReader(); while (r.Read()) all.Add(ReadProviderObservation(r)); }
         if (all.Count == 0) return new("RESEARCH", "UNAVAILABLE", [], "Selected macro revision contains no observations."); var cutoff = all.Max(x => x.KnowledgeTimeUtc);
         var treasuryReferenceDates = provider == TreasuryMacroArchive.Provider ? all.ToLookup(row => row.ReferencePeriod) : null;
         IReadOnlyList<MacroObservation> ObservationsFor(DateOnly session) =>
@@ -270,11 +306,13 @@ internal static class FinanceMacroMaintenanceCommand
                 }
             }
         }
+        var fred = configuration.GetSection(FinanceFredOptions.Section).Get<FinanceFredOptions>() ?? new();
+        fred.RequireEnabled();
         if (args[0] == "finance-fred-vintage-drill")
         {
-            if (args.Length != 6) throw new ArgumentException("Use finance-fred-vintage-drill <CPIAUCSL|UNRATE> <observation-from> <observation-to> <realtime-start> <realtime-end>."); var marketOptions = configuration.GetSection(EodhdFinanceOptions.Section).Get<EodhdFinanceOptions>() ?? new(); var fredOptions = configuration.GetSection(FinanceFredOptions.Section).Get<FinanceFredOptions>() ?? new(); var series = args[1].ToUpperInvariant(); var from = DateOnly.ParseExact(args[2], "yyyy-MM-dd", CultureInfo.InvariantCulture); var to = DateOnly.ParseExact(args[3], "yyyy-MM-dd", CultureInfo.InvariantCulture); var realtimeStart = DateOnly.ParseExact(args[4], "yyyy-MM-dd", CultureInfo.InvariantCulture); var realtimeEnd = DateOnly.ParseExact(args[5], "yyyy-MM-dd", CultureInfo.InvariantCulture); var bytes = new FredApiClient(fredOptions).GetVintageObservationsAsync(series, from, to, realtimeStart, realtimeEnd, CancellationToken.None).GetAwaiter().GetResult(); var vintageMemory = new FinanceMacroMemory(marketOptions); var vintageRevision = vintageMemory.StageAndPromoteVintage(series, bytes, fredOptions, DateTimeOffset.UtcNow); Console.WriteLine(JsonSerializer.Serialize(new { revision = vintageRevision, series, classification = "POINT_IN_TIME_CAUSAL", fredApiKeyConfigured = fredOptions.ApiKeyConfigured })); return true;
+            if (args.Length != 6) throw new ArgumentException("Use finance-fred-vintage-drill <CPIAUCSL|UNRATE> <observation-from> <observation-to> <realtime-start> <realtime-end>."); var marketOptions = configuration.GetSection(EodhdFinanceOptions.Section).Get<EodhdFinanceOptions>() ?? new(); var series = args[1].ToUpperInvariant(); var from = DateOnly.ParseExact(args[2], "yyyy-MM-dd", CultureInfo.InvariantCulture); var to = DateOnly.ParseExact(args[3], "yyyy-MM-dd", CultureInfo.InvariantCulture); var realtimeStart = DateOnly.ParseExact(args[4], "yyyy-MM-dd", CultureInfo.InvariantCulture); var realtimeEnd = DateOnly.ParseExact(args[5], "yyyy-MM-dd", CultureInfo.InvariantCulture); var bytes = new FredApiClient(fred).GetVintageObservationsAsync(series, from, to, realtimeStart, realtimeEnd, CancellationToken.None).GetAwaiter().GetResult(); var vintageMemory = new FinanceMacroMemory(marketOptions, fred); var vintageRevision = vintageMemory.StageAndPromoteVintage(series, bytes, fred, DateTimeOffset.UtcNow); Console.WriteLine(JsonSerializer.Serialize(new { revision = vintageRevision, series, classification = "POINT_IN_TIME_CAUSAL", fredApiKeyConfigured = fred.ApiKeyConfigured })); return true;
         }
         if (args.Length != 6) throw new ArgumentException("Use finance-macro-promote <DFF.csv> <DGS2.csv> <DGS10.csv> <CPIAUCSL.csv> <UNRATE.csv>.");
-        var market = configuration.GetSection(EodhdFinanceOptions.Section).Get<EodhdFinanceOptions>() ?? new(); var fred = configuration.GetSection(FinanceFredOptions.Section).Get<FinanceFredOptions>() ?? new(); var memory = new FinanceMacroMemory(market); var revision = memory.StageAndPromoteCsvPack(args.Skip(1).ToArray(), fred); var snapshot = memory.Snapshot(); Console.WriteLine(JsonSerializer.Serialize(new { revision, series = 5, observations = snapshot.Status.ObservationCount, classification = "REVISED_HISTORY_EXPLORATORY", fredApiKeyConfigured = fred.ApiKeyConfigured, regime = snapshot.LatestRegime })); return true;
+        var market = configuration.GetSection(EodhdFinanceOptions.Section).Get<EodhdFinanceOptions>() ?? new(); var memory = new FinanceMacroMemory(market, fred); var revision = memory.StageAndPromoteCsvPack(args.Skip(1).ToArray(), fred); var snapshot = memory.Snapshot(); Console.WriteLine(JsonSerializer.Serialize(new { revision, series = 5, observations = snapshot.Status.ObservationCount, classification = "REVISED_HISTORY_EXPLORATORY", fredApiKeyConfigured = fred.ApiKeyConfigured, regime = snapshot.LatestRegime })); return true;
     }
 }
