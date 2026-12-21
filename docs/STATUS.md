@@ -34,6 +34,44 @@ Alla tidigare statusförlopp finns i [historikarkivet](history/status-before-doc
 Google remains held, and the Zenodo/Yahoo archive remains quarantined. Phase 3 is
 open. PR #145 and PR #158 carry the exact recovery and retirement dependency evidence.
 
+## Finance — Data Foundation delivery check, 2026-12-16
+
+| DoD | Verified state |
+| --- | --- |
+| 1. Inventory, validation and reuse | Actual metadata inventory covers Google and Yahoo quarantine, WIKI, Alpaca, macro/FX and EODHD. Qualified WIKI, Alpaca, macro/FX and EODHD data are in use. The 18 Google revisions and 154,345 rows have an exact selector. Retirement still depends on protected recovery for the remaining permitted production scope and resolution of retained lineage and custody. |
+| 2. Historical depth, instrument breadth and collection | Live WIKI GOOG and Alphabet Class C cover separate 378- and 306-session windows, and Alpaca covers ten instruments in production. PR #166 added DIA and ONEQ, each with 2,753 raw historical bars from 2016-01-04 to 2026-12-14 and no missing sessions. The two fund proxies support exploratory raw-price research. Five FX revisions add 10,119 observations. EODHD cadence was Healthy on December 16 with 8/8 research inputs ready. A read-only check on December 20 verified successful acquisition for all eight instruments for the December 18 session. |
+| 3. Source and library decisions | The Google and Yahoo rights reviews retained the hold and quarantine. Alpaca uses the existing direct C# REST path for qualified raw historical data. EODHD Free returned bounded authenticated action probes. See [provider decisions](architecture/finance/market-data-provider-selection.md). |
+| 4. Prices, actions, FX and macro | MSFT cash dividends, the AAPL 4:1 split and bounded JNJ, JPM and XOM dividends have verified production backtests. Full multi-action histories remain open. The live point-in-time endpoint returned only vintages known by the cutoff. The WIKI historical regime replay reported Unknown for all 390 close-to-close observations without contemporaneous vintage coverage. Revised-history analysis is separately labelled. GovInfo PR #167 is deployed and verified against the actual 306-session WIKI replay. It adds 78 dated BLS table observations and 67 classified returns. PR #168 is deployed and verified against the actual MSFT replay. It adds 78 separate 2020 observations and 64 classified returns. Treasury PR #170 is deployed with 17,512 numeric rates. It classified 301 WIKI returns under the revised-history curve selector. The two retained FRED API vintages and the five-file FRED graph CSV revision still need source-specific backup rights and custody disposition. [Exact outstanding evidence](architecture/finance/market-data-provider-selection.md). PR #169 verified a single AAPL split and both exact dividend payments in one 74-session production replay. |
+| 5. Research use | WIKI and three Alpaca ETFs have model-free scheduled historical runs and native feature lineage. The isolated Ledger persisted and reopened one proposal and native evaluation on 500 actual WIKI sessions with a fixture reasoner. The production Ledger remains uninitialized. The distinct EODHD scheduler preserved an interrupted run. The separate active-recovery reproduction is tracked in PR #165. |
+| 6. Existing requirements and architecture | The master roadmap is byte-identical to the accepted baseline, including R1–R19, SB1–SB12 and PM1–PM3. Authenticated readback after PR #164 preserved WIKI, ETF, SPY, MSFT and JNJ evidence. |
+| 7. Release and runtime | PRs #162 and #164 passed exact main CI, STANDARD and actual verification. PR #145 passed candidate CI, the source-tagged five-sample backup/restore and schema-100 restart and predecessor readback against released API `85c60c2ca0c7117c9324ec68b598a9ef594c38f6`. The protected WIKI archives supported a cold restore of all 3,722 canonical observations, 183 canonical-only backtests and three evaluations, followed by isolated schema-100 migration and predecessor readback. Draft head `99f13e93ee9e759ed949c1f941ba4e1112f96b3b` passed CI and two further isolated source-tagged restores and schema-100 restart against deployed PR #166, including the 5,506 DIA/ONEQ observations. Draft head `3a6919b552ba414f52882d94fb542e0a8830acfd` passed CI and a further isolated schema-100 restore of both GovInfo revisions against deployed PR #168, preserving all 156 observations and their acquisition times. Draft head `28257cce0a0901b5a0672fe01414c318606d0828` also passed CI and an isolated restore of both GovInfo revisions and the Treasury archive against PR #170. Recovered evidence for candidate `ed921de87f2aee32e8b5e909768da74bc023e8ce` includes exact candidate CI, the composed STANDARD archive over deployed PR #171, 17 targeted tests and an isolated schema-100 restore of 2,511 Alpaca Alphabet observations. Additional protected source-tagged cold restores cover both WIKI research revisions, ten Alpaca SIP datasets, nine Alpaca IEX receipts and 86,256 macro observations. Eight historical WIKI/ETF replays were regenerated exactly from protected inputs. [Remaining recovery scope](architecture/finance/dataset-intake-quarantine.md#protected-replacement-coverage-and-remaining-scope-2026-12-20). The permitted complete production backup and actual migration remain open. PR #175 passed exact main CI, STANDARD and authenticated production readback for the 26,468 source-tagged H.15 observations. The completed restricted EODHD package restored all 408 revisions and 102,720 observations with native dependents, schema 100 restart and exact deployed H.15 predecessor readback. |
+| 8. Cost and authority | The scheduler reports 0 SEK and execution authority NONE. The current delivery reuses the Finance store, scheduler, research API and backtester. |
+
+Learning Ledger preparation verified the retained WIKI AAPL binding (748 sessions, fixed
+500-session evaluation), the retained Qwen3-1.7B model checksum, and six native runtime
+manifest files. The historical cgroup path is no longer provisioned. The released API has
+no recurring authority/profile configuration or model mount. The recorded 30.2-second
+experimental reply does not establish completion within the current 30-second invocation
+limit. On 2026-12-20 the exact deployed PR #171 host reproduced the historical
+inspection and rejected profile identity without a trusted profile. The retained
+model and staged historical worker match their pins. Loader-only checks resolved
+the worker and Haswell backend from the retained bundle in the released image under
+the staging UID. The installed historical unit is inactive with no active
+cgroup; its effective resource settings specify CPU 200%, 4 GiB memory, swap
+disabled and 32 tasks. The unit file contains `MountFlags=private`. Static
+properties and the staged loader check do not prove the final runtime isolation
+or protected journal custody. The effective production API UID and GID are 1654
+with zero permitted, effective and ambient capabilities. Its process has
+`NoNewPrivs=0`, which fails the existing journal protection contract. A
+disposable instance of the same image, with the documented capability drop
+and no-new-privileges settings, reported UID/GID 1654, zero capabilities and
+`NoNewPrivs=1`. That check used no authority, data or model mounts. Production
+configuration, the trusted profile and the protected journal remain open.
+The standing historical operator contract governs the bounded grant and
+journal custody.
+
+Data Foundation remains open. Analysis engine is the next roadmap phase after its data dependencies are satisfied.
+
 ## Finance — bounded WIKI GOOG production verification, 2026-12-12
 
 PR #157 main/API `17729e3c4a7dec4c35190558be770a293f95b89b` passed exact CI

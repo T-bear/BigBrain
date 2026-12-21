@@ -467,24 +467,24 @@ persisted catalog metadata, not a reread of the held price data.
 
 | Google series | Earliest date | Observations | Qualified use or remaining gap |
 | --- | --- | ---: | --- |
-| AAPL | 1980-12-12 | 11,523 | WIKI 748 sessions, Alpaca 2,170 raw sessions, EODHD current. Old interval and split-aware total return remain gaps. |
+| AAPL | 1980-12-12 | 11,523 | WIKI 748 sessions, Alpaca 2,170 raw sessions, EODHD current. The AAPL 4:1 split is issuer-qualified and verified in the production four-session native replay on the exact Alpaca revision. Earlier history and full return accounting remain open. [PR160](https://github.com/T-bear/BigBrain/pull/160) |
 | MSFT | 1986-03-13 | 10,195 | WIKI 748, Alpaca 2,170 raw, EODHD current. Issuer cash dividends verified in the bounded MSFT replay. Old interval remains a gap. |
-| JPM | 1980-01-02 | 11,761 | WIKI 748, Alpaca 2,170 raw, EODHD current. Full cash-action history remains a gap. |
-| JNJ | 1980-01-02 | 11,759 | WIKI 748, Alpaca 2,170 raw, EODHD current. Full cash-action history remains a gap. |
+| JPM | 1980-01-02 | 11,761 | WIKI 748, Alpaca 2,170 raw, EODHD current. The bounded issuer dividend replay is verified in production. Full cash-action history remains a gap. |
+| JNJ | 1980-01-02 | 11,759 | WIKI 748, Alpaca 2,170 raw, EODHD current. The bounded issuer dividend replay is verified in production. Full cash-action history remains a gap. |
 | XOM | 1980-01-02 | 11,763 | WIKI 730, Alpaca 2,170 raw, EODHD current. Full cash-action history remains a gap. |
 | SPY | 1993-01-29 | 8,455 | Alpaca 2,414 raw sessions with scheduled price-only replay, EODHD current. Pre-2016 and total-return coverage remain gaps. |
 | QQQ | 1999-03-10 | 6,894 | Alpaca 2,414 raw sessions with scheduled price-only replay, EODHD current. This ETF cannot replace the Nasdaq Composite level. |
 | IWM | 2000-05-30 | 6,599 | Alpaca 2,414 raw sessions with scheduled price-only replay, EODHD current. Pre-2016 and total-return coverage remain gaps. |
-| GOOG | 2014-03-27 | 3,126 | Public-domain WIKI research revision with 378 verified pre-successor Class C sessions in production. Later coverage and action accounting remain open. |
-| USDSEK | 2003-12-01 | 7,381 | Riksbank SEKUSDPMI revised-history FX, 5,022 persisted since 2006-08-17. Actual API provides 681 earlier observations through 2006-08-16. |
-| EURSEK | 2000-01-03 | 8,397 | Riksbank SEKEURPMI revised-history FX, 5,021 persisted since 2006-08-17. Actual API provides 1,662 earlier observations through 2006-08-16. Existing ECB revision is independently tagged. |
-| EURUSD | 2000-01-03 | 8,355 | ECB EXR.D.USD.EUR.SP00.A revised-history FX, 5,145 persisted since 2006-08-17. ECB lists daily reference rates since 1999-01-04. Earlier import remains open. |
-| GBPSEK | 2003-12-01 | 7,224 | Riksbank SEKGBPPMI: 5,025 observations 2003-12-01–2023-11-24 and 763 observations 2023-11-27–2026-12-11 verified directly. Separate historical revisions by source regime. |
+| GOOG | 2014-03-27 | 3,126 | Public-domain WIKI has 378 verified pre-successor Class C sessions in production. The separate post-successor revision has 306 sessions through 2016-12-19, verified in production after [PR159](https://github.com/T-bear/BigBrain/pull/159). Later prices and action accounting remain open. |
+| USDSEK | 2003-12-01 | 7,381 | Riksbank SEKUSDPMI revised-history FX, 5,022 persisted since 2006-08-17 plus 681 earlier observations in the separate deployed PR156 revision. |
+| EURSEK | 2000-01-03 | 8,397 | Riksbank SEKEURPMI revised-history FX, 5,021 persisted since 2006-08-17 plus 1,662 earlier observations in the separate deployed PR156 revision. Existing ECB revision is independently tagged. |
+| EURUSD | 2000-01-03 | 8,355 | ECB EXR.D.USD.EUR.SP00.A revised-history FX, 5,145 persisted since 2006-08-17 plus 1,988 earlier observations in the separate deployed PR156 revision. |
+| GBPSEK | 2003-12-01 | 7,224 | Riksbank SEKGBPPMI: 5,025 observations 2003-12-01–2023-11-24 and 763 observations 2023-11-27–2026-12-11 deployed in PR156 as separate historical revisions by source regime. |
 | SP500 | 1996-11-18 | 7,487 | FRED SP500 is a close-only price index with a rolling ten-year window and permission requirement. SPY can serve a separately labelled large-cap research proxy. |
-| NASDAQ_COMPOSITE | 1980-01-02 | 11,770 | FRED NASDAQCOM is a copyrighted close-only index candidate marked pre-approval required. Exact index context is open. |
-| DJIA | 1980-01-02 | 11,811 | FRED DJIA is a close-only index with provider copyright/permission restrictions and a limited window. Exact index context is open. |
-| VIX | 2004-04-30 | 5,607 | FRED VIXCLS cites Cboe copyright and permission granted to FRED. Private retention and processing for this use need source-specific evidence. |
-| OMXS30 | 2009-07-17 | 4,238 | No qualified implementation or source. Existing Swedish rate and FX context covers distinct uses. |
+| NASDAQ_COMPOSITE | 1980-01-02 | 11,770 | FRED NASDAQCOM remains a copyrighted index candidate. Alpaca ONEQ supplies 2,753 raw ETF sessions in production for exploratory proxy research. Exact index context remains open. |
+| DJIA | 1980-01-02 | 11,811 | FRED DJIA remains a copyrighted index candidate with a limited window. Alpaca DIA supplies 2,753 raw ETF sessions in production for exploratory proxy research. Exact index context remains open. |
+| VIX | 2004-04-30 | 5,607 | FRED VIXCLS cites Cboe copyright. The [first-party Cboe download](https://www.cboe.com/tradable-products/vix/vix-historical-data/) has personal one-copy rights and [separate restrictions on electronic storage and reuse](https://www.cboe.com/terms/). The existing SPY `volatility.20` feature was verified in production through 2026-12-15 for historical realized-volatility research. The implied-volatility index remains open. |
+| OMXS30 | 2009-07-17 | 4,238 | Nasdaq lists OMXS30 under its [Nordic Classic entitlement](https://indexes.nasdaq.com/Index/Overview/OMXS30). The [GIW interface](https://indexes.nasdaq.com/docs/Nasdaq_Index_Methodology_Guide.pdf#page=11) describes programmatic access for credentialed clients/partners. No corresponding free retention and research entitlement is established. Swedish rate and FX context covers distinct uses. |
 
 The five equity Alpaca intervals are 2016-12-20–2025-08-08 (raw, exploratory only
 except the exact MSFT combined replay). The three ETF intervals are
@@ -583,10 +583,15 @@ legacy GOOG replay. The December PR139 recovery snapshot also carries catalog me
 for all 18 held workbook revisions and both legacy dependency identities. Add that
 existing copy to the retirement scope and keep it outside new copy or restore activity.
 
-[Cboe's website content policy](https://www.cboe.com/use-of-content/) requires advance
-approval for data reuse. Existing `volatility.20` measures realized volatility from
-raw closes and is available as separately labelled research context. It has a different
-definition from VIX implied volatility.
+The [Cboe VIX history page](https://www.cboe.com/tradable-products/vix/vix-historical-data)
+offers daily closing history from 1990. The [website terms](https://www.cboe.com/terms/)
+allow one personal, non-commercial copy under stated conditions and restrict other
+electronic storage, modification and derivative use without prior written consent.
+The [FRED VIXCLS series](https://fred.stlouisfed.org/series/VIXCLS) identifies Cboe
+copyright and FRED's permission. These sources leave reusable local Finance ingestion
+unqualified. No VIX observations were acquired. Existing `volatility.20` measures
+realized volatility from raw closes and is available as separately labelled research
+context. VIX measures implied volatility.
 
 ### Retirement dependencies and migration ordering
 
@@ -608,6 +613,587 @@ checksums, lineage, counts and disposition metadata. A rerun on a qualified sour
 a new identity. Resolve the legacy run and campaign explicitly before requesting final
 deletion authorization, without copying restricted derived price values into an audit record.
 
+Preparatory implementation (2026-12-12): `finance-google-retirement-preview STORE
+WORKBOOK_SOURCE WORKBOOK_SHA256 CSV_SOURCE CSV_SHA256` in the existing Finance host opens
+only an explicitly supplied existing STORE, read-only with `query_only`, before host/configuration
+startup. The source arguments must exactly match persisted source values for the two candidate
+IDs above; hashes use the persisted `sha256:<64 lowercase hex>` format. These are identity
+inputs, not an approval mechanism. Full artifact hashes are not recorded in this section and
+must not be guessed from filenames. It checks catalog/file-reference hash agreement without
+opening raw artifacts. Candidate IDs, original revision/fingerprint/evidence references and
+run/campaign checksums remain unchanged. No source display-name search selects candidates.
+
+One deferred read snapshot covers the shared schema guard (99 or the exact compatible 100
+pilot), metadata identity checks, canonical-promotion references, row counts, feature and native
+backtest lineage, robustness run/source references, shadow references and bounded campaign
+definition/result metadata. Limits are 30 seconds / 50 million SQLite VM steps, 10,000 returned
+metadata rows, 8 MiB cumulative metadata, 256 KiB per JSON field and depth 64. Oversized or
+unsupported metadata is reported, never treated as zero dependencies. Observation values and
+native result/event/fill/curve bodies are not selected; campaign JSON is never emitted wholesale.
+
+Retained configuration check (2026-12-16): the preview can qualify the exact retained native
+backtest configuration relation through read-only `SqliteBlob` access. It excludes the known
+legacy run and reads only the fixed first properties `runId`, `checksum`, `configuration`,
+stopping at the configuration's closing brace. Run ID, checksum and ordered market revision
+IDs must agree with native row metadata. Decoded strings and property names throughout the
+configuration are compared with exact scoped identities. Header reads are independently bounded
+to 2,500 rows, 32 KiB per row and 16 MiB total, with an independent 8 MiB limit for the
+corresponding native row metadata.
+Only a completely supported pass adds `backtest_runs.result_json.configuration:retainedNativeHeaders`
+to checked relations. Unknown layouts, metadata mismatches and limits remain unverified, never
+zero-reference evidence. No full result validation or checksum recomputation is claimed.
+The schema 99 read-only candidate completed this relation on BigBrain without a match.
+An independent bounded reader verified 1,838 retained headers against the same source
+and confirmed zero exact matches. The known held GOOG result and all result bodies were
+outside the native preview. The candidate reported `UnverifiedExtractedWorkbookArtifactReference`
+and a time-budget exception for the direct `feature_values` relation. The previous separate
+bounded metadata pass checked 2,386,755 feature rows with zero direct scoped references.
+The preview still returns `ReviewOnly`, with copy and execution false.
+
+The learning checks compare the native empty governance seed and checksum in SQL without
+selecting the stored snapshot. They verify empty finite-session and recurring-program tables
+from singleton keys alone. A populated or changed root remains unverified.
+
+Output always states `PartialExactRelationsOnly`. Native references outside supported
+configuration headers, embedded manifest/cache references,
+further transitive references and uninspected tables remain explicitly unverified. Source or
+dependency drift is reported without expanding the selected candidates. Exit 0 means the
+supported preview completed without findings, 2 means findings, and 1 means no usable preview;
+none establishes deletion/copy safety. Existing backups (including PR139), raw custody, SQLite
+erasure and final deletion confirmation remain outside this preparatory checkpoint. No execute,
+delete, copy, cleanup, scheduler, schema or rights change is implemented. All replacement gaps
+and PR145 recovery prerequisites below remain in force.
+
+The 2026-12-13 read-only appliance preview on schema 99 matched 18 revisions and 154,345
+stored rows, with zero canonical promotions. The indexed lookup confirmed the legacy GOOG
+run, 6,253 events, one fill, 3,126 curve points, one catalog projection and no pending
+projection. The legacy campaign retained eight source references and 24 completed attempts.
+A broader dependency search did not complete within the preview bounds. The extracted
+workbook has no separate matching candidate-file entry in the database, and the cleanup
+scope still needs independent custody and lineage verification. This receipt authorizes no
+mutation or copy.
+
+#### Bounded synthetic retirement rehearsal — 2026-12-13
+
+[FinanceGoogleRetirementRehearsalTests](../../../tests/BigBrain.Api.Tests/FinanceGoogleRetirementRehearsalTests.cs)
+reuses the preview's generated native fixture, initialized at schema 99 for this run. The
+fixture contains 18 revisions, 154,345 placeholder observations, one native run and one
+24-attempt campaign. It exercises a single source-scoped transaction, commit and injected rollback
+after derived-row removal and immediately before commit. Exact candidate IDs, artifact
+hashes and revision/run/campaign IDs select rows; a similar candidate ID with the same
+source display label survives. Qualified synthetic research and unrelated native rows are
+compared in full, with FK enforcement, `foreign_key_check`, explicit checks for links without
+declared FKs, and native retention-count reconciliation. No runtime deletion path is added.
+The committed fixture enables SQLite `secure_delete` and uses SQLite's truncate
+checkpoint. A generated marker confirmed present before retirement was absent from the
+fixture DB and WAL afterward. This measures the generated SQLite files only.
+Local verification on 2026-12-13: **PASS**, 21/21 focused preview/rehearsal tests.
+
+Covered removal inventory: `dataset_candidates`, `dataset_candidate_files`,
+`dataset_corporate_actions`, `research_dataset_revisions`, `research_dataset_observations`,
+`backtest_runs`, `backtest_events`, `backtest_fills`, `backtest_equity`, `research_campaigns`,
+plus trigger-maintained `backtest_catalog_projection`, `backtest_catalog_pending` and
+`finance_retention_counts`. Unrelated canonical, feature, robustness and shadow sentinels
+remain unchanged. A test-local, serializable receipt retains only source/revision IDs,
+hashes, fingerprints, lineage, counts and run/campaign disposition (24 inconclusive, zero
+robust candidates); price/result bodies, arbitrary JSON and file paths are excluded. This
+proves a metadata representation, not a deployed or durably atomic audit receipt facility.
+
+Separately supplied production metadata reported one matching direct native run among
+1,690 runs, no linked robustness results, no matching sources in 50 feature and 64 robustness
+revision metadata rows, no direct shadow references, no ledger scope/result and zero
+finite/recurring snapshots. A separate bounded read verified 2,386,755 feature-value
+source references against the 18 held revision IDs, with zero matches. The checked
+row count matched the sum in the feature revision headers. No market or feature
+values were selected.
+Embedded result/manifest/cache references, transitive/encoded links and other persisted
+relations remain unverified; preview coverage is still `PartialExactRelationsOnly`.
+File metadata confirmed two package ZIPs and two ready markers in the bound owner drop,
+and two separate single-link staged files per Google candidate in quarantine. The
+database has one candidate-file record per ZIP and no Google corporate-action records.
+The older two logical backup manifests identify NASDAQ-WIKI alone. The prior PR139
+snapshot contains the held Google revision metadata. The 2026-12-14 file metadata check found these four distinct regular staged files.
+Path association for the workbook is additionally corroborated by the existing importer's
+fixed extraction target within the exact candidate directory. The CSV target retains
+its original member filename.
+
+| Candidate | Staged relative path under candidate directory | Bytes |
+| --- | --- | ---: |
+| Workbook | `artifact/BigBrain-GoogleFinance-XLSX-Codex-package.zip` | 5,390,177 |
+| Workbook | `extracted/owner-workbook.xlsx` | 6,064,540 |
+| CSV | `artifact/BigBrain-GOOG-GoogleFinance-drop-package.zip` | 53,488 |
+| CSV | `extracted/googlefinance-goog-raw-daily-ohlcv.csv` | 154,432 |
+
+Each file had one hard link. Read-only custody verification matched both owner-drop
+ZIPs and both staged ZIPs against the persisted package SHA-256. The SHA-256 of
+each staged extracted file matched its corresponding ZIP member, using streaming
+hashes with no file extraction, retained copy or spreadsheet processing.
+
+| Staged extracted file | Verified SHA-256 |
+| --- | --- |
+| `owner-workbook.xlsx` | `ca59dc3440ea148359f83a84d080fdec502041913f07b8dad97790284f9b8b73` |
+| `googlefinance-goog-raw-daily-ohlcv.csv` | `4751bde6f03eabeda859971088a76616283848dd0503c78889de6ffadf5c0934` |
+
+Both owner-drop ready markers are independent zero-byte files. The preview
+finding `UnverifiedExtractedWorkbookArtifactReference` describes the missing
+SQLite artifact-file reference. The independent stream check verifies the
+actual staged file despite that catalog gap. Historical snapshot and filesystem
+disposition remain open.
+
+On the released schema-99 baseline, bounded read-only native JSON checks matched
+one known projection in 1,692 summary rows, the two known candidates in 15
+manifests, and no scoped IDs in 14 validation records and one campaign scorecard.
+Only exact identifier matches were returned. This coverage adds to the direct
+native-column check. Embedded result bodies and transitive or encoded references
+outside those checked fields remain unverified.
+
+On 2026-12-15 there were no exact scoped identifiers in the bounded embedded metadata of
+nine research runs, 18 research experiments, one learning governance row or 67 robustness
+evaluations. Finite/recurring learning and prospective candidate/result tables held no
+payloads in the checked snapshot. The large native backtest-body inventory was stopped to avoid a whole-store read.
+A separate bounded SQLite incremental read checked only the configuration header of all
+1,761 other native runs, excluding the known held run. It cross-checked native IDs,
+checksums and market revision lists against the corresponding columns. The scan read
+approximately 11.1 MB and found no scoped identifier in those configurations. Native
+metrics, events, fills, equity and result-body fields beyond the header were outside
+this read.
+
+The backup path inventory in the Finance volume found the known source-tagged WIKI
+manifests, the two legacy pre-v93 SQLite copies, the restore-staging drill copy, and
+the PR139 snapshot. The PR139 SQLite file had one hard link and was 8,937,517,056 bytes.
+Earlier catalog evidence identifies the held Google revisions inside that snapshot. On
+2026-12-16 the API's Finance volume mount was read-write. The legacy backup parent and
+PR139 directory are owned by the API UID/GID, with modes 0755 and 0700 respectively.
+The snapshot file is owned by that identity with mode 0600. These observed settings
+do not establish protection from the API writer. Preserve the existing snapshot
+pending an eligible replacement and exact disposition. Other custody outside the
+checked Finance paths and effective ACLs remain unverified.
+
+An immutable read-only inventory on 2026-12-17 queried only exact source IDs and
+migration metadata in the four named SQLite snapshots. It selected no
+observation values or result bodies and made no copies.
+
+| Retained SQLite snapshot | Google candidates / revisions / legacy replay | FRED API vintage revisions | FRED revised CSV revision |
+| --- | --- | ---: | ---: |
+| `bb-091-pre-migration-20260817.db` | 0 / table absent / 0 | 2 | 1 |
+| BB-090 `eodhd-market-memory.pre-v93.db` | 0 / table absent / 0 | table absent | table absent |
+| PR139 `market-memory.db` | 2 / 18 / 1 | 2 | 1 |
+| `restore-staging/bb090-closure-drill.db` | 0 / table absent / 0 | 0 | 0 |
+
+All four had one hard link and no adjacent WAL or SHM at inspection.
+The finite PR139 replacement check compared native keys and available stored
+checksums, fingerprints and observation counts against a current read-only
+production snapshot. No PR139-only records or compared identity changes were
+found among 305 canonical revisions, 18 research revisions, four dataset
+candidates, 42 feature revisions, 1,038 backtests, 37 robustness evaluations,
+one campaign, nine macro revisions and ten macro candidates. This establishes
+catalog coverage for those relations as of that check. The protected replacement
+and disposition evidence below supersedes the earlier open recovery check.
+The older snapshot remains in custody.
+An immutable follow-up on 2026-12-20 queried the three exact FRED revision IDs
+and reproduced the Google counts above. BB-091 and PR139 each contain both API
+vintages and the separate revised pack `fred-a98118273a99adc9`. The revised
+pack's import record names the FRED graph CSV endpoint and the retained
+evidence is revised history only.
+The live candidate `fred-candidate-41f1bd87e4079b47` references five single-link
+staged CSVs totalling 932,112 bytes. Their ordered aggregate SHA-256 matched the
+candidate and the revision contains 58,196 observation rows. This used streaming
+hashes and an indexed count without exporting values.
+The [FRED Services terms](https://fred.stlouisfed.org/legal/terms/) restrict
+storage and archiving under the general terms and separately under the API
+terms. Keep both lineages out of newly prepared backup or learning scopes
+pending verified source-specific disposition. The independently acquired BLS
+and Treasury records have their own rights and coverage. These checks cover
+only the four named Finance snapshots. No observation values or result bodies
+were selected, and no files were copied or removed.
+
+#### Retirement decision scope
+
+The workbook selector is the exact current catalog set below. The separate CSV
+candidate has no research revision.
+
+| Symbol | Exact research revision | Observations |
+| --- | --- | ---: |
+| AAPL | `research-2be8e5ba1eed5177` | 11,523 |
+| DJIA | `research-b331cae376e6ba07` | 11,811 |
+| EURSEK | `research-47dc8d7e58ef1d45` | 8,397 |
+| EURUSD | `research-cdb636e8089893bd` | 8,355 |
+| GBPSEK | `research-0e6f681db395214a` | 7,224 |
+| GOOG | `research-a7f1880044c83ede` | 3,126 |
+| IWM | `research-68718f33f3673157` | 6,599 |
+| JNJ | `research-c7e095e457b17576` | 11,759 |
+| JPM | `research-9cffa7a404f8bbc1` | 11,761 |
+| MSFT | `research-6bb25da6cf184406` | 10,195 |
+| NASDAQ_COMPOSITE | `research-e3bb16b754e33afa` | 11,770 |
+| OMXS30 | `research-184f99fc38e72935` | 4,238 |
+| QQQ | `research-3bd374f3e16ab5ad` | 6,894 |
+| SP500 | `research-47786d03b307c393` | 7,487 |
+| SPY | `research-2f345e7310ab29d1` | 8,455 |
+| USDSEK | `research-ac9b03c52dfe1c7b` | 7,381 |
+| VIX | `research-21d1aa170ea0a809` | 5,607 |
+| XOM | `research-77db7bcbd7f2342a` | 11,763 |
+
+The preview records exact candidate-file checksums and a hash of each persisted file
+locator, without emitting the locator. It derives the legacy campaign's four counts
+from the declared disposition and identity fields. Direct experiment-to-robustness
+and experiment-to-run references use native table columns. Embedded result bodies
+remain outside that proof. The sorted metadata scope has a SHA-256 review identity.
+An altered disposition or scope produces a different digest. This identity grants
+neither removal authority nor permission to copy or restore the current store.
+
+The latest native preview verified scope
+`sha256:7ac45d377e42bc6fe077b7c28082500c0d3a99767a7ea00252cd4a37d2237d96`
+on schema 99. The known legacy Google run `backtest-75a9d3296e3f9228` has 6,253
+event rows, one fill, 3,126 equity points and one catalog projection. The single
+known campaign retains 24 completed inconclusive dispositions and zero robust
+results. Metadata proved an empty native Learning Governance seed and zero
+finite/recurring roots. The exact scope also binds the 18 held price revisions,
+both candidates and their checksums. The native feature-values check reached
+its combined read limit. The earlier independent exact feature reference
+check and staged workbook file hash remain separate evidence.
+
+The 2026-12-20 checkpoint resolves row-level feature source IDs before tracing
+dependent backtests and robustness evaluations. The read-only scan has a separate
+budget on the same SQLite snapshot, so reaching it leaves that relation unverified
+while the remaining catalog checks keep their budget. A generated metadata fixture
+proves transitive detection even when a feature header omits the held source.
+An isolated read-only diagnostic on the live store reached the shared metadata-byte
+bound before the final schema inventory. The preview now captures the schema inventory
+before the bounded relations, and a fixture verifies that budget exhaustion preserves
+the known scope and names the unverified relations. The 2,058 live backtest
+market-revision arrays occupy 8,475,516 bytes. Filtering exact lineage references
+inside SQLite kept unrelated arrays out of the matched-metadata budget. Malformed
+metadata remains visible to the bounded verifier. The native header check uses
+its separate 16 MiB allowance for stored lineage metadata and preserves the
+existing limits on reading the result configuration itself. All 37 focused
+preview/rehearsal tests passed.
+
+The updated read-only CLI reproduced the earlier review digest on schema 99.
+It verified 18 held revisions and 154,345 rows, retained backtest and robustness
+lineage, campaign metadata and the retained native configuration headers.
+The current aggregate feature-value relation still hit its bound, and the staged
+workbook still has no extracted-file entry in the candidate catalog. A capped
+relation is reported as unverified. Embedded result bodies and complete backup
+custody remain open. The review grants no retirement, copy or restore authority.
+
+The same-snapshot follow-up checked catalog projection coverage and the four
+native identity/source fields against all 2,058 live backtest rows. It also checked
+the embedded evaluation/plan identities and run references against the relational
+metadata of all 79 live robustness results. No discrepancy was reported. These
+checks return only identifiers of discrepant records, without returning result
+values. The isolated live preview remained `ReviewOnly`, scope
+`sha256:ffb4aa2094a5bf67e38d00c9102d71f55b4cff30299f8cf7eeb5f2b5944aa343`.
+The feature-value scan retained its existing bound. All 45 focused tests passed.
+
+A separate indexed read of the known GOOG run checked its 6,253 event identity
+records in both live Finance and the PR139 archive. Both had 3,127 events with the
+exact held market revision and 3,126 without a market revision. Feature IDs
+matched their native run and sequence numbers matched their native rows. PR139
+predates the catalog projection table. The live catalog had one matching
+projection for that run. A separate bounded inventory sought each distinct
+run ID through the leading column of the three child-table indexes. The live
+snapshot had 2,058 run IDs in each of events, fills and equity. The immutable
+PR139 snapshot had 1,038 in each. Both matched their native backtest sets
+exactly. This covered parent/child identities only. Other retained event
+bodies and unlisted fields remain outside these checks.
+
+A separate bounded snapshot check compared decoded exact JSON keys and strings
+against the two held candidate IDs, 18 revision IDs, known backtest and campaign.
+Both live Finance and PR139 matched only the two expected candidate manifests.
+There were no matches in the 13 live research-run results, 24 experiment
+results, 16 non-null live candidate validations or live campaign scorecard.
+PR139 had empty research-run and experiment tables, plus four candidate
+validations and one campaign scorecard with no matches. The checks returned
+counts and matched native candidate identities only. Other embedded representations
+and archive paths remain unverified.
+
+The preview includes these five exact-reference checks in its read-only snapshot.
+An unparseable value or a breached size or row limit leaves the corresponding
+field unverified. The revision totals now group each of the three tables in one
+query. SQLite's production query plan shows one scan of the canonical
+observations index for all held revision IDs. All 47 focused tests passed.
+After a production attempt returned `IdentitySchemaOrReadBoundNotVerified`,
+two bounded read-only diagnostics executed the same snapshot reader. The
+readback verified schema 99, all five JSON fields, all three revision-count
+relations and 18 held revisions with 154,345 rows. It returned `ReviewOnly`
+with scope `sha256:5842f966affdae9da8dc82527539ef5f3fec44c760da8bd6101ad4ef6ef71194`.
+The feature-value scan reached its bound, and the sole finding was the missing
+workbook candidate-file reference. The independent indexed counts and JSON
+checks above retain their individual scope.
+
+A separate read verified that the staged workbook's checksum matches all 18
+native revision records. It found zero additional candidate-file rows for that
+checksum. The protected WIKI archive still contained the checksummed 3,722
+observations, with no aliases under the live API or Web mounts. The same
+provider-tagged export and host publisher protected the full observed
+canonical-only WIKI replay set in four bounded archives:
+`finance-backup-426265ea1b5fee9a`, `finance-backup-6a037c91a9db2502`,
+`finance-backup-77fd43d2a38321e3` and `finance-backup-a4afc9ebf2d6ca2d`.
+Their manifest identities matched all 183 native backtests and three
+robustness evaluations tied solely to WIKI canonical revision
+`wiki-5713d7dccfa38f56` and feature revision `feature-3833eb92bb641e51`.
+
+A cold-restore rehearsal found that the existing export omitted two
+native companion relations. The same export now serializes the selected
+`revisions` and `revision_price_capabilities` rows, with the original
+timestamps and price-capability metadata. Both were published in the
+protected companion archive `finance-backup-736dc3e7a5f4bb0b`; the
+previous four archives needed no rewrite. Restoring solely from the five
+protected archives into a fresh isolated database reproduced all 3,722
+observations, all 183 backtests and all three evaluations. The native
+foreign-key and integrity checks passed, and the authenticated API read
+`backtest-275b4f68904a4f76` with its original checksum. Each archived
+payload was checked against its manifest. This proof excludes other
+providers and the separate WIKI research-only revisions. A separate verified
+copy of this WIKI-only cold restore then passed the #145 schema-100 migration,
+restart and catalog readback under the installed schema-99 predecessor.
+Native checksums and all 183/3 result identities remained equal. This
+exercises the archived canonical WIKI set; production migration still
+requires the complete permitted backup.
+
+The live API identity had write access to both the PR139 archive file and its parent. That
+archive remains outside the protected replacement proof. The same API identity
+also had write access to the BB-090 pre-v93 and restore-staging files. The
+restore-staging and BB-091 parents were writable and traversable, while the
+BB-091 file itself was not writable. These access probes made no write, delete
+or rename attempt and do not establish replacement custody.
+
+The #145 isolated rehearsal with the expanded #172 pack and one exact
+public-domain WIKI native backtest preserved all 130 observations and the
+WIKI result checksum. After checksum restore and schema-100 migration, the
+predecessor catalog readback and the authenticated replay reproduced the
+isolated analysis, with 77 improving-labor, 19 stable-labor and 29 unknown
+returns. [Early BLS checkpoint](https://github.com/T-bear/BigBrain/pull/172)
+
+A separate read-only projection on the released schema-99 store selected only
+the two named production BLS-GovInfo revisions and the independently
+qualified Treasury revision. With the expanded isolated BLS pack, the
+provider-tagged sample contained 286 BLS observations and 17,514 Treasury
+observations. The checksummed SQLite restore, schema-100 migration, restart,
+predecessor catalog readback and integrity check passed. Candidate, revision
+and observation hashes matched before and after the restore, including the
+original production acquisition timestamps. The authenticated context read
+preserved the April 10 boundary, returned BLS as causal and Treasury as
+exploratory, and retained all 17,514 Treasury observations. This macro-only
+proof leaves complete production archive coverage and protected replacement
+custody open.
+
+#### Protected replacement coverage and remaining scope, 2026-12-20
+
+The production snapshot was compared with the protected WIKI manifests by
+native revision, feature, backtest and robustness IDs. The following
+provider-scoped native recovery artifacts were independently published in
+private host custody. Each restored database was made from the archived
+bytes, not a second production read. The scope was verified against its
+manifest and exercised through isolated schema 100 migration, restart and
+schema-99 predecessor catalog readback. The installed production schema
+remains 99.
+
+| Scope | Protected archive and restored data |
+| --- | --- |
+| WIKI research-only Alphabet Class C | `wiki-research-9c35e876c3df1e23`, two revisions (684 rows), both sealed receipts and two saved backtests verified through the authenticated API. |
+| Alpaca Basic historical SIP raw daily bars | `alpaca-sip-7cb59560022ccc52`, all ten revisions (23,598 rows), ten sealed receipts and one independently bound native backtest. The private local scope follows the existing owner decision and does not settle termination rights. |
+| Alpaca replays with issuer actions | `alpaca-issuer-replays-5317afeea4a25f23`, six saved replays with exact native issuer/SEC action lineage, restored with the SIP companion. The authenticated readback matched the seven saved replay checksums. |
+| Alpaca Basic historical IEX evidence | `alpaca-iex-a916d0684393742e`, nine original daily receipts, seven mapping edges, one mapping manifest and one clock row. Exact owner-accepted policy and receipt checksums verified. Isolated restoration does not activate observation or execution authority. |
+| BLS and Treasury | `public-macro-88ee7fcc67f5f69c`, all three BLS revisions and the single Treasury revision (17,800 observations), four original staged artifacts. Authenticated readback preserved causal BLS and exploratory Treasury separation. |
+| First-party European policy rates | `europe-policy-rates-241916e04f0d2838`, ECB MRR and Riksbank policy rate (11,536 observations), two original staged artifacts. Restored source, series and exploratory class passed authenticated readback. |
+| Exact European reference FX | `europe-reference-fx-1d02ae8a46d73c9a`, three directly sourced ECB revisions and the post-transition Riksbank GBP/SEK revision (13,041 observations), four original staged artifacts. Restored source, series and exploratory class passed authenticated readback. |
+
+These native recovery packages are separate from the BB-085 WIKI JSON
+inventory. The original source artifacts are preserved verbatim with the
+native candidate provenance, source identity and acquisition date. The new
+public/private recovery directories are owner-only. Archive files are
+single-link and read-only, with no ancestor or alias mount in the live API
+or Web containers. No runtime configuration or existing archive changed.
+
+Eight replays outside the stored WIKI/Alpaca backtest archives are recoverable
+from protected inputs. The existing model-free ETF builder was run entirely
+in isolation on the SIP archive, including the three pinned sealed receipts
+at their native quarantine locations. Use as-of `2026-12-11T17:30:00Z` and
+revision-set checksum
+`sha256:63d5408ef48722e42ca89f0fa3b4c2b1952ebce3d2facada46b638db1b8241ff`.
+Its six persisted runs matched the production run IDs, checksums and three
+transient feature identities. The read-only
+`finance-historical-backtest-preview` ran against the WIKI cold restore at
+`2026-12-03T10:40:00Z` with snapshot checksum
+`sha256:ad5db63d5996463ea4ce23a9c28fe53e14aadcd137616dce6267f9bf997c405e`.
+Both historical runs matched the production checksums and feature identity. These paths regenerate their transient
+features. A persistent feature-table row is unnecessary for these eight
+replays. No provider request, scheduler activation or model execution was
+used in these rehearsals.
+
+The private `historical-terminal-abe2c2f7260d7daf` manifest binds the two
+original completed scheduler rows to the same eight run, checksum and feature
+identities. After regenerating the replays on isolated copies, restore each exact
+`terminalOpportunity` into `research_schedule_opportunities` and check its
+`replayIdentities` through the corresponding historical evidence view.
+The native WIKI and ETF views returned both terminal statuses and all eight
+exact results after schema 100 migration, restart and predecessor readback.
+Both rows retain the original RESEARCH / 0 SEK / NONE evidence. The
+private `cadence-evidence-47fbbc5d269e68c4` package separately preserves the
+single BB-088 timestamp/status row. The original columns and values survived
+schema 100 migration, restart and predecessor readback in isolation.
+The test did not require a new copy of EODHD prices or an active cadence.
+
+The 2026-12-20 owner decision authorizes source-tagged protected local
+copies and isolated restore for qualified data under the applicable provider
+terms. The EODHD Free scope is exactly 408 production revisions and 102,720
+observations with the attributable source, research, result, risk and
+operational records. ADR 0028 restricted private handling remains in force.
+Google and Zenodo/Yahoo are excluded. This decision does not authorize
+redistribution or Google destruction.
+
+The restricted package `eodhd-free-0356371926738e9d` completed
+on 2026-12-21. Its manifest verifies 436 artifacts, including all 408
+source payloads and 28 provider-selected native tables. The protected
+restore recovered 408 revisions, 102,720 observations, 410 acquisition
+records, 54 feature revisions, 1,863 backtests, 44,214,778 event rows and
+76 robustness evaluations. It also recovered 24 completed experiments,
+13 terminal research runs, their 63 scheduler opportunities, the linked
+operational evidence, 1,218 shadow predictions, 1,170 outcomes and 1,170
+risk evaluations. It preserved the exact terminal states and left the
+isolated scientific lease empty.
+
+The source-tagged archive passed artifact hashes, SQLite integrity and
+foreign-key checks, isolated schema 99 restore, schema 100 migration,
+restart and predecessor readback. Authenticated EODHD backtest, robustness,
+shadow and risk details matched their native identities. The deployed
+H.15 baseline `3dd24f16b662c9585382f5630fd9567d46f8cc73` also reopened the
+same isolated schema-100 store and returned the same catalog. The package
+is stored outside the live API and Web mounts with owner-only access.
+
+A second isolated read used the previously restored copies together on
+schema 100. The admitted EODHD, WIKI, Alpaca SIP/IEX and public macro sets
+composed with exact native-key conflict checks. The resulting store had
+409 canonical revisions, 106,442 canonical observations, 24,282
+research-only observations, 16 macro revisions with 86,256 observations,
+2,063 backtests, 79 robustness evaluations and 65 terminal scheduler
+opportunities. The existing two WIKI terminal replays and six ETF terminal
+replays were included. The only overlap among the ETF replay sets matched
+the retained run checksum. Foreign-key and authenticated macro context
+checks passed, along with two WIKI result checksums. The combined scope
+excluded held Google and unqualified FRED and Yahoo data. No scientific
+lease or model authority was introduced into the isolated store.
+
+### PR139 exact replacement and disposition, 2026-12-21
+
+The existing combined isolated restore was compared directly with the retained
+8,937,517,056-byte PR139 `market-memory.db`. The catalog-only comparison used one
+read-only transaction per database and selected native identities, available
+stored checksums/fingerprints, counts and selected states. The recovery set was
+not recreated. The PR139 file had one hard link and no adjacent WAL, SHM or
+rollback journal. Its streamed file fingerprint was
+`sha256:186dc024b50f7aaa7ab336ca213ad82c15e2ca8ec90ea98201fa317b33f286d4`.
+The file identity and timestamps were unchanged during hashing. The deployed API
+identity still has write access to the file and its containing directory.
+
+| PR139 relation | Direct comparison with the protected replacement |
+| --- | --- |
+| Canonical market and feature revisions | All 305 market and 42 feature revisions matched on native ID, checksum and counts. |
+| Backtests and robustness | 1,037 of 1,038 backtest checksums and all 37 robustness checksums matched. The excluded backtest is the held Google replay. |
+| Dataset metadata | The WIKI candidate matched on source, archive bytes, archive SHA-256 and canonical binding. The two exact Google candidates and 18 revisions in the retirement selector, one legacy replay and one campaign were absent as intended. Zenodo candidate `zenodo-20192822-v1` remains quarantined. |
+| Macro metadata | Six revisions and six candidate bindings matched the retained source and artifact hashes. The three FRED revisions and linked candidates remain excluded pending the route-specific evidence. ECB candidate `ecb-candidate-cec0507f8bd6b80e` was rejected and has no promoted revision. Live read-only Finance still shows Yahoo retained in manual review and the ECB candidate rejected without a linked revision. |
+| Operational and learning metadata | The singleton governance checksum, all 44 scheduler opportunity IDs and states, all 906 prediction IDs and states, all 858 outcome IDs and their prediction references, and all 858 risk evaluation IDs matched. These are identity and state checks against the existing native payload recovery evidence. |
+
+The file is a mixed-custody retirement candidate. Keep it until the preserved
+FRED lineage has a lawful verified replacement or a documented source-specific
+disposition and the owner separately approves irreversible Google retirement
+for the exact file. The proposed Google scope covers only this named PR139
+database alongside the separately reviewed live and staged Google scope.
+Keep BB-091 and the non-Google backup sets outside the PR139 operation. Before
+any approved removal, recheck the selected file identity, link count, adjacent
+SQLite files and its recovery role. After removal, verify the intended path
+is absent, the protected manifests remain intact and Finance's authenticated
+readback and runtime still pass. No file was copied or removed.
+
+Remaining production recovery gaps in the same inventory:
+
+| Scope | Excluded or unresolved evidence |
+| --- | --- |
+| FRED custody | Three revisions, 58,268 rows, including 72 API-vintage rows. Existing custody remains. The published FRED service and API terms contain route-specific archive restrictions. New copies of the three FRED originals require the applicable exception or permission covering the graph export and the two API vintages. |
+| Excluded candidates | The held Google set is the exact retirement selector above, with its one legacy run and completed campaign. Keep existing copies until authorized disposition. Yahoo remains quarantined, and the one rejected ECB artifact has no promoted revision. |
+| Learning authority | The current store had no prospective candidates/results or active finite/recurring learning sessions. Historical activation still requires the separate trusted profile, protected journal and reserved owner decision. |
+
+Protected package `riksbank-legacy-fx-99807da5d944fc6d` holds five
+owner-authorized Riksbank revisions, 17,411 observations and five original
+source artifacts. The exact native rows and artifacts passed isolated schema
+100 migration, restart and predecessor readback. The restored provenance
+preserves three pre-transition releases and two cross-transition releases. The qualified
+GBP/SEK revision begins on the documented 2023-11-27 transition; publication
+attribution remains Sveriges Riksbank, with the ECB calculation provenance.
+The ECB series metadata identifies the ECB as source for the three exact
+series. [Riksbank source transition](https://www.riksbank.se/en-gb/statistics/interest-rates-and-exchange-rates/retrieving-interest-rates-and-exchange-rates-via-api/faq--the-api-for-interest-rates-and-exchange-rates/)
+· [ECB reuse policy](https://www.ecb.europa.eu/stats/ecb_statistics/governance_and_quality_framework/html/usage_policy.en.html)
+· [ECB EUR/USD series](https://data.ecb.europa.eu/data/datasets/EXR/EXR.D.USD.EUR.SP00.A)
+· [ECB EUR/SEK series](https://data.ecb.europa.eu/data/datasets/EXR/EXR.D.SEK.EUR.SP00.A)
+
+The exact FRED and legacy Riksbank macro revisions are:
+
+| Provider revision | Observations | Source scope |
+| --- | ---: | --- |
+| `fred-5800c2de8f2ef185` | 36 | API vintage |
+| `fred-9300bb944c8c319d` | 36 | API vintage |
+| `fred-a98118273a99adc9` | 58,196 | Graph CSV |
+| `riksbank-59a0bf52c63b994b` | 5,025 | GBP/SEK, pre-transition |
+| `riksbank-6c240515b912e8d4` | 5,021 | EUR/SEK, crosses transition |
+| `riksbank-8831f43793dfc2ed` | 1,662 | EUR/SEK, pre-transition |
+| `riksbank-93257f77777353ae` | 681 | USD/SEK, pre-transition |
+| `riksbank-e886713bdcaad783` | 5,022 | USD/SEK, crosses transition |
+
+The Federal Reserve Board's first-party H.15 SDMX archive provides a
+replacement source for the DFF reference interval. The exact daily series
+`H15/H15/RIFSPFF_N.D` has 26,468 consecutive observations from 1954-07-01
+through 2026-12-17, including all 26,342 dates in the FRED DFF interval
+through 2026-08-13. Protected package `board-h15-effr-4c2627f731a2bcdc`
+binds the Board archive digest to the extracted series and verified readback
+from sealed custody. A disposable Finance store restored the series through
+the native macro writer and as-of reader as `fed-board-h15-d9fa959c33a7bc4e`,
+using the observed acquisition time `2026-12-20T19:36:29.009694Z`. The
+isolated schema 100 migration, restart and predecessor each returned all
+26,468 exact rows as revised-history evidence. The causal and pre-acquisition
+reads returned zero. PR #175 merged as `3dd24f16b662c9585382f5630fd9567d46f8cc73`.
+Exact main CI, STANDARD and authenticated production readback passed. The
+pinned maintenance import promoted all 26,468 rows under `FED-BOARD-H15`.
+The historical cutoff and causal exclusions held, and the saved WIKI
+replay checksum matched its prior evidence. Protected package
+`board-h15-production-4350403a546aa2ec` preserves the promoted revision,
+exact source artifact and original native candidate metadata. Its cold
+restore passed schema 100 migration, restart and deployed H.15 predecessor
+readback. The FRED original keeps its distinct acquisition route, revision
+and custody.
+[Board series](https://www.federalreserve.gov/datadownload/Preview.aspx?pi=400&preview=H15%2FH15%2FRIFSPFF_N.D&rel=H15)
+· [Board reuse policy](https://www.federalreserve.gov/disclaimer.htm)
+· [FRED service and API terms](https://fred.stlouisfed.org/legal/terms/)
+
+The two COMPLETE WIKI originals from the live API's writable backup directory,
+`finance-backup-3b093584173d74f6` and `finance-backup-8b549915b4e4129c`,
+now have byte-identical copies in protected package
+`wiki-originals-58ca3be83a8ba469`. Their 495,977,922 and 495,977,949 byte
+payloads were streamed under the existing owner-authorized WIKI scope using
+the already captured manifest commitments. The sealed copies match the original
+source policy, 3,722 observations, one feature, 183 backtests and three
+robustness identities, and exclude the exact held Google identities.
+The protected split archives remain the exercised native cold restore path.
+The originals remain in the live directory, so original disposition and
+complete H5 cutover remain open.
+
+No complete protected replacement or production migration follows from
+these scoped restores. Keep PR139 and the existing held copies in custody
+until the remaining provider and operational evidence is resolved.
+
+| Item | Proposed disposition | Evidence still needed before irreversible action |
+| --- | --- | --- |
+| Workbook and CSV candidates, 18 research revisions and 154,345 rows | Keep a metadata receipt with candidate/revision IDs, both package checksums, workbook and dataset fingerprints, original provenance, counts and disposition. Remove only the two exact candidates and the rows joined to their scoped revisions. | Reconcile the decision receipt with the exact current baseline. Close relevant embedded lineage across retained records without acquiring held price/result values. |
+| Known native GOOG run and completed campaign | Keep original IDs/checksums and 24-inconclusive/zero-robust disposition. Remove only the scoped native run bodies and projection and the exact campaign bodies. | Verify that retained archives and result caches have no operational dependency on those bodies. |
+| Two ZIPs and two ready markers in the owner drop, two separate ZIP/extracted pairs in quarantine | Bind paths to the respective candidate and retire each confirmed original once. The container drop view is a bind alias. | Re-verify the matched package, extracted-file hashes and ready markers immediately before a confirmed operation. |
+| December PR139 full SQLite snapshot | Preserve in its existing custody during preparation. Replace its recovery role with an eligible, independently protected backup that clears the isolated restore proof. | Resolve source-specific retirement of the exact old snapshot and any independently verified copies. |
+| Unrelated provider data and evidence | Preserve unchanged. Keep Yahoo outside the authorized backup scope. | Verify remaining classes and obtain explicit confirmation for the final irreversible Google scope. |
+
+The intended sequence is exact-scope verification and receipt preservation, separately
+approved source retirement, absence and SQLite storage verification, permitted
+provider-tagged backup, isolated restore, schema-100 migration and predecessor readback.
+A qualified WIKI-only isolated proof can exercise that last path before the full store is eligible.
+
 Use source-scoped maintenance only after replacement and explicit irreversible-action
 approval. Prove the exact retirement set and unrelated row preservation first on generated
 fixtures. Verify storage handling for deleted SQLite pages and WAL via the SQLite API and
@@ -621,7 +1207,12 @@ from this inventory; the live migration ledger remains at 99.
 
 Two bounded AAPL.US probes on the active EODHD Free account returned HTTP 200 on 2026-12-12.
 For 2025-12-15–2026-12-11, dividends returned four entries with currency, ex/record/declaration/
-payment dates and adjusted/raw amount fields; splits returned an empty list. The account
+payment dates and adjusted/raw amount fields; splits returned an empty list. On
+2026-12-16, two further explicit Free endpoint probes returned one issuer-confirmed
+split each: AAPL 4:1 on August 31, 2020, and KLAC 10:1 on June 12, 2026. Each
+bounded probe consumed one call. The account reported its 20-call ceiling, and
+the probes retained no payload or market observation. [Apple SEC notice](https://www.sec.gov/Archives/edgar/data/320193/000032019320000060/a8-kexhibit991q3202062.htm),
+[KLA SEC notice](https://www.sec.gov/Archives/edgar/data/319201/000119312526212093/d116682dex991.htm). The account
 reported the Free 20-call ceiling and the post-probe usage endpoint showed two calls.
 [Plan details](https://eodhd.com/help/plans) and [personal storage terms](https://eodhd.com/help/storage)
 support the fixed free product and private provider-tagged retention. Empty splits establish
@@ -656,6 +1247,17 @@ and no pilot or migration was activated.
 - Reusing the same bytes for a wider cohort would require a distinct candidate/revision decision
   and explicit historical instrument, venue and validity mappings. It must not overwrite or widen
   `wiki-5713d7dccfa38f56`, and no provider may be stitched into another revision.
+- A bounded read of the retained WIKI artifact on 2026-12-17 identified a separate
+  non-survivor candidate, Whole Foods Market (WFM). Its 732 rows cover
+  2014-01-02–2016-12-19, with 16 absent sessions compared with the accepted AAPL
+  calendar, one OHLCV validation failure, zero split flags and eleven dividend
+  flags. The longest complete date window has 197 sessions
+  (2016-03-11–2016-12-19); that count does not establish row-level eligibility
+  for the window. The [issuer annual report](https://www.sec.gov/Archives/edgar/data/865436/000086543616000366/wfm10k2016.htm)
+  provides contemporary identity, and its [2017 Form 8-K](https://www.sec.gov/Archives/edgar/data/865436/000114420417045261/v474128_8k.htm)
+  records the acquisition/delisting. No WFM revision was created. Its absent
+  sessions and cash-action provenance need explicit treatment before replay,
+  and one such sample cannot reconstruct a historical universe.
 - Stooq remains `HUMAN CONFIRMATION REQUIRED`; browser-visible history and technical URLs are not
   entitlement evidence. No access-control challenge may be automated or bypassed.
 - BB-122 confirms that WIKI ticker text and price-date coverage are not historical security
