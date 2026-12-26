@@ -940,9 +940,27 @@ identifies Alphabet Class C GOOG (CUSIP `02079K107`), its 20:1 split, the
 reports the ratio, record date, distribution and expected start of adjusted
 trading on July 18. The already restored Alpaca SIP raw GOOG revision
 `alpaca-sip-history-0b6c984a1e6919e3664bc8510b442445f3967aecac13e3794acffde7d8fc0835`
-contains the July 14, 15, 18 and 19 sessions. That revision remains raw and
-exploratory. Normalization, replay qualification and the separate June 2024
-cash-dividend ex-date are outside this result.
+contains the July 14, 15, 18 and 19 sessions. Its June 7, 10, 11 and 12, 2024
+sessions also cover the first cash dividend. One bounded EODHD Free request
+identified June 10, 2024 in the [provider's ex-date field](https://eodhd.com/financial-apis-blog/new-field-to-dividends-api).
+The record date of June 10, payment date of June 17, and unadjusted USD 0.20
+matched [Alphabet's filing](https://www.sec.gov/Archives/edgar/data/1652044/000165204424000079/goog-20240630.htm).
+The raw revision remains exploratory. No normalization, import or replay
+qualification was applied.
+
+A follow-up read of the same exact retirement selector completed the typed
+robustness-child and campaign dependencies in both stores. Of 2,154 live and
+919 PR139 native robustness run references, none points to the held GOOG replay.
+There were no held identifiers in live robustness windows (221), cost sensitivity
+(455) or parameter sensitivity (210), or in the corresponding PR139 rows
+(119, 185 and 84 respectively). Each store had one campaign. Its definition and
+results referenced the held dataset, but neither contained a link to the held
+replay. The live replay had one SQLite catalog projection and no pending
+projection. The existing delete trigger invalidates these two relations for
+the exact deleted run ID. PR139 predates the catalog projection. The check
+returned only aggregate metadata from read-only snapshots and touched no
+held artifacts. Other retained backtest bodies and external archive copies
+remain outside this dependency check.
 
 A separate read verified that the staged workbook's checksum matches all 18
 native revision records. It found zero additional candidate-file rows for that
