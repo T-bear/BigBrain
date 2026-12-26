@@ -188,9 +188,9 @@ internal sealed partial class FinanceMacroMemory
         if (cutoff > snapshotCutoff) cutoff = snapshotCutoff;
         if (provider == GovInfoMacroArchive.Provider)
         {
-            // The early pack has documented gaps between issues. Earlier packs retain
+            // The 2014 packs have documented gaps between issues. Earlier packs retain
             // their historical final-release cutoff and session-close evaluation.
-            var fresh = vintagePack == GovInfoMacroArchive.Early2014Pack
+            var fresh = GovInfoMacroArchive.UsesPerVintageFreshness(vintagePack)
                 ? observations.Any(row => row.KnowledgeTimeUtc <= cutoff &&
                     session <= DateOnly.FromDateTime(row.KnowledgeTimeUtc.UtcDateTime).AddMonths(1))
                 : session <= DateOnly.FromDateTime(snapshotCutoff.UtcDateTime).AddMonths(1);
