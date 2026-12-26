@@ -921,6 +921,29 @@ The feature-value scan reached its bound, and the sole finding was the missing
 workbook candidate-file reference. The independent indexed counts and JSON
 checks above retain their individual scope.
 
+On 2026-12-26 a separate metadata-only read completed this bounded relation
+check without changing the preview. The exact set of 18 held workbook revisions
+had digest
+`sha256:46cd46e1d9feda0cab92a5200b395f7889f551bf8bc9c0bd3eb31133689892d1`.
+The schema-99 production snapshot had zero exact Google source-revision
+references across all 2,905,371 `feature_values` rows. The immutable PR139
+original was read in place and had zero across all 1,937,187 rows for the
+same exact set. This covers the direct `feature_values.source_revision_id`
+relation in those two snapshots. Other result-body references, candidate-file
+registration, and physical disposition still require their own evidence. The
+production store and the PR139 original were not copied or modified.
+
+As separate first-party replacement-source evidence, [OCC memo 50543](https://infomemo.theocc.com/infomemos?number=50543)
+identifies Alphabet Class C GOOG (CUSIP `02079K107`), its 20:1 split, the
+2022-07-01 record date, 2022-07-15 distribution and 2022-07-18 ex-date.
+[Alphabet's SEC filing](https://www.sec.gov/Archives/edgar/data/1652044/000119312522167375/d294315d8k.htm)
+reports the ratio, record date, distribution and expected start of adjusted
+trading on July 18. The already restored Alpaca SIP raw GOOG revision
+`alpaca-sip-history-0b6c984a1e6919e3664bc8510b442445f3967aecac13e3794acffde7d8fc0835`
+contains the July 14, 15, 18 and 19 sessions. That revision remains raw and
+exploratory. Normalization, replay qualification and the separate June 2024
+cash-dividend ex-date are outside this result.
+
 A separate read verified that the staged workbook's checksum matches all 18
 native revision records. It found zero additional candidate-file rows for that
 checksum. The protected WIKI archive still contained the checksummed 3,722
