@@ -1095,6 +1095,15 @@ identity still has write access to the file and its containing directory.
 | Macro metadata | Six revisions and six candidate bindings matched the retained source and artifact hashes. The three FRED revisions and linked candidates remain excluded pending the route-specific evidence. ECB candidate `ecb-candidate-cec0507f8bd6b80e` was rejected and has no promoted revision. Live read-only Finance still shows Yahoo retained in manual review and the ECB candidate rejected without a linked revision. |
 | Operational and learning metadata | The singleton governance checksum, all 44 scheduler opportunity IDs and states, all 906 prediction IDs and states, all 858 outcome IDs and their prediction references, and all 858 risk evaluation IDs matched. These are identity and state checks against the existing native payload recovery evidence. |
 
+The rejected ECB candidate is now covered by the owner-only package
+`pr139-ecb-rejected-b2d4f531e7f4d288`. An immutable read selected the
+one native ECB metadata row from PR139 by exact provider and candidate ID.
+Its recorded checksum and schema fingerprint matched the prior inventory.
+An isolated SQLite restore reopened the row with its original FAIL /
+REJECTED status and no canonical revision. The rejected provider payload
+remains in its existing custody. The package holds metadata only. PR139's
+file identity and timestamps were unchanged during the check.
+
 The file is a mixed-custody retirement candidate. Keep it until the preserved
 FRED lineage has a lawful verified replacement or a documented source-specific
 disposition and the owner separately approves irreversible Google retirement
