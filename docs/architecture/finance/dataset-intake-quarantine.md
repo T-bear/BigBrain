@@ -712,3 +712,29 @@ STANDARD backup excludes the Finance volume and rejects a production schema
 change. The source-only plan in #145 therefore remains ineligible for
 production execution. Preserve the existing recovery evidence and keep
 both live operations open until each has a permitted, verified recovery path.
+
+On 2026-12-26, a read-only comparison against the protected combined
+restore found an append-only qualified delta through the 2026-12-24 session.
+It spans 32 EODHD Free revisions, 8,056 observations, 32 acquisitions,
+four feature revisions, 280 backtests, 12 robustness evaluations and their
+native dependent rows. It includes four completed research runs, eight
+experiments, six scheduler opportunities and 96 each of predictions,
+outcomes and risk evaluations. Twenty-four new outcomes reference
+older predictions already in the base restore. The selected research-only
+and macro identities and checksums were unchanged.
+
+The protected incremental package `eodhd-free-delta-3190642664da1cce` passed
+artifact digest verification and a native transaction on the previously
+verified schema-100 isolated store. All expected delta counts and foreign
+keys passed. The transaction was rolled back and baseline counts were
+verified. The live scientific lease was outside the package.
+
+A separately restored eligible database with its own path would leave
+the mixed original available in its existing custody. The existing full
+pre-migration snapshot contract still requires its own verified recovery
+evidence. Current Compose pins the Finance database path and the existing
+STANDARD path keeps schema and mount identity stable. The `#145` source plan
+still has `executeSupported=false`. A supported production switch would
+need a verified quiescent cutover and recovery for writes made after the
+switch. The live lease owner was not established. Production switching remains subject to the existing release conditions.
+Irreversible Google retirement still requires the reserved owner decision.
