@@ -815,3 +815,25 @@ original result checksum. The selected pack classified 55 returns as
 low inflation and improving labor and 40 as low inflation and stable
 labor. 282 stayed unknown and rate and curve classifications remained
 unknown. Existing packs retain their original identities.
+
+### Bounded October 2015 BLS archive evidence — 2026-12-26
+
+The explicit `oct-2015` pack adds 26 seasonal CPI-U and all civilian
+workers' unemployment observations. ECONI-2015-10 includes data available
+as of 2015-11-06. GovInfo PREMIS ingestion and MODS record creation both
+date to 2015-11-12. The first eligible boundary is 2015-11-13 05:00 UTC.
+PDF layout and coordinates matched all 26 values. Its SHA-256
+`301000f241435f303b8922aef371af52e307115ff8cf0d0a6dc7b3141ebf5324`
+matched the recorded full-document PREMIS checksum.
+[October PREMIS](https://www.govinfo.gov/metadata/pkg/ECONI-2015-10/premis.xml)
+
+The normalized digest is
+`16428ed0ee57df3e8d1f5595cedf84e30269e68dec1c58daf9cda3adac61a44a`.
+The native import preserved the original acquisition on repeat and
+returned `bls-govinfo-e7115146328f2567`. Protected package
+`bls-govinfo-oct-2015-16428ed0ee57df3e` passed isolated schema 99
+readback. The authenticated WIKI analysis for `backtest-b8b6e17b485cf703`
+kept its original checksum. Of 305 returns, 20 were low inflation and
+improving labor while 285 remained unknown. Rate and curve classifications
+remained unknown. The existing per-issue cutoff and freshness cap preserve
+unknown states outside the approved window.
