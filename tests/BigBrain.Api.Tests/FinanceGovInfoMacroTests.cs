@@ -304,6 +304,36 @@ public sealed class FinanceGovInfoMacroTests : IDisposable
     }
 
     [Fact]
+    public void Mid2015VintagePreservesSummerPublicationGaps()
+    {
+        var memory = Memory();
+        var artifact = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "govinfo-bls-mid-2015.json"));
+        var revision = memory.StageAndPromoteGovInfo(artifact, Acquired, out var count);
+        Assert.Equal(156, count);
+        Assert.Equal(revision, memory.StageAndPromoteGovInfo(artifact, Acquired.AddDays(1)));
+        var pack = GovInfoMacroArchive.Mid2015Pack;
+        var selected = memory.SelectAnalysisSnapshot(MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider, pack);
+        Assert.Equal(revision, selected.Status.LatestRevision);
+        Assert.Equal(156, selected.Observations.Count);
+        Assert.All(selected.Observations, row => Assert.Equal(Acquired, row.AcquiredAtUtc));
+        Assert.Null(memory.SelectAnalysisSnapshot(MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider).Status.LatestRevision);
+
+        DateTimeOffset Boundary(int month, int day) => new(2015, month, day, 4, 0, 0, TimeSpan.Zero);
+        DateTimeOffset[] cutoffs = [Boundary(5, 14), Boundary(6, 12), Boundary(7, 10), Boundary(8, 14), Boundary(9, 15), Boundary(10, 9)];
+        Assert.Equal(cutoffs, selected.Observations.Select(row => row.KnowledgeTimeUtc).Distinct().Order());
+
+        MarketRegime Classify(int month, int day) =>
+            FinanceMacroMemory.RegimeForHistoricalSession(new(2015, month, day), Acquired, selected.Observations,
+                revision, MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider, pack);
+
+        Assert.Equal("UNKNOWN", Classify(5, 13).Labor);
+        Assert.NotEqual("UNKNOWN", Classify(5, 14).Labor);
+        Assert.Equal("UNKNOWN", Classify(8, 12).Inflation);
+        Assert.NotEqual("UNKNOWN", Classify(8, 14).Inflation);
+        Assert.NotEqual("UNKNOWN", Classify(9, 15).Labor);
+    }
+
+    [Fact]
     public void PandemicPackIsAnIndependentVintageWithNoDefaultFallback()
     {
         var memory = Memory();

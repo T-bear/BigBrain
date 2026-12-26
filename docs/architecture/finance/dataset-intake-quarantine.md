@@ -785,3 +785,33 @@ schema 99. The authenticated WIKI analysis preserved the original backtest
 checksum. Of 377 returns, 20 were low inflation and improving labor,
 38 low inflation and stable labor, and 319 stayed unknown. Rates and curve
 remained unknown. The other archive selectors retain their prior identities.
+
+
+### Bounded mid-2015 BLS archive evidence — 2026-12-26
+
+The explicit `mid-2015` pack adds 156 CPI-U and all civilian workers'
+unemployment observations. The PDF SHA-256 matched PREMIS, original
+ingestion dates matched MODS, and PDF layout and coordinates matched all
+selected seasonal observations. The archive cutoff remains the next New
+York midnight after ingestion, with the established one-month freshness
+limit and no fallback when an issue is unavailable.
+
+| Issue | Data as of | PREMIS ingestion | First eligible boundary UTC | PDF SHA-256 |
+| --- | --- | --- | --- | --- |
+| [ECONI-2015-04](https://www.govinfo.gov/metadata/pkg/ECONI-2015-04/premis.xml) | 2015-05-08 | 2015-05-13 | 2015-05-14T04:00:00+00:00 | `6d64ce73f787303291ebe7bf39c424c9b949bf19c8dd198a20455a50e8fc3990` |
+| [ECONI-2015-05](https://www.govinfo.gov/metadata/pkg/ECONI-2015-05/premis.xml) | 2015-06-05 | 2015-06-11 | 2015-06-12T04:00:00+00:00 | `9698368b5417546396356389dba3cd2e4a0a5d271c764f4e66a50e8024914abb` |
+| [ECONI-2015-06](https://www.govinfo.gov/metadata/pkg/ECONI-2015-06/premis.xml) | 2015-07-02 | 2015-07-09 | 2015-07-10T04:00:00+00:00 | `d854bfb9d4fe81b64857f8ab7ff78f7f424e7d497fe2fe5cad45d7f3f331b9bf` |
+| [ECONI-2015-07](https://www.govinfo.gov/metadata/pkg/ECONI-2015-07/premis.xml) | 2015-08-07 | 2015-08-13 | 2015-08-14T04:00:00+00:00 | `efc06f5af10c89ada94472e3c4f237ea5549e4de99b9b4bc6b1461552bdfad94` |
+| [ECONI-2015-08](https://www.govinfo.gov/metadata/pkg/ECONI-2015-08/premis.xml) | 2015-09-04 | 2015-09-14 | 2015-09-15T04:00:00+00:00 | `90125747b53ea66a5646c8526f5d4d9dacecb851da8e9a462b09d07f9b055181` |
+| [ECONI-2015-09](https://www.govinfo.gov/metadata/pkg/ECONI-2015-09/premis.xml) | 2015-10-02 | 2015-10-08 | 2015-10-09T04:00:00+00:00 | `bbe0e9966c41b251b5db5a038effcf4fa716d14ea32fc29a5467b16c3d112436` |
+
+The normalized digest is
+`9f939e0ed732a80c33f4bbdf061a4252fcb38202683f5fca430385149ffba6fd`.
+Exact isolated import and restart readback preserved revision
+`bls-govinfo-3cfd3eac49e5b976` and the original acquisition time.
+Owner-only package `bls-govinfo-mid-2015-9f939e0ed732a80c` passed
+isolated schema 99 recovery. Authenticated WIKI readback kept the
+original result checksum. The selected pack classified 55 returns as
+low inflation and improving labor and 40 as low inflation and stable
+labor. 282 stayed unknown and rate and curve classifications remained
+unknown. Existing packs retain their original identities.
