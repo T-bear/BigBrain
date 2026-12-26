@@ -15,6 +15,8 @@ internal static class GovInfoMacroArchive
     internal const string Early2014Pack = "2013-2014";
     internal const string Summer2014Pack = "summer-2014";
     internal const string Late2014Pack = "late-2014";
+    internal const string Q12015Pack = "q1-2015";
+    private const string Q12015Sha256 = "1aa58c3b87f73d32b33b5ce80ce2ab5d3cd8c82ba8f9e6b4c946bba86d32443e";
     private const string Late2014Sha256 = "d01a63cb890bb03e7a50bc92adce26c14b80c4d239a3fcf099afd18fc942acb3";
     private const string Summer2014Sha256 = "54c8b9ff451adf0be5f6656df304a67217a796f110423e30d2c6b14eb6f0e9bb";
     private const string Early2014Sha256 = "b0693277243eed2e97b3d3766c6e69b3d8525f46cf1a06468ed4232a1fcedba0";
@@ -26,6 +28,7 @@ internal static class GovInfoMacroArchive
         Early2014Pack => Early2014Sha256,
         Summer2014Pack => Summer2014Sha256,
         Late2014Pack => Late2014Sha256,
+        Q12015Pack => Q12015Sha256,
         _ => null
     };
 
@@ -36,12 +39,13 @@ internal static class GovInfoMacroArchive
         Early2014Sha256 => Early2014Pack,
         Summer2014Sha256 => Summer2014Pack,
         Late2014Sha256 => Late2014Pack,
+        Q12015Sha256 => Q12015Pack,
         _ => null
     };
 
     internal static string CandidateId(string digest) => "bls-govinfo-candidate-" + digest[..16];
     internal const string Limitation = "Dated published BLS table vintages only; no initial-release coverage. Knowledge starts at the next New York midnight after the documented GovInfo archive date, bounded by session close. Missing series and sessions beyond one month after the final archive boundary remain unknown; no strategy or training authority.";
-    internal static bool UsesPerVintageFreshness(string? pack) => pack is Early2014Pack or Summer2014Pack or Late2014Pack;
+    internal static bool UsesPerVintageFreshness(string? pack) => pack is Early2014Pack or Summer2014Pack or Late2014Pack or Q12015Pack;
     internal static string AnalysisLimitation(string? pack) => UsesPerVintageFreshness(pack)
         ? Limitation.Replace("final archive boundary", "latest eligible archive boundary", StringComparison.Ordinal)
         : Limitation;
@@ -145,6 +149,7 @@ internal sealed partial class FinanceMacroMemory
                 GovInfoMacroArchive.Early2014Pack => new[] { "2013-12", "2014-01", "2014-03", "2014-04", "2014-05" },
                 GovInfoMacroArchive.Summer2014Pack => new[] { "2014-06", "2014-07", "2014-08", "2014-09" },
                 GovInfoMacroArchive.Late2014Pack => new[] { "2014-10", "2014-11", "2014-12" },
+                GovInfoMacroArchive.Q12015Pack => new[] { "2015-01", "2015-02", "2015-03" },
                 _ => []
             };
             var providerUrl = issues.Length == 0 ? "https://www.govinfo.gov/" :

@@ -272,6 +272,38 @@ public sealed class FinanceGovInfoMacroTests : IDisposable
     }
 
     [Fact]
+    public void FirstQuarter2015UsesVerifiedArchiveBoundariesAcrossDaylightSaving()
+    {
+        var memory = Memory();
+        var artifact = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "govinfo-bls-q1-2015.json"));
+        var revision = memory.StageAndPromoteGovInfo(artifact, Acquired, out var count);
+        Assert.Equal(78, count);
+        Assert.Equal(revision, memory.StageAndPromoteGovInfo(artifact, Acquired.AddDays(1)));
+        var pack = GovInfoMacroArchive.Q12015Pack;
+        var selected = memory.SelectAnalysisSnapshot(MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider, pack);
+        Assert.Equal(revision, selected.Status.LatestRevision);
+        Assert.Equal(78, selected.Observations.Count);
+        Assert.All(selected.Observations, row => Assert.Equal(Acquired, row.AcquiredAtUtc));
+        Assert.Null(memory.SelectAnalysisSnapshot(MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider).Status.LatestRevision);
+        var cutoffs = new DateTimeOffset[]
+        {
+            new(2015, 2, 14, 5, 0, 0, TimeSpan.Zero),
+            new(2015, 3, 12, 4, 0, 0, TimeSpan.Zero),
+            new(2015, 4, 10, 4, 0, 0, TimeSpan.Zero)
+        };
+        Assert.Equal(cutoffs, selected.Observations.Select(row => row.KnowledgeTimeUtc).Distinct().Order());
+
+        MarketRegime Classify(DateOnly session) =>
+            FinanceMacroMemory.RegimeForHistoricalSession(session, Acquired, selected.Observations,
+                revision, MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider, pack);
+
+        Assert.Equal("UNKNOWN", Classify(new(2015, 2, 13)).Labor);
+        Assert.NotEqual("UNKNOWN", Classify(new(2015, 2, 17)).Labor);
+        Assert.NotEqual("UNKNOWN", Classify(new(2015, 4, 10)).Inflation);
+        Assert.Equal("UNKNOWN", Classify(new(2015, 5, 11)).Inflation);
+    }
+
+    [Fact]
     public void PandemicPackIsAnIndependentVintageWithNoDefaultFallback()
     {
         var memory = Memory();

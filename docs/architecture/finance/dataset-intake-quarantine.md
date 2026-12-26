@@ -761,3 +761,27 @@ labor, and rates and yield curve were unknown throughout. The original
 backtest checksum matched and the archive was unchanged. Each issue starts
 after its own ingestion with the same one-month freshness bound. Existing
 pack identities remain independent and FRED remains passivated.
+
+### Bounded first-quarter 2015 BLS archive evidence — 2026-12-26
+
+The explicit `q1-2015` pack adds 78 seasonal CPI-U and all civilian
+workers' unemployment observations. Full-document SHA-256 matched the
+GovInfo PREMIS records and the ingestion dates matched MODS. PDF layout
+and coordinate extraction independently matched every selected value.
+The first eligible cutoff is the next New York midnight after ingestion.
+
+| Issue | Data as of | PREMIS ingestion | First eligible boundary UTC | PDF SHA-256 |
+| --- | --- | --- | --- | --- |
+| [January](https://www.govinfo.gov/metadata/pkg/ECONI-2015-01/premis.xml) | 2015-02-06 | 2015-02-13 | 2015-02-14 05:00 | `44d407d9f4ac9828903c65407e326319c6e8060480f13b08aa1a9364a328322d` |
+| [February](https://www.govinfo.gov/metadata/pkg/ECONI-2015-02/premis.xml) | 2015-03-06 | 2015-03-11 | 2015-03-12 04:00 | `9efdc2db9e1a21a58b20365ad4d50620afbe225ad16321f3f1d1728db07bfcca` |
+| [March](https://www.govinfo.gov/metadata/pkg/ECONI-2015-03/premis.xml) | 2015-04-03 | 2015-04-09 | 2015-04-10 04:00 | `e125f5e9a34641d70d2c143e692a06959daf8f8fb862e2e847aa47ec5b44c6ba` |
+
+The normalized digest is
+`1aa58c3b87f73d32b33b5ce80ce2ab5d3cd8c82ba8f9e6b4c946bba86d32443e`.
+Two isolated imports returned `bls-govinfo-170137cc481dd9ab` with the original
+acquisition time. The owner-only recovery package
+`bls-govinfo-q1-2015-1aa58c3b87f73d32` passed exact row readback from
+schema 99. The authenticated WIKI analysis preserved the original backtest
+checksum. Of 377 returns, 20 were low inflation and improving labor,
+38 low inflation and stable labor, and 319 stayed unknown. Rates and curve
+remained unknown. The other archive selectors retain their prior identities.
