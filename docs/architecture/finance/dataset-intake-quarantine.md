@@ -705,3 +705,29 @@ STANDARD backup excludes the Finance volume and rejects a production schema
 change. The source-only plan in #145 therefore remains ineligible for
 production execution. Preserve the existing recovery evidence and keep
 both live operations open until each has a permitted, verified recovery path.
+
+### GovInfo BLS summer and early autumn 2014 vintages
+
+The explicit `summer-2014` pack adds 104 observations in the seasonally
+adjusted all-items CPI-U and all civilian workers' unemployment rate. PDF
+layout and coordinate extraction independently matched each value. The
+full-document PDF digests match GovInfo PREMIS. The contemporaneous
+ingestion date also matches MODS. PREMIS records an October 2022 access
+reprocessing event for these issues, as it does for the previously
+admitted May issue. The current PDF fixity and the archive ingestion dates
+are recorded separately. [BLS rights](https://www.bls.gov/bls/linksite.htm)
+· [GovInfo rights](https://www.govinfo.gov/about/policies)
+
+| Issue | Data as of | PREMIS ingestion | First eligible boundary UTC | PDF SHA-256 |
+| --- | --- | --- | --- | --- |
+| [June](https://www.govinfo.gov/metadata/pkg/ECONI-2014-06/premis.xml) | 2014-07-03 | 2014-07-10 | 2014-07-11 04:00 | `22ad1fbfcbfa1f4b898737e0e2aaa2eb636f2c84e14a6c88a76561473d192ad3` |
+| [July](https://www.govinfo.gov/metadata/pkg/ECONI-2014-07/premis.xml) | 2014-08-05 | 2014-08-08 | 2014-08-09 04:00 | `e8c96a8e318708a9f663a937f9a6925821b02647ffb3197ef3a461c2b47ee3de` |
+| [August](https://www.govinfo.gov/metadata/pkg/ECONI-2014-08/premis.xml) | 2014-09-05 | 2014-09-11 | 2014-09-12 04:00 | `212055efa1bad14de8c8f2db153e223f2839cb1ccd74e23ed2c0cc7b0c33c3da` |
+| [September](https://www.govinfo.gov/metadata/pkg/ECONI-2014-09/premis.xml) | 2014-10-03 | 2014-10-09 | 2014-10-10 04:00 | `1c5e5c985228a8ac329d29baef612d51e4cb8ccdb51ab17723b4775029e74f76` |
+
+The normalized digest is
+`54c8b9ff451adf0be5f6656df304a67217a796f110423e30d2c6b14eb6f0e9bb`.
+Each session uses the one-month freshness limit of its latest eligible issue.
+The first boundary, gaps between issues and cutoff after the last eligible
+issue keep their unknown classifications. The three earlier pack selectors
+and their existing persisted identities retain their separate scope.

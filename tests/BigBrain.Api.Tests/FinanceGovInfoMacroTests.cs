@@ -198,6 +198,43 @@ public sealed class FinanceGovInfoMacroTests : IDisposable
     }
 
     [Fact]
+    public void Summer2014VintageKeepsPublicationGapsAndSourceLineage()
+    {
+        var memory = Memory();
+        var artifact = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "govinfo-bls-summer-2014.json"));
+        var revision = memory.StageAndPromoteGovInfo(artifact, Acquired, out var count);
+        Assert.Equal(104, count);
+        Assert.Equal(revision, memory.StageAndPromoteGovInfo(artifact, Acquired.AddDays(1)));
+        Assert.Null(memory.SelectAnalysisSnapshot(MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider).Status.LatestRevision);
+        var pack = GovInfoMacroArchive.Summer2014Pack;
+        var selected = memory.SelectAnalysisSnapshot(MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider, pack);
+        Assert.Equal(revision, selected.Status.LatestRevision);
+        Assert.Equal(104, selected.Observations.Count);
+        Assert.All(selected.Observations, row => Assert.Equal(Acquired, row.AcquiredAtUtc));
+        string[] expectedBoundaries =
+        [
+            "2014-07-11T04:00:00.0000000+00:00", "2014-08-09T04:00:00.0000000+00:00",
+            "2014-09-12T04:00:00.0000000+00:00", "2014-10-10T04:00:00.0000000+00:00"
+        ];
+        Assert.Equal(expectedBoundaries, selected.Observations.Select(row => row.KnowledgeTimeUtc).Distinct().Order().Select(at => at.ToString("O", CultureInfo.InvariantCulture)));
+        var source = Assert.IsType<string>(Scalar("SELECT source_url FROM macro_candidates WHERE canonical_revision_id IS NOT NULL"));
+        const string archive = "https://www.govinfo.gov/app/details/ECONI-2014-";
+        Assert.Equal(archive + "06;" + archive + "07;" + archive + "08;" + archive + "09", source);
+
+        MarketRegime Classify(int month, int day) =>
+            FinanceMacroMemory.RegimeForHistoricalSession(new(2014, month, day), Acquired,
+                selected.Observations, revision, MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider, pack);
+
+        Assert.Equal("UNKNOWN", Classify(7, 10).Labor);
+        Assert.NotEqual("UNKNOWN", Classify(7, 11).Labor);
+        Assert.Equal("UNKNOWN", Classify(9, 10).Inflation);
+        Assert.NotEqual("UNKNOWN", Classify(9, 12).Inflation);
+        Assert.Equal("UNKNOWN", Classify(11, 12).Labor);
+        Assert.Empty(memory.Snapshot().Observations);
+        Assert.Throws<ArgumentException>(() => memory.SelectAnalysisSnapshot(MacroEvidenceClass.RevisedHistoryExploratory, GovInfoMacroArchive.Provider, pack));
+    }
+
+    [Fact]
     public void PandemicPackIsAnIndependentVintageWithNoDefaultFallback()
     {
         var memory = Memory();
