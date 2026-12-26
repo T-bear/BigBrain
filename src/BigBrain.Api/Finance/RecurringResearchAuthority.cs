@@ -36,11 +36,20 @@ internal sealed class RecurringResearchAuthority
         var finance = configuration.GetSection(EodhdFinanceOptions.Section).Get<EodhdFinanceOptions>() ?? new();
         var lifecycle = configuration.GetSection(BigBrain.Api.SystemRecovery.SystemRecoveryOptions.SectionName)
             .Get<BigBrain.Api.SystemRecovery.SystemRecoveryOptions>() ?? new();
-        foreach (var root in new[] { Path.GetDirectoryName(Path.GetFullPath(finance.DatabasePath))!,
-            Path.GetDirectoryName(Path.GetFullPath(lifecycle.DatabasePath))! })
+        var recovery = configuration.GetSection(FinanceDataProtectionOptions.Section)
+            .Get<FinanceDataProtectionOptions>() ?? new();
+        string[] recoveryRoots =
+        [
+            Path.GetDirectoryName(Path.GetFullPath(finance.DatabasePath))!,
+            Path.GetDirectoryName(Path.GetFullPath(lifecycle.DatabasePath))!,
+            recovery.BackupDirectory,
+            recovery.RestoreStagingDirectory
+        ];
+        foreach (var root in recoveryRoots)
         {
             var relative = Path.GetRelativePath(root, path);
-            if (relative != ".." && !relative.StartsWith("../", StringComparison.Ordinal) && !Path.IsPathFullyQualified(relative))
+            if (relative != ".." && !relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) &&
+                !Path.IsPathFullyQualified(relative))
                 throw new RecurringResearchReconciliationRequiredException();
         }
         return new(() => ProtectedAppendJournal.Open(path), checksum);
