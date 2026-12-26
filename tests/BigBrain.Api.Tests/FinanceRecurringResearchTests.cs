@@ -301,6 +301,32 @@ public sealed class FinanceRecurringResearchTests
         Assert.Throws<RecurringResearchReconciliationRequiredException>(() => RecurringResearchAuthority.FromConfiguration(config));
     }
 
+    [Theory]
+    [InlineData("BackupDirectory")]
+    [InlineData("RestoreStagingDirectory")]
+    public void ProductionAuthorityRejectsPathsInConfiguredRecoveryDirectories(string option)
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"authority-paths-{Guid.NewGuid():N}");
+        var recovery = Path.Combine(root, "recovery");
+        var checksum = "sha256:" + new string('a', 64);
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Finance:Eodhd:DatabasePath"] = Path.Combine(root, "finance", "finance.db"),
+            ["SystemRecovery:DatabasePath"] = Path.Combine(root, "lifecycle", "lifecycle.db"),
+            ["Finance:DataProtection:" + option] = recovery,
+            ["Finance:RecurringAuthority:JournalPath"] = Path.Combine(recovery, "nested", "authority.jsonl"),
+            ["Finance:RecurringAuthority:EnrollmentChecksum"] = checksum,
+            ["Finance:RecurringAuthority:RestoreBoundaryDecision"] = "fixture:restore-exclusion"
+        }).Build();
+
+        Assert.Throws<RecurringResearchReconciliationRequiredException>(() => RecurringResearchAuthority.FromConfiguration(config));
+        config["Finance:RecurringAuthority:JournalPath"] = recovery;
+        Assert.Throws<RecurringResearchReconciliationRequiredException>(() => RecurringResearchAuthority.FromConfiguration(config));
+
+        config["Finance:RecurringAuthority:JournalPath"] = Path.Combine(root, "recovery-witness", "authority.jsonl");
+        Assert.NotNull(RecurringResearchAuthority.FromConfiguration(config));
+    }
+
     [Fact]
     public void AuthorityProtectionRequiresRootCustodyAppendFlagAndNoReplacementAccess()
     {
