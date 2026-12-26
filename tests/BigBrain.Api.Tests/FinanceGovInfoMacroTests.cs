@@ -363,6 +363,41 @@ public sealed class FinanceGovInfoMacroTests : IDisposable
     }
 
     [Fact]
+    public void Continuity2016VintageKeepsActualPublicationAndFreshnessBoundaries()
+    {
+        var memory = Memory();
+        var artifact = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "govinfo-bls-2016-continuity.json"));
+        var revision = memory.StageAndPromoteGovInfo(artifact, Acquired, out var count);
+        Assert.Equal(260, count);
+        Assert.Equal(revision, memory.StageAndPromoteGovInfo(artifact, Acquired.AddDays(1)));
+        var pack = GovInfoMacroArchive.Continuity2016Pack;
+        var selected = memory.SelectAnalysisSnapshot(MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider, pack);
+        Assert.Equal(revision, selected.Status.LatestRevision);
+        Assert.Equal(260, selected.Observations.Count);
+        Assert.All(selected.Observations, row => Assert.Equal(Acquired, row.AcquiredAtUtc));
+        Assert.Null(memory.SelectAnalysisSnapshot(MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider).Status.LatestRevision);
+
+        DateTimeOffset Boundary(int month, int day, int hour = 4) => new(2016, month, day, hour, 0, 0, TimeSpan.Zero);
+        DateTimeOffset[] cutoffs =
+        [
+            Boundary(3, 11, 5), Boundary(4, 8), Boundary(5, 12), Boundary(6, 9), Boundary(7, 14),
+            Boundary(8, 12), Boundary(9, 13), Boundary(10, 15), Boundary(11, 10, 5), Boundary(12, 13, 5)
+        ];
+        Assert.Equal(cutoffs, selected.Observations.Select(row => row.KnowledgeTimeUtc).Distinct().Order());
+
+        MarketRegime Classify(int month, int day) =>
+            FinanceMacroMemory.RegimeForHistoricalSession(new(2016, month, day), Acquired, selected.Observations,
+                revision, MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider, pack);
+
+        Assert.Equal("UNKNOWN", Classify(3, 10).Labor);
+        Assert.NotEqual("UNKNOWN", Classify(3, 11).Labor);
+        Assert.Equal("UNKNOWN", Classify(7, 11).Inflation);
+        Assert.NotEqual("UNKNOWN", Classify(7, 14).Inflation);
+        Assert.Equal("UNKNOWN", Classify(12, 12).Labor);
+        Assert.NotEqual("UNKNOWN", Classify(12, 13).Labor);
+    }
+
+    [Fact]
     public void PandemicPackIsAnIndependentVintageWithNoDefaultFallback()
     {
         var memory = Memory();

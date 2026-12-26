@@ -1346,7 +1346,7 @@ def active_recovery_source_plan(revision):
 SUMMER_GOVINFO_BASE = '75bdd78d0373c057ff5f4efc4cd80c0faabc5491'
 SUMMER_GOVINFO_BLOBS = {
     'src/BigBrain.Api/Finance/FinanceMacroMemory.cs': {'beforeBlob': 'd4c3b3e1c9d34080cc74ff87e00cfb1a11cffd35', 'afterBlob': '11f4bb86077a484962df39cd8cdf04116352e9e9'},
-    'src/BigBrain.Api/Finance/GovInfoMacroArchive.cs': {'beforeBlob': '99047c6501459edf5e60442f2c3278432018f89c', 'afterBlob': '59c57ccfd5623b85787f52342abf84062f7a28aa'},
+    'src/BigBrain.Api/Finance/GovInfoMacroArchive.cs': {'beforeBlob': '99047c6501459edf5e60442f2c3278432018f89c', 'afterBlob': 'c0c3c51ad62cdbe4f801094bce25fee287f12698'},
 }
 
 

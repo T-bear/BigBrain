@@ -837,3 +837,45 @@ kept its original checksum. Of 305 returns, 20 were low inflation and
 improving labor while 285 remained unknown. Rate and curve classifications
 remained unknown. The existing per-issue cutoff and freshness cap preserve
 unknown states outside the approved window.
+
+
+### Bounded March–December 2016 BLS archive evidence — 2026-12-26
+
+The explicit `2016-continuity` pack adds 260 CPI-U and all civilian
+workers' unemployment observations. Full-document SHA-256 matched PREMIS,
+ingestion dates matched MODS, and PDF layout and coordinates matched every
+selected seasonal observation. Each issue's exact identity, source URL and
+publication boundary are pinned in the normalized artifact. The one-month
+freshness rule keeps the archive's publication gaps visible.
+
+| Issue | Data as of | PREMIS ingestion | First eligible boundary UTC | PDF SHA-256 |
+| --- | --- | --- | --- | --- |
+| [ECONI-2016-02](https://www.govinfo.gov/metadata/pkg/ECONI-2016-02/premis.xml) | 2016-03-04 | 2016-03-10 | 2016-03-11T05:00:00+00:00 | `e6162eec80f9432ac06a3679050515e9da8d8f7dca4cc94ecd45d9af75816185` |
+| [ECONI-2016-03](https://www.govinfo.gov/metadata/pkg/ECONI-2016-03/premis.xml) | 2016-04-04 | 2016-04-07 | 2016-04-08T04:00:00+00:00 | `9848dea895d8d66fa02c1ccf655ddf489a050e3c6954f6f73d55a1a38e051f6f` |
+| [ECONI-2016-04](https://www.govinfo.gov/metadata/pkg/ECONI-2016-04/premis.xml) | 2016-05-06 | 2016-05-11 | 2016-05-12T04:00:00+00:00 | `6ea9516b7eac275a1c9b03e6db1d255b7b87deefb8b5f581366e4de42f0dd112` |
+| [ECONI-2016-05](https://www.govinfo.gov/metadata/pkg/ECONI-2016-05/premis.xml) | 2016-06-03 | 2016-06-08 | 2016-06-09T04:00:00+00:00 | `74e690daa12e45e6df0ff8188cf2c4f3cb07fa664766b859efd95f7e69e6c123` |
+| [ECONI-2016-06](https://www.govinfo.gov/metadata/pkg/ECONI-2016-06/premis.xml) | 2016-07-08 | 2016-07-13 | 2016-07-14T04:00:00+00:00 | `764cb9e75726f6cbbad2aef5a76f03f71fe1ad5861fbb8633471711b8674bcbd` |
+| [ECONI-2016-07](https://www.govinfo.gov/metadata/pkg/ECONI-2016-07/premis.xml) | 2016-08-05 | 2016-08-11 | 2016-08-12T04:00:00+00:00 | `3eedc8f4a478a91820333feb9a958ac661a5453c5ef0be8d392a1b4a84602d27` |
+| [ECONI-2016-08](https://www.govinfo.gov/metadata/pkg/ECONI-2016-08/premis.xml) | 2016-09-02 | 2016-09-12 | 2016-09-13T04:00:00+00:00 | `309946fa23c1ccc419d69ecf858737389cf502ff7f86b1a02779182833ccc5ce` |
+| [ECONI-2016-09](https://www.govinfo.gov/metadata/pkg/ECONI-2016-09/premis.xml) | 2016-10-07 | 2016-10-14 | 2016-10-15T04:00:00+00:00 | `7cae4515ca6344ab859904a96ab3bb417b69fe0d896e31b69d39b952b6cd0ef1` |
+| [ECONI-2016-10](https://www.govinfo.gov/metadata/pkg/ECONI-2016-10/premis.xml) | 2016-11-04 | 2016-11-09 | 2016-11-10T05:00:00+00:00 | `51f5bc36bfe3ab55e0760d012656531f874143ed8f2044353db5f8a943be6d01` |
+| [ECONI-2016-11](https://www.govinfo.gov/metadata/pkg/ECONI-2016-11/premis.xml) | 2016-12-06 | 2016-12-12 | 2016-12-13T05:00:00+00:00 | `f828e7dab32637a8cb1b12aa0ec8219fb8f7e45e06df9be33dc9b1135f94f142` |
+
+The normalized digest is
+`4550765521483bc138cc2fb62d083b5a4dad60edb98bf7792dc9b28e97b3e2f2`.
+The native import preserved acquisition time on repeat and returned
+`bls-govinfo-da2d1234d0eb8b68`. Package
+`bls-govinfo-2016-continuity-4550765521483bc1` passed exact isolated
+schema 99 restoration. The authenticated WIKI replay
+`backtest-b8b6e17b485cf703` retained its checksum. The selected pack
+classified 189 of 305 returns with low inflation and improving (26),
+stable (140) or deteriorating (23) labor. The other 116 remained unknown.
+Rates and yield curve were unknown throughout.
+
+Across the existing and candidate selectors, a read-only date comparison
+found archival availability windows for 356 of 378 sessions in the
+earlier WIKI replay and 295 of 306 in the later replay. The remaining
+eleven later sessions fall before the November 2015 archive boundary or
+inside documented 2016 publication gaps. This measures source coverage
+across distinct selectors. Each authenticated classification still
+selects a single vintage pack.

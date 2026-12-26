@@ -18,6 +18,8 @@ internal static class GovInfoMacroArchive
     internal const string Q12015Pack = "q1-2015";
     internal const string Mid2015Pack = "mid-2015";
     internal const string October2015Pack = "oct-2015";
+    internal const string Continuity2016Pack = "2016-continuity";
+    private const string Continuity2016Sha256 = "4550765521483bc138cc2fb62d083b5a4dad60edb98bf7792dc9b28e97b3e2f2";
     private const string October2015Sha256 = "16428ed0ee57df3e8d1f5595cedf84e30269e68dec1c58daf9cda3adac61a44a";
     private const string Mid2015Sha256 = "9f939e0ed732a80c33f4bbdf061a4252fcb38202683f5fca430385149ffba6fd";
     private const string Q12015Sha256 = "1aa58c3b87f73d32b33b5ce80ce2ab5d3cd8c82ba8f9e6b4c946bba86d32443e";
@@ -35,6 +37,7 @@ internal static class GovInfoMacroArchive
         Q12015Pack => Q12015Sha256,
         Mid2015Pack => Mid2015Sha256,
         October2015Pack => October2015Sha256,
+        Continuity2016Pack => Continuity2016Sha256,
         _ => null
     };
 
@@ -48,12 +51,13 @@ internal static class GovInfoMacroArchive
         Q12015Sha256 => Q12015Pack,
         Mid2015Sha256 => Mid2015Pack,
         October2015Sha256 => October2015Pack,
+        Continuity2016Sha256 => Continuity2016Pack,
         _ => null
     };
 
     internal static string CandidateId(string digest) => "bls-govinfo-candidate-" + digest[..16];
     internal const string Limitation = "Dated published BLS table vintages only; no initial-release coverage. Knowledge starts at the next New York midnight after the documented GovInfo archive date, bounded by session close. Missing series and sessions beyond one month after the final archive boundary remain unknown; no strategy or training authority.";
-    internal static bool UsesPerVintageFreshness(string? pack) => pack is Early2014Pack or Summer2014Pack or Late2014Pack or Q12015Pack or Mid2015Pack or October2015Pack;
+    internal static bool UsesPerVintageFreshness(string? pack) => pack is Early2014Pack or Summer2014Pack or Late2014Pack or Q12015Pack or Mid2015Pack or October2015Pack or Continuity2016Pack;
     internal static string AnalysisLimitation(string? pack) => UsesPerVintageFreshness(pack)
         ? Limitation.Replace("final archive boundary", "latest eligible archive boundary", StringComparison.Ordinal)
         : Limitation;
@@ -160,6 +164,11 @@ internal sealed partial class FinanceMacroMemory
                 GovInfoMacroArchive.Q12015Pack => new[] { "2015-01", "2015-02", "2015-03" },
                 GovInfoMacroArchive.Mid2015Pack => new[] { "2015-04", "2015-05", "2015-06", "2015-07", "2015-08", "2015-09" },
                 GovInfoMacroArchive.October2015Pack => new[] { "2015-10" },
+                GovInfoMacroArchive.Continuity2016Pack => new[]
+                {
+                    "2016-02", "2016-03", "2016-04", "2016-05", "2016-06",
+                    "2016-07", "2016-08", "2016-09", "2016-10", "2016-11"
+                },
                 _ => []
             };
             var providerUrl = issues.Length == 0 ? "https://www.govinfo.gov/" :
