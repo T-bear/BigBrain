@@ -39,6 +39,7 @@ public sealed class FinanceEtfResearchSchedulerTests
         var priorJson = JsonSerializer.Serialize(prior, Json);
         var ledger = JsonSerializer.Serialize(f.Memory.ReadLearningLedger(), Json);
         var rowsBefore = f.SourceCommitment();
+        var schemaBefore = f.Scalar("SELECT MAX(version) FROM finance_schema_migrations");
         var governor = new Governor();
         var result = f.Runner(governor).CheckAndRun(Now, true, CancellationToken.None);
         Assert.Equal(FinanceResearchOpportunityState.Completed, result!.State);
@@ -86,7 +87,7 @@ public sealed class FinanceEtfResearchSchedulerTests
         Assert.Equal(1, governor.Calls); Assert.Equal(7, f.Count("backtest_runs"));
         foreach (var table in new[] { "feature_revisions", "observations", "research_runs", "robustness_evaluations",
             "shadow_predictions", "recurring_research_program", "finance_scientific_lease" }) Assert.Equal(0, f.Count(table));
-        Assert.Equal(99L, f.Scalar("SELECT MAX(version) FROM finance_schema_migrations"));
+        Assert.Equal(schemaBefore, f.Scalar("SELECT MAX(version) FROM finance_schema_migrations"));
     }
 
     [Fact]

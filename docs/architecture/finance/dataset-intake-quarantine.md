@@ -81,6 +81,13 @@ claims such as accurate adjusted total return.
 | Macro and FX | SQLite contains nine revisions with five revised-history FRED series, three revised-history Riksbank series and three revised-history ECB series. Two causal ALFRED revisions cover CPIAUCSL and UNRATE, each with 36 vintage rows referencing January–March 2020. The regular status API shows a narrower FRED-oriented summary. Revised history remains exploratory. |
 | EODHD | The retained observation index contains 78,560 EODHD observation versions across 39 revisions and 312 registered payloads. Each of the eight watchlist instruments has 331 distinct sessions from 2025-08-11 through 2026-12-02. As of the inspection, the existing worker reported healthy with its last successful collection at 00:08 UTC, and the 02:31 UTC deterministic research cycle completed with all eight instruments and ready feature lineage. The two retained experiments were inconclusive with pinned feature lineage and a recorded hypothetical cost model. The separate Learning Ledger read model was uninitialized (zero events and sessions). |
 
+On 2026-12-04 the deployed PR #146 API confirmed healthy EODHD cadence and a completed
+research cycle with eight ready instruments. An indexed, read-only query found 80,568 retained
+EODHD observation versions (10,071 per instrument), covering 332 distinct sessions per
+instrument from 2025-08-11 through 2026-12-03. The 320 database payload entries and 320
+hash-named JSON files were counted separately. The latest successful acquisition was
+2026-12-04 at 00:05 UTC. The Finance database remained at schema 99.
+
 ### Bounded model-free WIKI replay
 
 The maintenance preview pins the exact WIKI candidate, canonical AAPL identity and artifact plus
@@ -705,3 +712,29 @@ STANDARD backup excludes the Finance volume and rejects a production schema
 change. The source-only plan in #145 therefore remains ineligible for
 production execution. Preserve the existing recovery evidence and keep
 both live operations open until each has a permitted, verified recovery path.
+
+On 2026-12-26, a read-only comparison against the protected combined
+restore found an append-only qualified delta through the 2026-12-24 session.
+It spans 32 EODHD Free revisions, 8,056 observations, 32 acquisitions,
+four feature revisions, 280 backtests, 12 robustness evaluations and their
+native dependent rows. It includes four completed research runs, eight
+experiments, six scheduler opportunities and 96 each of predictions,
+outcomes and risk evaluations. Twenty-four new outcomes reference
+older predictions already in the base restore. The selected research-only
+and macro identities and checksums were unchanged.
+
+The protected incremental package `eodhd-free-delta-3190642664da1cce` passed
+artifact digest verification and a native transaction on the previously
+verified schema-100 isolated store. All expected delta counts and foreign
+keys passed. The transaction was rolled back and baseline counts were
+verified. The live scientific lease was outside the package.
+
+A separately restored eligible database with its own path would leave
+the mixed original available in its existing custody. The existing full
+pre-migration snapshot contract still requires its own verified recovery
+evidence. Current Compose pins the Finance database path and the existing
+STANDARD path keeps schema and mount identity stable. The `#145` source plan
+still has `executeSupported=false`. A supported production switch would
+need a verified quiescent cutover and recovery for writes made after the
+switch. The live lease owner was not established. Production switching remains subject to the existing release conditions.
+Irreversible Google retirement still requires the reserved owner decision.
