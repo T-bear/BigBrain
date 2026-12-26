@@ -731,3 +731,33 @@ Each session uses the one-month freshness limit of its latest eligible issue.
 The first boundary, gaps between issues and cutoff after the last eligible
 issue keep their unknown classifications. The three earlier pack selectors
 and their existing persisted identities retain their separate scope.
+
+### Bounded late-2014 BLS archive evidence — 2026-12-26
+
+The explicit `late-2014` pack adds 78 observations from the seasonally adjusted
+all-items CPI-U and all civilian workers' unemployment tables. PDF layout and
+coordinate extraction independently matched all values. Full-document SHA-256
+matches GovInfo PREMIS. The contemporaneous ingestion date matches MODS.
+PREMIS separately records an October 2022 access reprocessing event for
+each issue. The January 2015 boundary protects the published December
+unemployment revisions. [BLS rights](https://www.bls.gov/bls/linksite.htm)
+· [GovInfo rights](https://www.govinfo.gov/about/policies)
+
+| Issue | Data as of | PREMIS ingestion | First eligible boundary UTC | PDF SHA-256 |
+| --- | --- | --- | --- | --- |
+| [October](https://www.govinfo.gov/metadata/pkg/ECONI-2014-10/premis.xml) | 2014-11-07 | 2014-11-14 | 2014-11-15 05:00 | `bb212cebf1f8b02c4c69bc20ed2c1bae52b8fe3a5fb7e492ed3f070b302aaee1` |
+| [November](https://www.govinfo.gov/metadata/pkg/ECONI-2014-11/premis.xml) | 2014-12-05 | 2014-12-10 | 2014-12-11 05:00 | `cf3745702576dc1bcfe2de3c7d67f87a45bf1b3415def002bbce7fb302a48994` |
+| [December](https://www.govinfo.gov/metadata/pkg/ECONI-2014-12/premis.xml) | 2015-01-09 | 2015-01-14 | 2015-01-15 05:00 | `af9ddf172a773ae74fbde4e664e315241da7940f084251d6f38b0ab31be86fd8` |
+
+The normalized digest is
+`d01a63cb890bb03e7a50bc92adce26c14b80c4d239a3fcf099afd18fc942acb3`.
+Two isolated imports returned `bls-govinfo-d43ccc82e300220a` with 78 rows
+and preserved the original acquisition time. The owner-only recovery
+package `bls-govinfo-late-2014-d01a63cb890bb03e` passed isolated SQLite
+schema 99 restoration and exact row comparison. The authenticated read
+classified 58 of 377 returns in WIKI `backtest-f2afb968f911583a` as low
+inflation and improving labor. The other 319 kept unknown inflation and
+labor, and rates and yield curve were unknown throughout. The original
+backtest checksum matched and the archive was unchanged. Each issue starts
+after its own ingestion with the same one-month freshness bound. Existing
+pack identities remain independent and FRED remains passivated.
