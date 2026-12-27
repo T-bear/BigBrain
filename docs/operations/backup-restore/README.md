@@ -96,6 +96,31 @@ Cleanup affects only retention-aged rejected raw payloads and retains manifests/
 BB-090 schema closure uses a separate full SQLite pre-migration snapshot only for migration recovery. Stop API/Web first, retain the snapshot inside the protected Finance backup inventory, hash it, and label every provider class: EODHD copies remain source-tagged and require separately approved scope,
 WIKI is public-domain, and Macro follows its revision rights. Run `finance-evidence-counts` on the source and an isolated copy, then `finance-schema-status` only on the copy. Production migration is allowed only when versions and all evidence counts match. `finance-schema-status` applies missing ordered migrations transactionally and is restart-safe; it never resets the database. The closure snapshot is not a new indefinite entitlement for provider-restricted payloads.
 
+### Owner-approved BB-090 exception for the single PR #145 switch
+
+The owner approved an exception on 2026-12-27 for the planned switch in [PR #145](https://github.com/T-bear/BigBrain/pull/145).
+For this switch only, the pre-migration recovery input may be a protected, independently
+restorable schema-99 SQLite database containing all qualified material and its necessary
+dependencies. Keep the mixed incumbent database, passivated FRED material and PR139 original
+in their existing custody and locations. Existing source rights and holds govern the scope.
+
+Before the switch, verify scientific lease ownership and a clean stop of API/Web and all
+other writers. Reconcile the final committed state under that write stop, including
+WAL-visible changes, against the recovery input. Match qualified native keys and evidence,
+dependent state and allowed artifacts and their hashes. Document each held exclusion.
+Bind the exact recovery input and its copy to protected receipts and equal schema and evidence
+counts. Migrate and reopen only an isolated copy using the existing BB-090 checks, and
+recheck the paused boundary before any production change.
+
+After the new store has accepted writes, stop the writers and use the exact verified
+compatible predecessor binary against the same active schema-100 database and mount.
+Keep the SQLite recovery state together with the database, including WAL and SHM as
+applicable. Verify committed writes and authenticated readback before resuming activity.
+On uncertainty, preserve all files and use the existing manual reconciliation procedure.
+
+The production switch requires separate owner approval and the existing release checks.
+The generic BB-090 rule above continues to apply to every other migration.
+
 Meal planner, shopping list, calendar, settings and lifecycle have named volumes but no
 approved restore drill. Sentinel socket state is ephemeral. Any operator-created EODHD copy must retain exact provider and
 provenance identity; no automatic cancellation deletion deadline applies
