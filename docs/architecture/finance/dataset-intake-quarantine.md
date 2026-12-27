@@ -879,3 +879,28 @@ eleven later sessions fall before the November 2015 archive boundary or
 inside documented 2016 publication gaps. This measures source coverage
 across distinct selectors. Each authenticated classification still
 selects a single vintage pack.
+
+### Explicit GovInfo selection for the 306-session WIKI replay
+
+The optional `wiki-2015-2016` pack combines the 15 already qualified
+September 2015 through November 2016 issues from `mid-2015`,
+`oct-2015`, `2015-2016` and `2016-continuity`. Its normalized SHA-256 is
+`c86521dd0e479e731bb7e3168059518f1bb2821a89b4d050113307ed7e1f3e01`.
+Every source issue retains its published values, PDF checksum, original
+archive date and conservative publication boundary. This selection uses
+per-vintage freshness, including within the legacy default's winter
+interval. Earlier selectors and revisions remain available unchanged.
+
+Repeat import returned native revision `bls-govinfo-a1f9d94062ab322f`
+with the same acquisition time. Protected archive
+`bls-govinfo-wiki-2015-2016-c86521dd0e479e73` passed isolated schema-99
+readback, schema-100 migration and two starts with #145 candidate
+`aed9274`, and independent schema-99 restoration. All 390 observations
+and the native candidate and revision matched.
+
+The authenticated isolated regime analysis preserved
+`backtest-b8b6e17b485cf703` and its saved checksum. It classified 286 of
+305 returns as low inflation and improving (66), stable (197) or
+deteriorating (23) labor. The other 19 remained unknown. Rates and yield
+curve remained unknown throughout. FRED was passivated, unauthenticated
+access returned 401, and no strategy decision or production state changed.
