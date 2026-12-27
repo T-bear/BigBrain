@@ -20,7 +20,7 @@ internal static class GovInfoMacroArchive
     internal const string October2015Pack = "oct-2015";
     internal const string Continuity2016Pack = "2016-continuity";
     internal const string Wiki20152016Pack = "wiki-2015-2016";
-    private const string Wiki20152016Sha256 = "c86521dd0e479e731bb7e3168059518f1bb2821a89b4d050113307ed7e1f3e01";
+    private const string Wiki20152016Sha256 = "90593749ec29b86558a718de7bcb64907ad5b2f5d095146cdeb371d2a7c48c5d";
     private const string Continuity2016Sha256 = "4550765521483bc138cc2fb62d083b5a4dad60edb98bf7792dc9b28e97b3e2f2";
     private const string October2015Sha256 = "16428ed0ee57df3e8d1f5595cedf84e30269e68dec1c58daf9cda3adac61a44a";
     private const string Mid2015Sha256 = "9f939e0ed732a80c33f4bbdf061a4252fcb38202683f5fca430385149ffba6fd";
@@ -170,7 +170,7 @@ internal sealed partial class FinanceMacroMemory
                 GovInfoMacroArchive.October2015Pack => new[] { "2015-10" },
                 GovInfoMacroArchive.Wiki20152016Pack => new[]
                 {
-                    "2015-09", "2015-10", "2015-11", "2015-12", "2016-01",
+                    "2015-08", "2015-09", "2015-10", "2015-11", "2015-12", "2016-01",
                     "2016-02", "2016-03", "2016-04", "2016-05", "2016-06",
                     "2016-07", "2016-08", "2016-09", "2016-10", "2016-11"
                 },

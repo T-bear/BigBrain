@@ -882,25 +882,25 @@ selects a single vintage pack.
 
 ### Explicit GovInfo selection for the 306-session WIKI replay
 
-The optional `wiki-2015-2016` pack combines the 15 already qualified
-September 2015 through November 2016 issues from `mid-2015`,
+The optional `wiki-2015-2016` pack combines the 16 already qualified
+August 2015 through November 2016 issues from `mid-2015`,
 `oct-2015`, `2015-2016` and `2016-continuity`. Its normalized SHA-256 is
-`c86521dd0e479e731bb7e3168059518f1bb2821a89b4d050113307ed7e1f3e01`.
+`90593749ec29b86558a718de7bcb64907ad5b2f5d095146cdeb371d2a7c48c5d`.
 Every source issue retains its published values, PDF checksum, original
 archive date and conservative publication boundary. This selection uses
 per-vintage freshness, including within the legacy default's winter
 interval. Earlier selectors and revisions remain available unchanged.
 
-Repeat import returned native revision `bls-govinfo-a1f9d94062ab322f`
+Repeat import returned native revision `bls-govinfo-9b69f0737976c8ae`
 with the same acquisition time. Protected archive
-`bls-govinfo-wiki-2015-2016-c86521dd0e479e73` passed isolated schema-99
+`bls-govinfo-wiki-2015-2016-90593749ec29b865` passed isolated schema-99
 readback, schema-100 migration and two starts with #145 candidate
-`aed9274`, and independent schema-99 restoration. All 390 observations
+`aed9274`, and independent schema-99 restoration. All 416 observations
 and the native candidate and revision matched.
 
 The authenticated isolated regime analysis preserved
-`backtest-b8b6e17b485cf703` and its saved checksum. It classified 286 of
-305 returns as low inflation and improving (66), stable (197) or
-deteriorating (23) labor. The other 19 remained unknown. Rates and yield
+`backtest-b8b6e17b485cf703` and its saved checksum. It classified 289 of
+305 returns as low inflation and improving (69), stable (197) or
+deteriorating (23) labor. The other 16 remained unknown. Rates and yield
 curve remained unknown throughout. FRED was passivated, unauthenticated
 access returned 401, and no strategy decision or production state changed.
