@@ -1,8 +1,11 @@
 """Git-only pilot preparation and synthetic PR146 receipt proof; no host access."""
 import copy
+import hashlib
 import io
 import json
+from pathlib import Path
 import tarfile
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -245,3 +248,63 @@ class CompatibilityReceiptTests(unittest.TestCase):
         self.f.write(path, receipt)
         with self.assertRaisesRegex(d.Blocked, 'LatencyBuildChanged'):
             d.latency_prior_provenance(self.f.originals, d.CORPORATE_ACTION_BASE)
+
+
+class QualifiedRecoveryPlanTests(unittest.TestCase):
+    def setUp(self):
+        work = tempfile.TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.root = Path(work.name)
+        self.write('stage.db', 'isolated test bytes')
+        self.digest = hashlib.sha256((self.root / 'stage.db').read_bytes()).hexdigest()
+        self.write('schema99.sha256', self.digest + '\n')
+        counts = {'backtest_runs': 2, 'macro_observations': 3}
+        original = {'database': 'stage.db', 'counts': counts}
+        for filename in ('schema99-evidence.json', 'schema99-copy-evidence.json', 'schema100-evidence.json'):
+            self.write(filename, json.dumps(original))
+        self.write('installed.json', json.dumps({'schema': 99, 'productionReconciled': False,
+                                               'tableCounts': counts}))
+        for filename in ('migrated-evidence.json', 'reopen-evidence.json'):
+            self.write(filename, json.dumps({'CurrentVersion': 100}))
+        self.plan = {'priorRevision': d.CORPORATE_ACTION_REGIME_HOLD_BASE,
+                     'priorSourcePlan': {'mode': 'finance-regime-source-hold-api'},
+                     'executeSupported': False}
+
+    def write(self, name, value):
+        path = self.root / name
+        path.write_text(value)
+        path.chmod(0o600)
+
+    def test_exact_isolated_proof_never_authorizes_production(self):
+        with patch.object(d, 'corporate_action_source_plan', return_value=copy.deepcopy(self.plan)), \
+             patch.object(d, 'CORPORATE_ACTION_RECOVERY_SHA256', self.digest), \
+             patch.object(d, 'Deployment', side_effect=AssertionError('No deployment')):
+            bound = d.qualified_corporate_action_plan(CURRENT_CANDIDATE, self.root)
+        self.assertEqual(bound['isolatedRecovery']['sha256'], self.digest)
+        self.assertEqual(bound['isolatedRecovery']['schema'], 99)
+        self.assertEqual(bound['productionPrerequisites']['finalReconciliation'], 'REQUIRED')
+        self.assertEqual(bound['productionPrerequisites']['separateOwnerApproval'], 'REQUIRED')
+        self.assertEqual(bound['rollback'], {'database': 'same-active-schema-100',
+                                             'preserveSqliteRecoveryFiles': True})
+        self.assertFalse(bound['executeSupported'])
+
+    def test_altered_proof_or_live_sidecar_is_rejected(self):
+        with patch.object(d, 'corporate_action_source_plan', return_value=copy.deepcopy(self.plan)), \
+             patch.object(d, 'CORPORATE_ACTION_RECOVERY_SHA256', self.digest):
+            self.write('stage.db-wal', 'not an isolated snapshot')
+            with self.assertRaisesRegex(d.Blocked, 'CorporateActionRecoverySidecarPresent'):
+                d.qualified_corporate_action_plan(CURRENT_CANDIDATE, self.root)
+            (self.root / 'stage.db-wal').unlink()
+            self.write('stage.db', 'changed test bytes')
+            with self.assertRaisesRegex(d.Blocked, 'CorporateActionRecoveryDigestChanged'):
+                d.qualified_corporate_action_plan(CURRENT_CANDIDATE, self.root)
+
+    def test_execute_conflict_stops_before_reading_the_proof(self):
+        argv = ['deploy-standard.py', '--revision', CURRENT_CANDIDATE,
+                '--finance-corporate-actions-plan', '--source-plan',
+                '--finance-qualified-recovery', str(self.root), '--execute']
+        with patch('sys.argv', argv), \
+             patch.object(d, 'qualified_corporate_action_plan', side_effect=AssertionError('No proof read')), \
+             patch.object(d, 'Deployment', side_effect=AssertionError('No deployment')), \
+             self.assertRaisesRegex(d.Blocked, 'CorporateActionGitOnly'):
+            d.main()

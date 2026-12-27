@@ -790,6 +790,65 @@ def corporate_action_source_plan(revision):
             'runtimeProof': 'NOT_CHECKED', 'financeSnapshotRestoreProof': 'NOT_CHECKED'}
 
 
+CORPORATE_ACTION_RECOVERY_SHA256 = '5bf19006fbb9bac3fc4432d61c4e2209898dca3671d03a82c4b814fc5d67f15b'
+
+
+def qualified_corporate_action_plan(revision, recovery):
+    """Bind the existing isolated PR145 proof without opening a deployment path."""
+    plan = corporate_action_source_plan(revision)
+    need(plan['priorRevision'] == CORPORATE_ACTION_REGIME_HOLD_BASE
+         and plan['priorSourcePlan']['mode'] == 'finance-regime-source-hold-api',
+         'CorporateActionApprovedPredecessorRequired')
+    backup.no_symlinks(recovery)
+    info = recovery.stat()
+    need(stat.S_ISDIR(info.st_mode) and info.st_uid == os.geteuid()
+         and stat.S_IMODE(info.st_mode) == 0o700, 'CorporateActionRecoveryDirectoryInvalid')
+
+    def evidence(name):
+        path = private_release_file(recovery / name)
+        need(path.stat().st_size <= 16_384, 'CorporateActionRecoveryReceiptInvalid')
+        return path.read_text()
+
+    def database_identity():
+        path = private_release_file(recovery / 'stage.db')
+        info = path.stat()
+        need(info.st_nlink == 1, 'CorporateActionRecoveryDatabaseInvalid')
+        for suffix in ('-wal', '-shm', '-journal'):
+            sidecar = recovery / (path.name + suffix)
+            need(not sidecar.exists() and not sidecar.is_symlink(),
+                 'CorporateActionRecoverySidecarPresent')
+        return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns
+
+    expected = evidence('schema99.sha256').strip()
+    need(expected == CORPORATE_ACTION_RECOVERY_SHA256, 'CorporateActionRecoveryDigestChanged')
+    installed = json.loads(evidence('installed.json'))
+    need(installed['schema'] == 99 and installed['productionReconciled'] is False,
+         'CorporateActionRecoveryReceiptInvalid')
+    original = json.loads(evidence('schema99-evidence.json'))
+    need(original == json.loads(evidence('schema99-copy-evidence.json'))
+         == json.loads(evidence('schema100-evidence.json'))
+         and original['counts']['backtest_runs'] == installed['tableCounts']['backtest_runs']
+         and original['counts']['macro_observations'] == installed['tableCounts']['macro_observations'],
+         'CorporateActionRecoveryCountsChanged')
+    for receipt in ('migrated-evidence.json', 'reopen-evidence.json'):
+        need(json.loads(evidence(receipt))['CurrentVersion'] == 100,
+             'CorporateActionRecoverySchemaChanged')
+
+    identity = database_identity()
+    need(backup.digest(recovery / 'stage.db') == expected and database_identity() == identity,
+         'CorporateActionRecoveryDigestChanged')
+    plan['isolatedRecovery'] = {'sha256': expected, 'bytes': identity[2],
+                                'schema': 99, 'evidenceCounts': original['counts']}
+    plan['productionPrerequisites'] = {
+        'predecessorInService': 'PENDING',
+        'verifiedWriterStopAndLeaseDisposition': 'REQUIRED',
+        'finalReconciliation': 'REQUIRED',
+        'separateOwnerApproval': 'REQUIRED',
+    }
+    plan['rollback'] = {'database': 'same-active-schema-100', 'preserveSqliteRecoveryFiles': True}
+    return plan
+
+
 WIKI_SCHEDULER_BASE = '8c69b190798609b9daf6ab2e683b46456ad66b9f'
 WIKI_SCHEDULER_BLOBS = {
     'src/BigBrain.Api/Finance/FinanceBoundedHistoricalResearch.cs': {'beforeBlob': '4fa9f3afe71ff9b4b33b3ed2ca4edcb0de9a50a3', 'afterBlob': '212fb25b154ac4b8f9487f1e29b2b23c8dd95197'},
@@ -3546,6 +3605,8 @@ def main():
     parser.add_argument('--source-plan', action='store_true', help='Print exact source composition; Git only, no runtime reads')
     parser.add_argument('--finance-corporate-actions-plan', action='store_true',
                         help='Git-only disabled pilot preparation on PR146; requires --source-plan, no execute path')
+    parser.add_argument('--finance-qualified-recovery', type=Path,
+                        help='Bind the isolated PR145 recovery proof to the Git-only corporate-actions source plan')
     parser.add_argument('--reconciliation', type=Path, help='Explicit forward-only record in the existing STANDARD state directory')
     parser.add_argument('--reconcile-run', help='Record a separately verified current baseline for this manual-review run')
     parser.add_argument('--accept-historical-gap', action='store_true', help='Explicitly retain UNKNOWN historical baseline/exceptions, forward only')
@@ -3557,8 +3618,11 @@ def main():
              or args.enable_deterministic_scheduler or args.media_release or args.media_followup
              or args.finance_ingress_release or args.finance_pr129_release or args.finance_overview_release
              or args.finance_operational_release or args.finance_latency_release), 'CorporateActionGitOnly')
-        print(json.dumps(corporate_action_source_plan(args.revision), indent=2, sort_keys=True))
+        plan = (qualified_corporate_action_plan(args.revision, args.finance_qualified_recovery)
+                if args.finance_qualified_recovery else corporate_action_source_plan(args.revision))
+        print(json.dumps(plan, indent=2, sort_keys=True))
         return
+    need(args.finance_qualified_recovery is None, 'CorporateActionGitOnly')
     need(not args.enable_eodhd or args.finance_latency_release, 'ReleaseModesConflict')
     need(not args.enable_deterministic_scheduler or args.finance_operational_release, 'ReleaseModesConflict')
     os.umask(0o077)

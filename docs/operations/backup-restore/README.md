@@ -118,6 +118,18 @@ Keep the SQLite recovery state together with the database, including WAL and SHM
 applicable. Verify committed writes and authenticated readback before resuming activity.
 On uncertainty, preserve all files and use the existing manual reconciliation procedure.
 
+Bind the existing isolated rehearsal and its native evidence to the exact Git source plan
+with the read-only STANDARD command below. The source plan requires #179 as its predecessor.
+The input directory is the protected schema-99 rehearsal and its existing migration receipts.
+
+```bash
+python3 scripts/deploy-standard.py --revision <candidate-sha> --finance-corporate-actions-plan \
+  --source-plan --finance-qualified-recovery <private-recovery-directory>
+```
+
+The check binds the isolated receipt only. The final reconciliation and the production
+predecessor are verified separately under the release conditions above.
+
 The production switch requires separate owner approval and the existing release checks.
 The generic BB-090 rule above continues to apply to every other migration.
 
