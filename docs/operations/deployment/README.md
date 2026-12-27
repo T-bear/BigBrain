@@ -1609,3 +1609,39 @@ Current release status: #179 accepted on main but not deployed; production lease
 owner and writer quiescence remain UNKNOWN. Continue other authorized work under
 AGENTS §9 while this reserved operational boundary is resolved. Finance stays
 RESEARCH / 0 SEK / execution authority NONE; no PAPER activation.
+
+### Existing operator tools and release ordering
+
+A subsequent read-only policy/tool check found existing `/usr/bin/lsof` and
+`/usr/bin/fuser`; no new privileged audit helper is needed. A disposable same-UID
+host process holding a synthetic file was found by `lsof -nP -t -- <file>`.
+After termination and reaping, lsof returned 1 with empty output. Both runs had
+empty stderr. This qualifies the existing tool for that fixture only.
+
+The bounded production query using `sudo -n /usr/bin/lsof -nP -t --` and only
+the Finance database/WAL/SHM filenames returned 1 with authentication required.
+No elevated query ran. Empty stdout in that attempt is **not** absence of holders.
+The sudo policy exposes only the existing approved-ops commands without a
+password; its status operation does not supply host descriptor inspection.
+Do not reuse the archived school-lunch gateway or add permanent privileges.
+An authenticated local administrator can supply this read-only observation
+with the already installed lsof. Missing files, warnings, access errors,
+incomplete namespace coverage or an unaccounted process remain STOP.
+An observation while the API runs still cannot certify a later writer stop.
+
+A running-container process listing showed one dotnet process in the API
+container. The enabled appliance systemd unit is an additional authorized
+Compose launch path, even though its observed unit state was failed while the
+container was healthy. Any maintenance window must account for that launcher;
+this preparation changes no service. The historical maintenance preflight unit
+was inactive and runs as the non-root API UID, not as a host audit operator.
+
+**Release ordering is a code constraint, not another approval step.**
+`git_guard` in the existing STANDARD runner requires the requested revision
+to equal current remote main. The #178 source plan pins #179/main `4b1a363`
+as its exact running predecessor. Merging #178 before that predecessor is
+deployed would move current main and invalidate the prepared #179-only route.
+Retain the reviewed #178 candidate unchanged until #179's runtime verification.
+Keep this diagnostic checkpoint unmerged as well to avoid an unnecessary
+predecessor/receipt update. Once the predecessor runs, follow the applicable
+existing acceptance/CI/merge rules; source acceptance alone is not deployment.
