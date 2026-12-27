@@ -174,11 +174,67 @@ internal sealed partial class FinanceMacroMemory
         var treasuryReferenceDates = provider == TreasuryMacroArchive.Provider ? all.ToLookup(row => row.ReferencePeriod) : null;
         IReadOnlyList<MacroObservation> ObservationsFor(DateOnly session) =>
             treasuryReferenceDates is null ? all : treasuryReferenceDates[session].ToArray();
-        var runs = new List<RegimeAnalysisRun>(); var selected = runId is null ? market.BacktestCatalog().Runs.Select(x => x.RunId) : [runId]; foreach (var selectedId in selected) { var result = market.BacktestResult(selectedId); if (result is null || result.EquityCurve.Count < 2) continue; var points = result.EquityCurve.Zip(result.EquityCurve.Skip(1), (a, b) => (a, b, ret: a.TotalEquity == 0 ? 0 : b.TotalEquity / a.TotalEquity - 1)).Select(x => (x.b.Session, x.ret, regime: RegimeForHistoricalSession(x.b.Session, cutoff, ObservationsFor(x.b.Session), snapshot.Status.LatestRevision, evidenceClass, provider, vintagePack))).GroupBy(x => x.regime.Composite).Select(g => { decimal cumulative = 0, peak = 1, maxDrawdown = 0; foreach (var p in g.OrderBy(x => x.Session)) { cumulative = (1 + cumulative) * (1 + p.ret) - 1; peak = Math.Max(peak, 1 + cumulative); maxDrawdown = Math.Min(maxDrawdown, (1 + cumulative) / peak - 1); } return new RegimeAnalysisBucket(g.Key, g.Count(), cumulative, maxDrawdown, g.Count() < 20 ? "INSUFFICIENT_SAMPLE" : "Observed result; no significance claim."); }).OrderBy(x => x.Composite, StringComparer.Ordinal).ToArray(); runs.Add(new(result.RunId, result.Configuration.Strategy.Id, result.Configuration.Strategy.Version, snapshot.Status.LatestRevision, FredMacroPackV1.FeatureRevision, FredMacroPackV1.RegimePolicy, evidenceClass.ToString(), points)); }
+        var heldRevisions = ReadHeldResearchRevisions(c);
+        var runs = new List<RegimeAnalysisRun>();
+        var selected = runId is null ? market.BacktestCatalog().Runs.Select(x => x.RunId) : [runId];
+        foreach (var selectedId in selected)
+        {
+            var result = market.BacktestResult(selectedId);
+            if (result is null) continue;
+            var configuration = result.Configuration;
+            var lineage = configuration.ResearchDatasetLineage;
+            if (FinanceResearchDatasetItem.IsSourceUseBlocked(lineage?.SourceClaim)
+                || (lineage is not null && heldRevisions.Contains(lineage.DatasetRevisionId))
+                || configuration.MarketRevisionIds.Any(heldRevisions.Contains)
+                || result.EquityCurve.Count < 2)
+                continue;
+
+            var points = result.EquityCurve.Zip(result.EquityCurve.Skip(1),
+                    (a, b) => (b.Session, Return: a.TotalEquity == 0 ? 0 : b.TotalEquity / a.TotalEquity - 1))
+                .GroupBy(x => RegimeForHistoricalSession(x.Session, cutoff, ObservationsFor(x.Session),
+                    snapshot.Status.LatestRevision, evidenceClass, provider, vintagePack).Composite)
+                .Select(group =>
+                {
+                    decimal cumulative = 0, peak = 1, maxDrawdown = 0;
+                    foreach (var point in group.OrderBy(x => x.Session))
+                    {
+                        cumulative = (1 + cumulative) * (1 + point.Return) - 1;
+                        peak = Math.Max(peak, 1 + cumulative);
+                        maxDrawdown = Math.Min(maxDrawdown, (1 + cumulative) / peak - 1);
+                    }
+
+                    var sessions = group.Count();
+                    return new RegimeAnalysisBucket(group.Key, sessions, cumulative, maxDrawdown,
+                        sessions < 20 ? "INSUFFICIENT_SAMPLE" : "Observed result; no significance claim.");
+                }).OrderBy(x => x.Composite, StringComparer.Ordinal).ToArray();
+            runs.Add(new(result.RunId, configuration.Strategy.Id, configuration.Strategy.Version,
+                snapshot.Status.LatestRevision, FredMacroPackV1.FeatureRevision, FredMacroPackV1.RegimePolicy,
+                evidenceClass.ToString(), points));
+        }
         if (provider == TreasuryMacroArchive.Provider)
             return new("RESEARCH", evidenceClass.ToString(), runs, TreasuryMacroArchive.Limitation);
         return new("RESEARCH", evidenceClass.ToString(), runs, provider == GovInfoMacroArchive.Provider ? GovInfoMacroArchive.AnalysisLimitation(vintagePack) : evidenceClass == MacroEvidenceClass.PointInTimeCausal ? "Point-in-time evidence is bounded by the session close and selected FRED revision; unavailable series remain unknown. Regime grouping does not change strategy logic." : "Regime grouping analyzes existing runs; it does not change strategy logic. Revised-history evidence is not point-in-time causal.");
     }
+    private static HashSet<string> ReadHeldResearchRevisions(SqliteConnection connection)
+    {
+        var revisions = new HashSet<string>(StringComparer.Ordinal);
+        using var command = connection.CreateCommand();
+        // This table is initialized by dataset intake, independently of Macro Memory.
+        command.CommandText = "SELECT 1 FROM sqlite_schema WHERE type='table' AND name='research_dataset_revisions'";
+        if (command.ExecuteScalar() is null)
+            return revisions;
+
+        command.CommandText = "SELECT revision_id, source_claim FROM research_dataset_revisions";
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            if (FinanceResearchDatasetItem.IsSourceUseBlocked(reader.GetString(1)))
+                revisions.Add(reader.GetString(0));
+        }
+
+        return revisions;
+    }
+
     internal static MarketRegime RegimeForHistoricalSession(DateOnly session, DateTimeOffset snapshotCutoff,
         IReadOnlyList<MacroObservation> observations, string revision, MacroEvidenceClass evidenceClass, string? provider = null, string? vintagePack = null)
     {
