@@ -1478,3 +1478,134 @@ befintlig PR-merge, exakt diff/bygginput och gröna CI. Ingen generell
 tillåtelse för andra framtida head, inga förändringar i behörighet,
 rollback, image eller runtime. Korrigeringen ska publiceras och granskas
 som separat nivå-3-checkpoint innan `--execute` får användas.
+
+## Finance scientific lease maintenance — isolated preparation, 2026-12-27
+
+**REVIEW CHECKPOINT / production action not authorized.** Baseline main
+`4b1a36350d3c5e27805dd37fb47a032796dd40af`, tree
+`873aec91b3d2dee2868cf4308005d411f49103f6`. This is the preparation requested
+for the #179 release blocker, under AGENTS §9. It adds no application entry
+point, migration, automatic lease cleanup, activation or change to STANDARD.
+The owner reserved production lease disposition and the #145 production switch.
+
+### Observed boundary
+
+A read-only inspection on 2026-12-27 matched the running API image label and
+compiled `system-build-identity` to `75bdd78d0373c057ff5f4efc4cd80c0faabc5491`.
+The API was healthy. One running container mounted the Finance named volume,
+writable. A separate non-root, network-disabled, read-only SQLite transaction
+counted one scientific lease, zero Pending/Running research runs and zero
+recurring programs. No owner identifier, held data or result body was selected.
+These counts establish neither ownership nor a writer stop.
+
+The actual API enables ingestion and deterministic schedulers and does not
+have maintenance pause set. ADR 0036 and the scheduler code use
+`MaintenancePaused` for scheduled research. Direct legacy science entry points
+instead enter `FinanceScientificLease`. Its table has only an opaque owner key;
+`Enter` inserts a new key and does not reject another legacy key. Therefore
+neither maintenance pause, an existing key nor an empty run catalog closes
+every start path. This preparation deliberately does not change that contract.
+
+The ordinary host operator received PermissionError when enumerating both
+the API host PID's and PID 1's `/proc/<pid>/fd`. Container mount inventory is
+available but cannot exclude a host file holder or identify the opaque lease
+owner. Complete host writer/process visibility is **UNKNOWN**, not PASS.
+No root, namespace, capability, ACL or production restart change was attempted.
+
+### Smallest proposed maintenance sequence
+
+This sequence requires separate production approval and a trusted operator
+with sufficient existing host visibility. Unknown ownership is never replaced
+by an assumption that the row is old.
+
+1. Bind the exact current API container/image/compiled revision, source volume,
+   database and SQLite sidecars, expected lease set and current service restart
+   configuration in the existing private release record. Establish an exclusive
+   operator maintenance window over every authorized API, CLI, ingestion,
+   scheduler and host launch path. Preserve the existing recovery inputs.
+   A scheduler-only pause or ingress-only block is insufficient.
+2. Stop the API and every additional verified consumer through the approved
+   service controls. Verify all processes in their cgroups have exited and
+   the stopped API cannot accept an exec or HTTP start. Keep authorized launch
+   controllers barred for the whole window. A container marked stopped alone
+   is not full host quiescence. Do not force-kill an uncertain production writer.
+3. Reinventory all running consumers and inspect host processes, open files,
+   mappings and locks against the actual database, WAL and SHM identities,
+   including aliases. Fail closed on inaccessible processes, an unaccounted
+   consumer, a new process or uncertain controller. The needed minimum addition
+   is this bounded read-only host audit through an already trusted operator;
+   no permanent privilege grant or new general-purpose service is proposed.
+   The current ordinary operator cannot supply it.
+4. Only after the process evidence establishes abandonment, open the existing
+   database in read/write mode without create and take a SQLite IMMEDIATE
+   transaction. Recheck schema, the exact approved owner set, scientific and
+   learning authority/state and retained history. Preserve the existing
+   recovery files and the private before-state. An unexplained Pending/Running,
+   finite/learning reservation, recurring authority or owner delta is STOP,
+   not an instruction to rewrite that state.
+5. If the separately approved exact orphan still exists, delete only that
+   parameter-bound owner, require exactly one affected row, compare retained
+   scientific records and other owners in the same transaction, then commit.
+   If a graceful stop already removed it, record no cleanup required.
+   Do not delete the whole lease table, fabricate a completion, renew a grant,
+   delete SQLite sidecars or restore an older mixed database.
+6. Recheck the stopped boundary and recovery evidence before resuming the
+   existing #179 STANDARD lane. Verify exact main CI, source/image identity,
+   health, authenticated eligible-result readback and held-source rejection.
+   Restore only the pre-approved settings and permitted workers, recording the
+   new runtime. #177/#178 retain their own source, predecessor and release
+   conditions. Journal provisioning, Learning Ledger activation, #145 cutover
+   and PAPER remain separate reserved actions.
+
+A database write lock covers step 5's transaction; it does not prevent a new
+scientific process from starting before or after it. Steps 1–3 remain necessary.
+The existing #145 isolated reconstruction, migration/reopen, same-store WAL
+rollback and schema-100 action preservation are reused for their exact inputs.
+This document neither repeats those trials nor closes final stopped-source
+reconciliation. The mixed original, passivated FRED and PR139 originals stay
+in their existing custody; the approved BB-090 exception belongs to #145.
+
+### Disposable rehearsal and evidence limits
+
+Run explicitly on an authorized Docker host, using the already cached image:
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 python3 tests/deployment/finance_scientific_maintenance_rehearsal.py
+```
+
+The [rehearsal](../../../tests/deployment/finance_scientific_maintenance_rehearsal.py)
+accepts no production path or execute mode. It creates a new synthetic database
+and two non-root containers with no network, read-only root filesystems, all
+capabilities dropped, no-new-privileges, no restart and bounded resources.
+No production volume, source data, credential, model or journal is mounted.
+
+On 2026-12-27 the explicit run exited 0 with PASS in 11.03 seconds:
+
+- Two independent processes inserted distinct legacy lease keys while the
+  synthetic run table had zero Pending/Running entries.
+- A remaining separately mounted writer blocked the fixture's cleanup decision.
+  After stopping the first container, a new exec into it was rejected.
+- After both containers stopped, a host file holder remained independently
+  observable through its own UID's process descriptors. Unverified process-stop
+  inputs were rejected. The synthetic process was terminated and reaped.
+- An incorrect owner was rejected without changing database bytes. An IMMEDIATE
+  transaction rejected a competing SQLite write. Exact cleanup removed one key,
+  retained the other and preserved both positive and negative history rows.
+  A second removal attempt was rejected. SQLite integrity_check returned ok.
+- Only generated fixture containers/files were removed. The production API,
+  configuration, volume and lease were not modified.
+
+The fixture uses the same legacy insertion/deletion SQL and checks its presence
+in the source; it is **not** a production API execution, host-wide process audit,
+finite/learning reconciliation, migration recovery proof or authorized production
+repair tool. Its explicit process-stop boolean is test input, not a trusted
+certificate. Real host PID/cgroup/mapping/lock coverage, launcher exclusion and
+the operational procedure must be qualified before production cleanup. The earlier
+chat-reported isolated trial was recovered as context, but no persisted artifact
+was located; this new named rehearsal supplies reviewable evidence for its own
+limited claims.
+
+Current release status: #179 accepted on main but not deployed; production lease
+owner and writer quiescence remain UNKNOWN. Continue other authorized work under
+AGENTS §9 while this reserved operational boundary is resolved. Finance stays
+RESEARCH / 0 SEK / execution authority NONE; no PAPER activation.
