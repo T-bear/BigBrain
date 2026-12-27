@@ -1343,7 +1343,33 @@ def active_recovery_source_plan(revision):
             'runtimeSettings': {}, 'priorSourcePlan': prior}
 
 
-AUTHORITY_RECOVERY_BASE = '75bdd78d0373c057ff5f4efc4cd80c0faabc5491'
+REGIME_SOURCE_HOLD_BASE = '75bdd78d0373c057ff5f4efc4cd80c0faabc5491'
+REGIME_SOURCE_HOLD_BLOBS = {
+    'src/BigBrain.Api/Finance/FinanceMacroMemory.cs':
+        {'beforeBlob': 'd4c3b3e1c9d34080cc74ff87e00cfb1a11cffd35',
+         'afterBlob': '0ea5e1e2bc3d067383902f41ca315c5fd437c2dc'},
+    'src/BigBrain.Api/Finance/FinanceResearchDatasets.cs':
+        {'beforeBlob': 'd648ce022febcfa928d6ed7011b383054e39ae58',
+         'afterBlob': '7966cbb186222ab04071a95980200fa5b864e983'},
+}
+
+
+def regime_source_hold_plan(revision):
+    command(['git', 'merge-base', '--is-ancestor', REGIME_SOURCE_HOLD_BASE, revision])
+    prior = active_recovery_source_plan(REGIME_SOURCE_HOLD_BASE)
+    changed = set(command(['git', 'diff', '--name-only', REGIME_SOURCE_HOLD_BASE, revision, '--',
+                           *MEDIA_INPUTS, 'infrastructure/', 'compose.test.yaml']).decode().splitlines())
+    need(changed == REGIME_SOURCE_HOLD_BLOBS.keys(), 'RegimeSourceHoldSourceChanged')
+    for path, spec in REGIME_SOURCE_HOLD_BLOBS.items():
+        need(blob_id(git_file(REGIME_SOURCE_HOLD_BASE, path)) == spec['beforeBlob'],
+             'RegimeSourceHoldBaselineChanged')
+        need(blob_id(git_file(revision, path)) == spec['afterBlob'], 'RegimeSourceHoldBlobChanged')
+    return {'mode': 'finance-regime-source-hold-api', 'priorRevision': REGIME_SOURCE_HOLD_BASE,
+            'changes': copy.deepcopy(REGIME_SOURCE_HOLD_BLOBS), 'roles': ['api'],
+            'runtimeSettings': {}, 'priorSourcePlan': prior}
+
+
+AUTHORITY_RECOVERY_BASE = '4b1a36350d3c5e27805dd37fb47a032796dd40af'
 AUTHORITY_RECOVERY_PATH = 'src/BigBrain.Api/Finance/RecurringResearchAuthority.cs'
 AUTHORITY_RECOVERY_BLOBS = {
     AUTHORITY_RECOVERY_PATH: {'beforeBlob': '52cc4c836aa7c019b63c36454aad4e562790f39a',
@@ -1353,7 +1379,7 @@ AUTHORITY_RECOVERY_BLOBS = {
 
 def authority_recovery_source_plan(revision):
     command(['git', 'merge-base', '--is-ancestor', AUTHORITY_RECOVERY_BASE, revision])
-    prior = active_recovery_source_plan(AUTHORITY_RECOVERY_BASE)
+    prior = regime_source_hold_plan(AUTHORITY_RECOVERY_BASE)
     changed = set(command(['git', 'diff', '--name-only', AUTHORITY_RECOVERY_BASE, revision, '--',
                            *MEDIA_INPUTS, 'infrastructure/', 'compose.test.yaml']).decode().splitlines())
     need(changed == AUTHORITY_RECOVERY_BLOBS.keys(), 'AuthorityRecoverySourceChanged')
@@ -1371,11 +1397,15 @@ def latency_source_contract(revision):
     command(['git', 'merge-base', '--is-ancestor', LATENCY_RUNTIME, revision])
     paths = set(command(['git', 'diff', '--name-only', LATENCY_RUNTIME, revision, '--',
                          *MEDIA_INPUTS, 'infrastructure/', 'compose.test.yaml']).decode().splitlines())
-    if (BOARD_H15_PATH in paths and ACTIVE_RECOVERY_PATH in paths and AUTHORITY_RECOVERY_PATH in paths
-            and command(['git', 'merge-base', AUTHORITY_RECOVERY_BASE, revision]).decode().strip() == AUTHORITY_RECOVERY_BASE
-            and command(['git', 'diff', '--name-only', AUTHORITY_RECOVERY_BASE, revision, '--',
-                         AUTHORITY_RECOVERY_PATH]).strip()):
+    if AUTHORITY_RECOVERY_PATH in paths and command(
+            ['git', 'merge-base', AUTHORITY_RECOVERY_BASE, revision]).decode().strip() == AUTHORITY_RECOVERY_BASE:
         return authority_recovery_source_plan(revision)
+    if REGIME_SOURCE_HOLD_BLOBS.keys() <= paths and command(
+            ['git', 'merge-base', REGIME_SOURCE_HOLD_BASE, revision]).decode().strip() == REGIME_SOURCE_HOLD_BASE:
+        changed_since_hold_base = command(['git', 'diff', '--name-only', REGIME_SOURCE_HOLD_BASE, revision, '--',
+                                           *REGIME_SOURCE_HOLD_BLOBS]).strip()
+        if changed_since_hold_base:
+            return regime_source_hold_plan(revision)
     if (BOARD_H15_PATH in paths and ACTIVE_RECOVERY_PATH in paths
             and command(['git', 'merge-base', ACTIVE_RECOVERY_BASE, revision]).decode().strip() == ACTIVE_RECOVERY_BASE
             and command(['git', 'diff', '--name-only', ACTIVE_RECOVERY_BASE, revision, '--',
@@ -1474,7 +1504,7 @@ def latency_source_contract(revision):
 
 def latency_release_changes(revision, contract):
     prior = contract['priorRevision']
-    if prior in (WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE, GBP_FX_BASE, WIKI_GOOG_BASE, DIVIDEND_SETTLEMENT_BASE, WIKI_GOOG_SUCCESSOR_BASE, AAPL_SPLIT_BASE, JNJ_DIVIDEND_BASE, JPM_XOM_DIVIDEND_BASE, ALPACA_INDEX_PROXY_BASE, GOVINFO_MACRO_BASE, GOVINFO_2020_BASE, AAPL_ACTIONS_BASE, TREASURY_MACRO_BASE, ALPACA_ALPHABET_BASE, EARLY_GOVINFO_BASE, GOVINFO_COMPAT_BASE, BOARD_H15_BASE, FRED_PASSIVATION_BASE, ACTIVE_RECOVERY_BASE, AUTHORITY_RECOVERY_BASE):
+    if prior in (WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE, GBP_FX_BASE, WIKI_GOOG_BASE, DIVIDEND_SETTLEMENT_BASE, WIKI_GOOG_SUCCESSOR_BASE, AAPL_SPLIT_BASE, JNJ_DIVIDEND_BASE, JPM_XOM_DIVIDEND_BASE, ALPACA_INDEX_PROXY_BASE, GOVINFO_MACRO_BASE, GOVINFO_2020_BASE, AAPL_ACTIONS_BASE, TREASURY_MACRO_BASE, ALPACA_ALPHABET_BASE, EARLY_GOVINFO_BASE, GOVINFO_COMPAT_BASE, BOARD_H15_BASE, FRED_PASSIVATION_BASE, ACTIVE_RECOVERY_BASE, REGIME_SOURCE_HOLD_BASE, AUTHORITY_RECOVERY_BASE):
         regime_runtime = None
         for path, before, after in latency_release_changes(prior, contract['priorSourcePlan']):
             if prior == ETF_SCHEDULER_BASE and path == ETF_REGIME_PATH:
@@ -1527,6 +1557,7 @@ def require_preserved_eodhd_setting(plan, enable):
         need(plan['priorRevision'] != BOARD_H15_BASE, 'BoardH15SettingsChanged')
         need(plan['priorRevision'] != FRED_PASSIVATION_BASE, 'FredPassivationSettingsChanged')
         need(plan['priorRevision'] != ACTIVE_RECOVERY_BASE, 'ActiveRecoverySettingsChanged')
+        need(plan['priorRevision'] != REGIME_SOURCE_HOLD_BASE, 'RegimeSourceHoldSettingsChanged')
         need(plan['priorRevision'] != AUTHORITY_RECOVERY_BASE, 'AuthorityRecoverySettingsChanged')
 
 
@@ -1618,7 +1649,7 @@ def latency_provenance(originals):
 
 def lineage_provenance(originals, revision=LINEAGE_BASE):
     # Reuse the same receipt validation for the one additional, fixed PR143 hop.
-    need(revision in (LINEAGE_BASE, WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE, GBP_FX_BASE, WIKI_GOOG_BASE, DIVIDEND_SETTLEMENT_BASE, WIKI_GOOG_SUCCESSOR_BASE, AAPL_SPLIT_BASE, JNJ_DIVIDEND_BASE, JPM_XOM_DIVIDEND_BASE, ALPACA_INDEX_PROXY_BASE, GOVINFO_MACRO_BASE, GOVINFO_2020_BASE, AAPL_ACTIONS_BASE, TREASURY_MACRO_BASE, ALPACA_ALPHABET_BASE, EARLY_GOVINFO_BASE, GOVINFO_COMPAT_BASE, BOARD_H15_BASE, FRED_PASSIVATION_BASE, ACTIVE_RECOVERY_BASE, AUTHORITY_RECOVERY_BASE), 'LatencyPriorRevisionChanged')
+    need(revision in (LINEAGE_BASE, WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE, GBP_FX_BASE, WIKI_GOOG_BASE, DIVIDEND_SETTLEMENT_BASE, WIKI_GOOG_SUCCESSOR_BASE, AAPL_SPLIT_BASE, JNJ_DIVIDEND_BASE, JPM_XOM_DIVIDEND_BASE, ALPACA_INDEX_PROXY_BASE, GOVINFO_MACRO_BASE, GOVINFO_2020_BASE, AAPL_ACTIONS_BASE, TREASURY_MACRO_BASE, ALPACA_ALPHABET_BASE, EARLY_GOVINFO_BASE, GOVINFO_COMPAT_BASE, BOARD_H15_BASE, FRED_PASSIVATION_BASE, ACTIVE_RECOVERY_BASE, REGIME_SOURCE_HOLD_BASE, AUTHORITY_RECOVERY_BASE), 'LatencyPriorRevisionChanged')
     api = originals['api']
     need(api['Config']['Labels'].get('org.opencontainers.image.revision') == revision, 'LatencyRuntimeChanged')
     if revision != LINEAGE_BASE:
@@ -1664,7 +1695,8 @@ def lineage_provenance(originals, revision=LINEAGE_BASE):
                    BOARD_H15_BASE: GOVINFO_COMPAT_BASE,
                    FRED_PASSIVATION_BASE: BOARD_H15_BASE,
                    ACTIVE_RECOVERY_BASE: FRED_PASSIVATION_BASE,
-                   AUTHORITY_RECOVERY_BASE: ACTIVE_RECOVERY_BASE}[revision]
+                   REGIME_SOURCE_HOLD_BASE: ACTIVE_RECOVERY_BASE,
+                   AUTHORITY_RECOVERY_BASE: REGIME_SOURCE_HOLD_BASE}[revision]
     previous_proof = latency_prior_provenance(old, predecessor)
     need(previous_proof == prior, 'LatencyPriorProvenanceChanged')
     expected = {**latency_source_contract(revision), 'acceptedMain': revision,
@@ -1704,7 +1736,7 @@ def lineage_provenance(originals, revision=LINEAGE_BASE):
 
 
 def latency_prior_provenance(originals, revision):
-    if revision in (WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE, GBP_FX_BASE, WIKI_GOOG_BASE, DIVIDEND_SETTLEMENT_BASE, WIKI_GOOG_SUCCESSOR_BASE, AAPL_SPLIT_BASE, JNJ_DIVIDEND_BASE, JPM_XOM_DIVIDEND_BASE, ALPACA_INDEX_PROXY_BASE, GOVINFO_MACRO_BASE, GOVINFO_2020_BASE, AAPL_ACTIONS_BASE, TREASURY_MACRO_BASE, ALPACA_ALPHABET_BASE, EARLY_GOVINFO_BASE, GOVINFO_COMPAT_BASE, BOARD_H15_BASE, FRED_PASSIVATION_BASE, ACTIVE_RECOVERY_BASE, AUTHORITY_RECOVERY_BASE):
+    if revision in (WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE, GBP_FX_BASE, WIKI_GOOG_BASE, DIVIDEND_SETTLEMENT_BASE, WIKI_GOOG_SUCCESSOR_BASE, AAPL_SPLIT_BASE, JNJ_DIVIDEND_BASE, JPM_XOM_DIVIDEND_BASE, ALPACA_INDEX_PROXY_BASE, GOVINFO_MACRO_BASE, GOVINFO_2020_BASE, AAPL_ACTIONS_BASE, TREASURY_MACRO_BASE, ALPACA_ALPHABET_BASE, EARLY_GOVINFO_BASE, GOVINFO_COMPAT_BASE, BOARD_H15_BASE, FRED_PASSIVATION_BASE, ACTIVE_RECOVERY_BASE, REGIME_SOURCE_HOLD_BASE, AUTHORITY_RECOVERY_BASE):
         return lineage_provenance(originals, revision)
     if revision == LINEAGE_BASE:
         return lineage_provenance(originals)
@@ -2620,7 +2652,7 @@ class Deployment:
                                   and old['Image'] == OVERVIEW_API_IMAGE)
             allowed = allowed or (self.finance_operational_release
                                   and prior['Config'].get('Labels', {}).get('org.opencontainers.image.revision') in (
-                                      (LATENCY_RUNTIME, LINEAGE_BASE, WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE, GBP_FX_BASE, WIKI_GOOG_BASE, DIVIDEND_SETTLEMENT_BASE, WIKI_GOOG_SUCCESSOR_BASE, AAPL_SPLIT_BASE, JNJ_DIVIDEND_BASE, JPM_XOM_DIVIDEND_BASE, ALPACA_INDEX_PROXY_BASE, GOVINFO_MACRO_BASE, GOVINFO_2020_BASE, AAPL_ACTIONS_BASE, TREASURY_MACRO_BASE, ALPACA_ALPHABET_BASE, EARLY_GOVINFO_BASE, GOVINFO_COMPAT_BASE, BOARD_H15_BASE, FRED_PASSIVATION_BASE, ACTIVE_RECOVERY_BASE, AUTHORITY_RECOVERY_BASE) if self.finance_latency_release and role == 'api'
+                                      (LATENCY_RUNTIME, LINEAGE_BASE, WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE, GBP_FX_BASE, WIKI_GOOG_BASE, DIVIDEND_SETTLEMENT_BASE, WIKI_GOOG_SUCCESSOR_BASE, AAPL_SPLIT_BASE, JNJ_DIVIDEND_BASE, JPM_XOM_DIVIDEND_BASE, ALPACA_INDEX_PROXY_BASE, GOVINFO_MACRO_BASE, GOVINFO_2020_BASE, AAPL_ACTIONS_BASE, TREASURY_MACRO_BASE, ALPACA_ALPHABET_BASE, EARLY_GOVINFO_BASE, GOVINFO_COMPAT_BASE, BOARD_H15_BASE, FRED_PASSIVATION_BASE, ACTIVE_RECOVERY_BASE, REGIME_SOURCE_HOLD_BASE, AUTHORITY_RECOVERY_BASE) if self.finance_latency_release and role == 'api'
                                       else (OPERATIONAL_RUNTIME,))
                                   and label == old['Config']['Labels'].get(MEDIA_COMPOSITE_LABEL))
             need(allowed or not label, 'CompositeRuntimeRequiresReview')
