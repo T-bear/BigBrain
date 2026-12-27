@@ -27,9 +27,13 @@ public sealed record FinanceResearchDatasetItem(string RevisionId, string Candid
     IReadOnlyList<ResearchCapabilityDecision> Capabilities, bool CanonicalPromoted)
 {
     // Preserve the original catalog decision; apply the later provider-specific restriction to new research.
-    public bool CurrentSourceUseBlocked => SourceClaim.Trim().Equals("Google Finance / GOOGLEFINANCE", StringComparison.OrdinalIgnoreCase)
-        || SourceClaim.Trim().Equals("Google Finance", StringComparison.OrdinalIgnoreCase)
-        || SourceClaim.Trim().Equals("GOOGLEFINANCE", StringComparison.OrdinalIgnoreCase);
+    public bool CurrentSourceUseBlocked => IsSourceUseBlocked(SourceClaim);
+
+    internal static bool IsSourceUseBlocked(string? sourceClaim) =>
+        sourceClaim?.Trim() is { } source &&
+        (source.Equals("Google Finance / GOOGLEFINANCE", StringComparison.OrdinalIgnoreCase)
+         || source.Equals("Google Finance", StringComparison.OrdinalIgnoreCase)
+         || source.Equals("GOOGLEFINANCE", StringComparison.OrdinalIgnoreCase));
 
     private AlpacaHistoricalResearchScope? RestrictedAlpacaScope =>
         Matches(AlpacaHistoricalResearchScope.IndexProxy) ? AlpacaHistoricalResearchScope.IndexProxy :
