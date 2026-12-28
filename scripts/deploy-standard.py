@@ -1905,11 +1905,30 @@ def validate_reconciliation(state, path, baseline, provenance):
 
 
 def git_guard(revision, originals, media_release=False, media_followup=False, finance_ingress_release=False,
-              finance_pr129_release=False, finance_overview_release=False, finance_operational_release=False, finance_latency_release=False):
+              finance_pr129_release=False, finance_overview_release=False, finance_operational_release=False, finance_latency_release=False, scientific_execution_revision=None):
     need(re.fullmatch(SHA, revision), 'InvalidRevision')
+    execution_revision = scientific_execution_revision or revision
+    need(re.fullmatch(SHA, execution_revision), 'InvalidRevision')
     remote = command(['git', 'ls-remote', 'origin', 'refs/heads/main']).decode().split()
-    need(remote and remote[0] == revision, 'NotCurrentRemoteMain')
-    need(command(['git', 'rev-parse', 'HEAD']).decode().strip() == revision, 'CheckoutNotAcceptedMain')
+    need(remote and remote[0] == execution_revision, 'NotCurrentRemoteMain')
+    need(command(['git', 'rev-parse', 'HEAD']).decode().strip() == execution_revision, 'CheckoutNotAcceptedMain')
+    if scientific_execution_revision is not None:
+        # One accepted application build, driven by separately accepted recovery code.
+        need(finance_latency_release and revision == SCIENTIFIC_RECOVERY_SOURCE
+             and not any((media_release, media_followup, finance_ingress_release,
+                          finance_pr129_release, finance_overview_release, finance_operational_release)),
+             'ScientificRecoveryScopeInvalid')
+        command(['git', 'merge-base', '--is-ancestor', revision, execution_revision])
+        changed = set(filter(None, command(['git', 'diff', '--no-renames', '--name-only', '-z',
+                                           revision, execution_revision]).decode().split('\0')))
+        need(changed <= {'scripts/deploy-standard.py',
+                         'tests/deployment/test_finance_scientific_recovery.py',
+                         'tests/deployment/test_finance_scientific_maintenance.py',
+                         'docs/operations/deployment/README.md', 'docs/STATUS.md'},
+             'ScientificRecoverySourceChanged')
+        need(latency_source_contract(revision) == latency_source_contract(execution_revision),
+             'ScientificRecoverySourceChanged')
+        ci_green(execution_revision)
     need(not command(['git', 'status', '--porcelain', '--untracked-files=no']).strip(), 'TrackedChanges')
     command(['git', 'merge-base', '--is-ancestor', MEMORY_FETCH, revision])
     need(set(originals) == set(ROLES), 'MissingRuntimeBaseline')
@@ -2073,7 +2092,7 @@ def verify_media_followup_baseline(originals):
              'MediaPriorFinanceMismatch')
 
 
-def timesync_identity(container, service):
+def timesync_host_identity(container, service):
     declared = [m for m in service.get('volumes', []) if m.get('target') == '/host-timesync']
     actual = [m for m in container['Mounts'] if m['Destination'] == '/host-timesync']
     need(len(declared) == len(actual) == 1, 'TimesyncMountMissing')
@@ -2087,6 +2106,11 @@ def timesync_identity(container, service):
     backup.no_symlinks(source)
     before = source.stat()
     need(stat.S_ISDIR(before.st_mode), 'TimesyncNotDirectory')
+    return source, before
+
+
+def timesync_identity(container, service):
+    source, before = timesync_host_identity(container, service)
     # stat runs as the existing container user; no writes, shell, root override or restart.
     fields = docker('exec', container['Id'], 'stat', '-c', '%d:%i:%f', '/host-timesync').decode().strip().split(':')
     need(len(fields) == 3 and all(re.fullmatch(r'[0-9a-f]+', x) for x in fields), 'TimesyncIdentityUnknown')
@@ -2354,6 +2378,7 @@ def verify_private_copy(folder):
 
 
 
+SCIENTIFIC_RECOVERY_SOURCE = 'a7449e9c38b6820c8cbbd606c829df31511f5a29'
 SCIENTIFIC_BLOCK_MARKER = Path('/run/bigbrain-finance-maintenance.block')
 SCIENTIFIC_FILES = ('eodhd-market-memory.db', 'eodhd-market-memory.db-wal', 'eodhd-market-memory.db-shm')
 SCIENTIFIC_CHECKS = {
@@ -2525,10 +2550,12 @@ class Deployment:
         self.runtime_contract = None
         self.replacement_ids = {}
         self.operation = 'prepare'
+        self.scientific_execution_revision = None
 
     def composition_mode(self):
         if self.finance_latency_release:
-            return {'finance_latency_release': True}
+            return {'finance_latency_release': True, **({'scientific_execution_revision': self.scientific_execution_revision}
+                    if self.scientific_execution_revision else {})}
         if self.finance_operational_release:
             return {'finance_operational_release': True}
         return {'finance_overview_release': True} if self.finance_overview_release else {}
@@ -3437,6 +3464,267 @@ class Deployment:
             need(sys.stdin.isatty(), 'ScientificOperatorTerminalRequired')
             self.scientific_barrier = scientific_block_identity()
 
+    def restore_scientific_run(self, run):
+        # Explicit recovery of the accepted #181 application, never a healthy-baseline waiver.
+        need(self.finance_scientific_maintenance and self.finance_latency_release
+             and sys.stdin.isatty() and re.fullmatch(r'run-[0-9a-f]{32}', run or ''),
+             'ScientificRecoveryScopeInvalid')
+        self.scientific_execution_revision = self.revision
+        self.revision = SCIENTIFIC_RECOVERY_SOURCE
+        self.folder = self.state / run
+        need(self.standard_release_compose(str(self.folder / 'release.json')),
+             'ScientificRecoveryCustodyInvalid')
+        frozen = {}
+        def unique(items):
+            value = {}
+            for key, item in items:
+                need(key not in value, 'ScientificRecoveryEvidenceChanged')
+                value[key] = item
+            return value
+        def read_bytes(name):
+            path = private_release_file(self.folder / name)
+            fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+            with os.fdopen(fd, 'rb') as stream:
+                before = os.fstat(stream.fileno())
+                need(stat.S_ISREG(before.st_mode) and before.st_uid == os.geteuid()
+                     and stat.S_IMODE(before.st_mode) == 0o600 and before.st_nlink == 1
+                     and 0 < before.st_size <= 16 * 1024 * 1024, 'ScientificRecoveryCustodyInvalid')
+                body = stream.read(before.st_size + 1)
+                after = os.fstat(stream.fileno())
+                current = path.lstat()
+                fields = ('st_dev', 'st_ino', 'st_size', 'st_mtime_ns', 'st_ctime_ns',
+                          'st_uid', 'st_gid', 'st_mode', 'st_nlink')
+                need(len(body) == before.st_size
+                     and all(getattr(before, k) == getattr(after, k) == getattr(current, k) for k in fields),
+                     'ScientificRecoveryEvidenceChanged')
+            frozen[name] = hashlib.sha256(body).hexdigest()
+            return body
+        def read(name):
+            return json.loads(read_bytes(name), object_pairs_hook=unique)
+        journal_path = private_release_file(self.folder / 'journal.jsonl')
+        journal_body = read_bytes('journal.jsonl')
+        journal = [json.loads(row, object_pairs_hook=unique) for row in journal_body.splitlines()]
+        journal_hash = frozen.pop('journal.jsonl')
+        need(len(journal) >= 2 and journal[-2].get('phase') == 'AWAITING_SCIENTIFIC_MAINTENANCE'
+             and journal[-1].get('phase') == 'MANUAL_REVIEW_REQUIRED'
+             and journal[-1].get('failure') == {'operation': 'maintenance.api', 'kind': 'OSError', 'reason': 'OSError'},
+             'ScientificRecoveryPhaseInvalid')
+        request = read('scientific-maintenance-request.json')
+        request_hash = 'sha256:' + frozen['scientific-maintenance-request.json']
+        need(request_hash == journal[-2].get('requestSha256')
+             and request.get('version') == 1 and request.get('run') == run
+             and request.get('revision') == self.revision and request.get('schemaVersion') == 99
+             and request.get('files') == list(SCIENTIFIC_FILES)
+             and re.fullmatch(r'[0-9a-f]{32}', request.get('nonce', '')),
+             'ScientificRecoveryRequestInvalid')
+        self.scientific_barrier = request['startBarrier']
+        need(scientific_block_identity() == self.scientific_barrier, 'ScientificStartBarrierChanged')
+        self.originals = {role: self.current(role) for role in ROLES}
+        stopped = self.originals['api']
+        self.require_scientific_stopped(request, stopped)
+        baseline = read('runtime-baseline.json')
+        need(runtime_baseline(self.originals, baseline['others']) == baseline,
+             'ScientificRecoveryRuntimeChanged')
+        healthy(self.originals['web'])
+        http_health('web')
+        self.config = self.configuration(self.originals)
+        need(self.config == read('baseline.json'), 'ScientificRecoveryConfigChanged')
+        self.sources = volume_sources(stopped)
+        need([m for m in stopped['Mounts'] if m.get('Destination') == '/finance-data'] == [request['volume']]
+             and scientific_subject_device(request['volume']['Source']) == request['subjectDevice'],
+             'ScientificVolumeChanged')
+        self.provenance = git_guard(self.revision, self.originals, **self.composition_mode())
+        need(self.provenance == read('provenance.json'), 'BuildProvenanceChanged')
+        build, receipt = read('build.json'), read('receipt.json')
+        need(build['revision'] == receipt['revision'] == self.revision
+             and build['images'] == receipt['images']
+             and receipt['previous'] == {r: c['Image'] for r, c in self.originals.items()}
+             and receipt.get('eodhdEnabledOptIn') is False
+             and build['sourceRevision'] == PR129_BASE
+             and build['archiveSha256'] == self.provenance['archiveSha256'] == backup.digest(self.folder / 'source.tar')
+             and build['tree'] == command(['git', 'rev-parse', PR129_BASE + '^{tree}']).decode().strip()
+             and build['sdk']['version'] == SDK_VERSION
+             and build['bases'] == self.provenance['bases'], 'ScientificRecoveryBuildChanged')
+        manifest = {**latency_source_contract(self.revision), 'acceptedMain': self.revision,
+                    'priorComposition': self.provenance['priorComposition'],
+                    'priorBuildReceiptSha256': self.provenance['buildReceiptSha256'],
+                    'priorOperationalReceiptSha256': self.provenance['overviewReceiptSha256']}
+        need(read('latency-composition.json') == manifest, 'ScientificRecoveryBuildChanged')
+        self.overview_digest = 'sha256:' + frozen['latency-composition.json']
+        need(build['overviewSourceComposition'] == self.overview_digest
+             and build['runtime']['dockerfileSha256'] == backup.digest(self.folder / 'api.Dockerfile'),
+             'ScientificRecoveryBuildChanged')
+        self.runtime_build, self.images = build['runtime'], build['images']
+        self.bind_images()
+        need(self.release == read('release.json')
+             and release_config(self.config, {r: c['Image'] for r, c in self.originals.items()}) == read('rollback.json'),
+             'ScientificRecoveryConfigChanged')
+        backup_relative = Path(receipt['backupPath'])
+        need(not backup_relative.is_absolute() and '..' not in backup_relative.parts,
+             'ScientificRecoveryBackupChanged')
+        backup_folder = self.folder / backup_relative
+        need(backup.verify_set(backup_folder) == receipt['backupManifestSha256'], 'BackupCopyMismatch')
+        result = read(str(backup_folder.parent.parent.relative_to(self.folder) / 'result.json'))
+        need(result['backupId'] == receipt['backupId'] == backup_folder.name
+             and result['manifestSha256'] == receipt['backupManifestSha256'], 'ScientificRecoveryBackupChanged')
+        backup_manifest = read(str(backup_relative / 'manifest.json'))
+        need(backup_manifest['runtime'] == {'containerId': stopped['Id'], 'image': stopped['Image'],
+             'revision': REGIME_SOURCE_HOLD_BASE}, 'BackupRuntimeMismatch')
+        self.data = result['data']
+        expected_probes = [{'role': 'api', 'purpose': purpose, 'image': image, 'starts': 2, 'status': 'PASS'}
+                           for purpose, image in (('rollback', stopped['Image']), ('candidate', self.images['api']))]
+        need(read('restartability.json') == {'backupManifestSha256': receipt['backupManifestSha256'],
+             'isolation': 'network-none; no production mounts or ports; disposable backup copies',
+             'results': expected_probes}, 'ScientificRecoveryProbeChanged')
+        self.restore_scientific_probes(read)
+        self.other_snapshot = {k: tuple(v) for k, v in baseline['others'].items()}
+        need(self.others() == self.other_snapshot, 'OtherServiceChanged')
+        for path in self.state.glob('run-*'):
+            if path == self.folder:
+                continue
+            lines = private_release_file(path / 'journal.jsonl').read_text().splitlines()
+            need(lines and json.loads(lines[-1]).get('phase') in {'PASS', 'ROLLED_BACK', 'PRE_SWITCH_FAILED'},
+                 'PreviousRunNeedsReview')
+        # No missing receipt can trigger any helper or API start on this explicit path.
+        body = root_scientific_receipt(self.folder / 'scientific-maintenance-receipt.json')
+        receipt_hash = validate_scientific_receipt(body, request_hash, request['subjectDevice'])
+        frozen['source.tar'] = self.provenance['archiveSha256']
+        frozen['api.Dockerfile'] = build['runtime']['dockerfileSha256']
+        need(all(backup.digest(private_release_file(self.folder / name)) == digest for name, digest in frozen.items())
+             and backup.digest(journal_path) == journal_hash, 'ScientificRecoveryEvidenceChanged')
+        return request, request_hash, stopped, frozen, journal_hash, receipt_hash
+
+    @staticmethod
+    def require_scientific_stopped(request, current):
+        prior = request['api']
+        state = current['State']
+        need(current['Id'] == prior['id'] and current['Image'] == prior['image']
+             and fingerprint(current) == prior['fingerprint']
+             and state['StartedAt'] == prior['startedAt'] and state.get('FinishedAt') == prior['finishedAt']
+             and state.get('Pid') == 0 and not state['Running'] and not state.get('Restarting')
+             and not state.get('Dead') and not state.get('OOMKilled') and state['ExitCode'] == 0,
+             'ScientificRecoveryRuntimeChanged')
+
+    def restore_scientific_probes(self, read):
+        directories = list(self.folder.glob('bigbrain-standard-backup-*'))
+        directories += [self.folder / ('probe-api-' + p) for p in ('rollback', 'candidate')]
+        for path in directories:
+            intent = read(str(path.relative_to(self.folder) / 'intent.json'))
+            identity = read(str(path.relative_to(self.folder) / 'identity.json'))
+            c = inspect(identity['containerId'])
+            helper = path.name.startswith('bigbrain-standard-backup-')
+            image = identity['imageId'] if helper else identity['image']
+            need(c['Id'] == identity['containerId'] and c['Image'] == image
+                 and c['Name'].removeprefix('/') == intent['name']
+                 and not c['State']['Running'] and not c['State'].get('Restarting')
+                 and not c['State'].get('OOMKilled') and c['State']['ExitCode'] == 0
+                 and c['Config']['User'] == ('1654:1654' if helper else self.originals['api']['Config']['User'])
+                 and c['HostConfig']['NetworkMode'] == 'none'
+                 and not c['HostConfig'].get('Privileged') and not c['HostConfig'].get('CapAdd')
+                 and c['HostConfig'].get('CapDrop') == ['ALL']
+                 and c['HostConfig'].get('SecurityOpt') == ['no-new-privileges']
+                 and not c['HostConfig'].get('PortBindings'), 'ScientificRecoveryProbeChanged')
+            if helper:
+                need(intent['sources'] == self.sources and intent['image'] == BACKUP_IMAGE
+                     and BACKUP_IMAGE in image_info(image).get('RepoDigests', []), 'ScientificRecoveryProbeChanged')
+                actual = sorted((m['Type'], m.get('Name'), m['Source'], m['Destination'], m['RW']) for m in c['Mounts'])
+                expected = sorted(('volume', m['Name'], m['Source'], m['Source'], True) for m in self.sources['Mounts'])
+                need(actual == expected, 'ScientificRecoveryProbeChanged')
+            else:
+                purpose = path.name.removeprefix('probe-api-')
+                need(image == (self.originals['api']['Image'] if purpose == 'rollback' else self.images['api'])
+                     and c['Config']['Labels'].get('bigbrain.standard.probe') == self.folder.name
+                     and c['HostConfig']['ReadonlyRootfs']
+                     and all(m['Type'] == 'tmpfs' or m['Type'] == 'bind'
+                             and Path(m['Source']).is_relative_to(path) for m in c['Mounts']),
+                     'ScientificRecoveryProbeChanged')
+            self.probes.add(c['Id'])
+
+    def resume_scientific_run(self, run):
+        request, request_hash, stopped, hashes, journal_hash, receipt_hash = self.restore_scientific_run(run)
+        intent_path = self.folder / 'scientific-maintenance-resume.json'
+        need(not intent_path.exists() and not intent_path.is_symlink()
+             and backup.digest(private_release_file(self.folder / 'journal.jsonl')) == journal_hash,
+             'ScientificRecoveryAlreadyAttempted')
+        save(intent_path, {'version': 1, 'applicationRevision': self.revision,
+             'executionRevision': self.scientific_execution_revision, 'journalBeforeSha256': journal_hash,
+             'requestSha256': request_hash, 'receiptSha256': receipt_hash, 'evidence': hashes})
+        self.scientific_maintenance_entered = True
+        record(self.folder, 'SCIENTIFIC_MANUAL_RESUME_INTENT', executionRevision=self.scientific_execution_revision)
+        try:
+            self.operation = 'maintenance.api.resume-precheck'
+            # Reuse the normal writable-layer checks; the stopped API's time bind
+            # receives a fresh non-API stat-only proof before application start.
+            self.prove_stopped_timesync()
+            writable_layer('web', self.originals['web'], self.config['services']['web'])
+            need(all(backup.digest(private_release_file(self.folder / name)) == digest
+                     for name, digest in hashes.items()), 'ScientificRecoveryEvidenceChanged')
+            self.require_scientific_stopped(request, self.current('api'))
+            need(self.others() == self.other_snapshot, 'OtherServiceChanged')
+            self.verify_scientific_maintenance(request, self.folder / 'scientific-maintenance-request.json', request_hash, stopped)
+            self.start_stopped('api')
+            self.operation = 'post-switch.data'
+            self.data_identity()
+            need(self.others() == self.other_snapshot, 'OtherServiceChanged')
+            record(self.folder, 'PASS')
+        except BaseException as error:
+            self.scientific_manual_review(failure_detail(error, self.operation))
+            raise
+
+    def prove_stopped_timesync(self):
+        rows = docker('diff', self.originals['api']['Id']).decode().splitlines()
+        for row in rows:
+            need(row == 'A /host-timesync' or re.fullmatch(r'[ACD] /.+', row)
+                 and any(row[2:] == p or row[2:].startswith(p + '/')
+                         for p in ('/tmp', '/var/cache/nginx', '/var/run', '/run')),
+                 'RollbackImageHasRuntimeRepairs')
+        if 'A /host-timesync' not in rows:
+            return
+        source, before = timesync_host_identity(self.originals['api'], self.config['services']['api'])
+        uid = self.originals['api']['Config']['User']
+        need(uid in ('1654', '1654:1654'), 'BackupApiUser')
+        image = self.images['api']
+        name = 'bigbrain-standard-timeproof-' + uuid.uuid4().hex
+        args = ['create', '--name', name, '--pull', 'never', '--user', uid,
+                '--network', 'none', '--read-only', '--cap-drop', 'ALL',
+                '--security-opt', 'no-new-privileges', '--restart', 'no',
+                '--memory', '32m', '--memory-swap', '32m', '--cpus', '0.1', '--pids-limit', '8',
+                '--log-driver', 'none', '--mount',
+                'type=bind,source=' + str(source) + ',target=/host-timesync,readonly,bind-propagation=rprivate',
+                '--entrypoint', 'stat', image, '-c', '%d:%i:%f', '/host-timesync']
+        cid = docker(*args, mutation=True).decode().strip()
+        need(re.fullmatch(r'[0-9a-f]{64}', cid), 'ProbeIdentityUnknown')
+        self.probes.add(cid)
+        c = inspect(cid)
+        host = c['HostConfig']
+        mounts = c['Mounts']
+        need(c['Image'] == image and c['Config']['User'] == uid
+             and c['Config']['Entrypoint'] == ['stat']
+             and c['Config']['Cmd'] == ['-c', '%d:%i:%f', '/host-timesync']
+             and not c['State']['Running'] and host['NetworkMode'] == 'none'
+             and host['ReadonlyRootfs'] and not host.get('Privileged') and not host.get('CapAdd')
+             and not host.get('Binds') and not host.get('Devices') and not host.get('GroupAdd')
+             and not host.get('PortBindings') and host.get('CapDrop') == ['ALL']
+             and host.get('SecurityOpt') == ['no-new-privileges']
+             and host['Memory'] == host['MemorySwap'] == 32 * 1024 * 1024
+             and host['NanoCpus'] == 100000000 and host['PidsLimit'] == 8
+             and host['RestartPolicy']['Name'] == 'no' and not host.get('AutoRemove')
+             and len(mounts) == 1 and mounts[0]['Type'] == 'bind'
+             and mounts[0]['Source'] == str(source) and mounts[0]['Destination'] == '/host-timesync'
+             and mounts[0]['RW'] is False and mounts[0].get('Propagation') == 'rprivate',
+             'ProbeIsolationChanged')
+        fields = docker('start', '--attach', cid, timeout=30, mutation=True).decode().strip().split(':')
+        stopped = inspect(cid)
+        need(not stopped['State']['Running'] and stopped['State']['ExitCode'] == 0
+             and not stopped['State'].get('OOMKilled') and len(fields) == 3
+             and all(re.fullmatch(r'[0-9a-f]+', field) for field in fields), 'TimesyncIdentityUnknown')
+        after = source.stat()
+        self.timesync = (before.st_dev, before.st_ino)
+        need(self.timesync == (after.st_dev, after.st_ino) == (int(fields[0]), int(fields[1]))
+             and stat.S_ISDIR(int(fields[2], 16)), 'TimesyncIdentityMismatch')
+        save(self.folder / 'scientific-resume-timesync.json', {'containerId': cid, 'image': image,
+             'device': before.st_dev, 'inode': before.st_ino, 'user': uid, 'status': 'PASS'})
+
     def await_scientific_operator(self):
         # One explicit local operator boundary, never a polling or retry loop.
         need(sys.stdin.isatty(), 'ScientificOperatorTerminalRequired')
@@ -3473,7 +3761,12 @@ class Deployment:
         save(request_path, request)
         request_hash = 'sha256:' + backup.digest(request_path)
         record(self.folder, 'AWAITING_SCIENTIFIC_MAINTENANCE', requestSha256=request_hash)
+        self.operation = 'maintenance.api.operator-input'
         self.await_scientific_operator()
+        self.verify_scientific_maintenance(request, request_path, request_hash, stopped)
+
+    def verify_scientific_maintenance(self, request, request_path, request_hash, stopped):
+        self.operation = 'maintenance.api.receipt'
         digest = validate_scientific_receipt(
             root_scientific_receipt(self.folder / 'scientific-maintenance-receipt.json'), request_hash, request['subjectDevice'])
         need(backup.digest(request_path) == request_hash.removeprefix('sha256:'),
@@ -3484,7 +3777,7 @@ class Deployment:
         need(current['State'].get('Pid') == 0 and current['State'].get('FinishedAt') == stopped['State'].get('FinishedAt'),
              'ScientificStoppedIdentityChanged')
         self.stop('api')
-        need(scientific_subject_device(mounts[0]['Source']) == request['subjectDevice'], 'ScientificSubjectMountChanged')
+        need(scientific_subject_device(request['volume']['Source']) == request['subjectDevice'], 'ScientificSubjectMountChanged')
         need(self.others() == self.other_snapshot, 'OtherServiceChanged')
         need(git_guard(self.revision, self.originals, **self.composition_mode()) == self.provenance,
              'BuildProvenanceChanged')
@@ -3515,6 +3808,10 @@ class Deployment:
         if role == 'api' and self.finance_scientific_maintenance:
             self.operation = 'maintenance.api'
             self.scientific_maintenance_checkpoint()
+        self.start_stopped(role, recovery)
+
+    def start_stopped(self, role, recovery=False):
+        operation = ('rollback.' if recovery else 'switch.') + role
         path = self.folder / ('rollback.json' if recovery else 'release.json')
         self.operation = operation + '.previous-identity'
         previous_id = self.current(role)['Id']
@@ -3657,6 +3954,7 @@ def main():
     parser.add_argument('--finance-latency-release', action='store_true', help='Bounded API corrections or pinned WIKI preview from their completed receipt chains')
     parser.add_argument('--finance-scientific-maintenance', action='store_true',
                         help='Required #179 stop checkpoint; separately approved host maintenance and root receipt')
+    parser.add_argument('--resume-scientific-maintenance-run', help='Explicit reviewed recovery of one stopped #181 run; root receipt must already exist')
     parser.add_argument('--enable-eodhd', action='store_true', help='With latency release only: opt in using existing Free account/token/entitlement')
     parser.add_argument('--enable-deterministic-scheduler', action='store_true', help='With PR139 only: enable existing deterministic scheduler; recurring mode off, maintenance pause off')
     parser.add_argument('--source-plan', action='store_true', help='Print exact source composition; Git only, no runtime reads')
@@ -3665,6 +3963,10 @@ def main():
     parser.add_argument('--accept-historical-gap', action='store_true', help='Explicitly retain UNKNOWN historical baseline/exceptions, forward only')
     parser.add_argument('--execute', action='store_true', help='Separately authorized deployment; default is read-only preflight')
     args = parser.parse_args()
+    need(not args.resume_scientific_maintenance_run or (args.execute and args.finance_scientific_maintenance
+         and args.finance_latency_release and args.compose is None and not args.source_plan
+         and not args.reconcile_run and not args.reconciliation and not args.accept_historical_gap),
+         'ScientificRecoveryScopeInvalid')
     need(not args.enable_eodhd or args.finance_latency_release, 'ReleaseModesConflict')
     need(not args.finance_scientific_maintenance or (args.execute and args.finance_latency_release
          and not args.source_plan and not args.enable_eodhd), 'ScientificMaintenanceScopeInvalid')
@@ -3720,6 +4022,10 @@ def main():
         fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
         if not (args.finance_overview_release or args.finance_operational_release or args.finance_latency_release):
             no_pending_run(state)
+        if args.resume_scientific_maintenance_run:
+            deployment.resume_scientific_run(args.resume_scientific_maintenance_run)
+            print('PASS: accepted #181 API recovered; prior failure retained; no old API restart')
+            return
         deployment.preflight()
         if args.reconcile_run:
             path = deployment.reconcile_forward(args.reconcile_run)
