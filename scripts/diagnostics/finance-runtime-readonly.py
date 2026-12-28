@@ -164,6 +164,29 @@ def schema_layout(connection):
             'writerStopVerified': False, 'sourceRightsReverified': False, 'logicalReferenceCoverageVerified': False}
 
 
+
+def sequence_identity(connection):
+    # Explicit, read-only counter metadata. Never infer counters from MAX(id).
+    if connection.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='sqlite_sequence'").fetchone() is None:
+        raise ValueError()
+    columns = [row[1] for row in connection.execute('PRAGMA table_xinfo(sqlite_sequence)')]
+    if columns != ['name', 'seq']:
+        raise ValueError()
+    rows = list(connection.execute('SELECT name,seq FROM sqlite_sequence ORDER BY name COLLATE BINARY'))
+    names = set()
+    for name, sequence in rows:
+        if (not isinstance(name, str) or name in names or type(sequence) is not int
+                or not 0 <= sequence <= 9223372036854775807
+                or connection.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)).fetchone() is None):
+            raise ValueError()
+        names.add(name)
+    digest = hashlib.sha256(json.dumps(rows, separators=(',', ':'), ensure_ascii=True).encode()).hexdigest()
+    return {'format': 'finance-sequence-identity-v1', 'rowCount': len(rows), 'sha256': digest,
+            'writerStopVerified': False, 'comparisonExecuted': False}
+
+
 def layout():
     if input('Existing verified self-contained INACTIVE qualified backup, no WAL needed? Type YES: ') != 'YES':
         raise ValueError()

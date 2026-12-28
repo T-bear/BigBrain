@@ -148,3 +148,48 @@ inputContentHashReverified, sourceRightsReverified and logicalReferenceCoverageV
 as false. Prior source/recovery qualification remains credited to its own receipts,
 not recertified by this metadata operation. No production query, new backup,
 held-material copy or schema change occurred.
+
+### Explicit counter identity and bounded pre-stop evidence
+
+SQLite's [file-format contract](https://www.sqlite.org/fileformat2.html#the_sqlite_sequence_table)
+and [AUTOINCREMENT rules](https://sqlite.org/autoinc.html) define sqlite_sequence
+as historical high-water state. It is not replaced by MAX of the currently
+retained IDs. The new read-only library helper sequence_identity checks the
+actual name/seq schema, observed unique names, integer range and referenced
+table presence, then hashes the complete ordered counter metadata. It neither
+creates nor changes counters and does not infer a key without checking it.
+It is separate from the metadata-only layout command.
+
+Eight focused tests now pass. Additional synthetic cases prove preservation of
+a deleted high watermark across a SQLite copy, rejection of a counter reset,
+missing/duplicate/untyped/dangling state, and counter advancement from repeated
+INSERT OR IGNORE while the retained incident row remains identical.
+The latter matches the SQL mechanism in FinanceResearchOperations, not an
+attribution of the actual historical production counter changes.
+
+A bounded 2026-12-28 read-only counter projection found two rows in both the
+qualified copy and live snapshot, with different complete counter hashes.
+Field isolation found acquisitions=442 in both; research_operational_incidents
+was 1 in the copy and 24 in the live snapshot. The qualified counter hash was
+632c32e62b8906d664826cb393cb9b7be76a62ebd2ff85f2a08a01b04335a808;
+the live counter hash was
+3f03f7b99f7964597613edb9424ea7afdac99b2a152aec43a18c0f9893eaf5be.
+
+A separate bounded snapshot compared every field of the one retained operational
+incident row: row count, maximum retained ID and full row digest matched.
+The shared field digest was
+ea7cf1ce8bcc00491dab745c153ee1ed996cdc9f3e982106dee6ed71d59d5115.
+No opportunity identifier or reason was exported. The cause of the historical
+sequence difference is not established by these observations. They do establish
+that retained-row equality alone does not establish counter equality.
+
+Production was accessed only by a network-disabled, non-root, read-only,
+capability-dropped transient reader, with mode=ro/query_only and a SQLite
+authorizer allowing only the declared counter or operational-incident scope.
+The reader exited; no price/backtest-result row, provider, model or write was used.
+The qualified original's identity and recovery files remained unchanged.
+These are pre-stop observations, not final reconciliation or writer-stop proof.
+At the approved final boundary preserve the actual qualified counter state and
+its allowed dependencies in the new input; do not mutate the existing sealed
+rehearsal, reset counters to current maxima, omit sqlite_sequence or reuse these
+moving-state values as a future stopped receipt.

@@ -103,6 +103,51 @@ class SchemaLayoutTests(unittest.TestCase):
                 finally:
                     sidecar.unlink()
 
+    def test_counter_identity_preserves_deleted_high_watermark_without_reading_user_rows(self):
+        with closing(sqlite3.connect(":memory:")) as source, closing(sqlite3.connect(":memory:")) as target:
+            source.executescript("CREATE TABLE retained(id INTEGER PRIMARY KEY AUTOINCREMENT, secret TEXT); "
+                                 "INSERT INTO retained(secret) VALUES('private'),('private'); "
+                                 "DELETE FROM retained WHERE id=2;")
+            self.assertEqual(source.execute("SELECT MAX(id) FROM retained").fetchone()[0], 1)
+            source.backup(target)
+            def authorize(action, arg1, *rest):
+                return sqlite3.SQLITE_DENY if action == sqlite3.SQLITE_READ and arg1 == "retained" else sqlite3.SQLITE_OK
+            source.set_authorizer(authorize)
+            original = diagnostic.sequence_identity(source)
+            self.assertEqual(original, diagnostic.sequence_identity(target))
+            expected = hashlib.sha256(json.dumps([["retained", 2]], separators=(",", ":")).encode()).hexdigest()
+            self.assertEqual(original["sha256"], expected)
+            target.execute("UPDATE sqlite_sequence SET seq=1")
+            self.assertNotEqual(original["sha256"], diagnostic.sequence_identity(target)["sha256"])
+            self.assertIs(original["comparisonExecuted"], False)
+            self.assertIs(original["writerStopVerified"], False)
+
+    def test_ignored_unique_insert_can_advance_counter_without_changing_incident_rows(self):
+        with closing(sqlite3.connect(":memory:")) as connection:
+            connection.executescript("CREATE TABLE incidents(id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                                     "opportunity TEXT NOT NULL UNIQUE, reason TEXT NOT NULL); "
+                                     "INSERT OR IGNORE INTO incidents(opportunity,reason) VALUES('same','fixed');")
+            before = list(connection.execute("SELECT id,opportunity,reason FROM incidents"))
+            original = diagnostic.sequence_identity(connection)
+            for _ in range(3):
+                connection.execute("INSERT OR IGNORE INTO incidents(opportunity,reason) VALUES('same','fixed')")
+            self.assertEqual(before, list(connection.execute("SELECT id,opportunity,reason FROM incidents")))
+            self.assertEqual(connection.execute("SELECT seq FROM sqlite_sequence WHERE name='incidents'").fetchone()[0], 4)
+            self.assertNotEqual(original["sha256"], diagnostic.sequence_identity(connection)["sha256"])
+
+    def test_missing_duplicate_untyped_or_dangling_sequence_state_is_rejected(self):
+        with closing(sqlite3.connect(":memory:")) as connection:
+            with self.assertRaises(ValueError): diagnostic.sequence_identity(connection)
+            connection.executescript("CREATE TABLE retained(id INTEGER PRIMARY KEY AUTOINCREMENT); "
+                                     "INSERT INTO retained DEFAULT VALUES;")
+            connection.execute("INSERT INTO sqlite_sequence VALUES('retained', 1)")
+            with self.assertRaises(ValueError): diagnostic.sequence_identity(connection)
+            connection.execute("DELETE FROM sqlite_sequence")
+            for name, value in (("retained", "unknown"), ("retained", -1), ("missing_table", 1)):
+                connection.execute("DELETE FROM sqlite_sequence")
+                connection.execute("INSERT INTO sqlite_sequence VALUES(?,?)", (name, value))
+                with self.assertRaises(ValueError): diagnostic.sequence_identity(connection)
+
     def test_unattended_cli_refuses_hidden_path_input_without_opening_a_source(self):
         result = subprocess.run(
             [sys.executable, str(ROOT / "scripts/diagnostics/finance-runtime-readonly.py"), "layout"],
