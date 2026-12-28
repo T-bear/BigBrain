@@ -1,4 +1,4 @@
-"""Schema-only #145 preparation; rejects financial-row reads and all writes in the fixture."""
+"""Offline #145 schema/identity preparation with synthetic rows and read-only guards."""
 from contextlib import closing, redirect_stdout
 import hashlib
 import importlib.util
@@ -147,6 +147,67 @@ class SchemaLayoutTests(unittest.TestCase):
                 connection.execute("DELETE FROM sqlite_sequence")
                 connection.execute("INSERT INTO sqlite_sequence VALUES(?,?)", (name, value))
                 with self.assertRaises(ValueError): diagnostic.sequence_identity(connection)
+
+    def test_full_field_identity_detects_same_count_field_or_storage_type_changes(self):
+        with closing(sqlite3.connect(":memory:")) as connection:
+            connection.executescript("CREATE TABLE retained(id TEXT PRIMARY KEY, field); "
+                                     "INSERT INTO retained VALUES('key',1);")
+            def identity():
+                connection.execute("PRAGMA query_only=ON"); connection.execute("BEGIN")
+                try: return diagnostic.table_identity(connection, "retained")
+                finally:
+                    connection.rollback(); connection.execute("PRAGMA query_only=OFF")
+            original = identity()
+            self.assertTrue(original["dataRowsRead"])
+            self.assertFalse(original["comparisonExecuted"])
+            self.assertFalse(original["writerStopVerified"])
+            for value in (1.0, "1", b"1", None, "private changed field"):
+                connection.execute("UPDATE retained SET field=?", (value,)); connection.commit()
+                changed = identity()
+                self.assertEqual(original["rowCount"], changed["rowCount"])
+                self.assertNotEqual(original["sha256"], changed["sha256"])
+                self.assertNotIn("private changed field", json.dumps(changed))
+
+    def test_full_field_identity_preserves_composite_quoted_keys_and_insertion_order_independence(self):
+        with closing(sqlite3.connect(":memory:")) as first, closing(sqlite3.connect(":memory:")) as second:
+            rows = [("B", "2", "nul\x00unicodeå"), ("a", "1", b"\x00\xff")]
+            for connection, ordered in ((first, rows), (second, list(reversed(rows)))):
+                connection.execute('CREATE TABLE "odd""table" ("key""a" TEXT, b TEXT, data, PRIMARY KEY(b,"key""a"))')
+                connection.executemany('INSERT INTO "odd""table" VALUES(?,?,?)', ordered)
+                connection.commit(); connection.execute("PRAGMA query_only=ON"); connection.execute("BEGIN")
+            expected = diagnostic.table_identity(first, 'odd"table')
+            self.assertEqual(expected, diagnostic.table_identity(second, 'odd"table'))
+            self.assertEqual(expected["primaryKey"], ["b", 'key"a'])
+            self.assertNotIn("unicode", json.dumps(expected))
+
+    def test_full_field_identity_requires_snapshot_query_only_table_key_and_nonnull_keys(self):
+        with closing(sqlite3.connect(":memory:")) as connection:
+            connection.executescript("CREATE TABLE keyed(id TEXT PRIMARY KEY, body); "
+                                     "CREATE TABLE unkeyed(body); "
+                                     "CREATE TABLE generated(id TEXT PRIMARY KEY, body, extra GENERATED ALWAYS AS (body) VIRTUAL); "
+                                     "INSERT INTO keyed VALUES(NULL,'private');")
+            with self.assertRaises(ValueError): diagnostic.table_identity(connection, "keyed")
+            connection.execute("BEGIN")
+            with self.assertRaises(ValueError): diagnostic.table_identity(connection, "keyed")
+            connection.execute("PRAGMA query_only=ON")
+            for table in ("keyed", "unkeyed", "generated", "missing", "sqlite_sequence"):
+                with self.subTest(table=table), self.assertRaises(ValueError): diagnostic.table_identity(connection, table)
+
+    def test_full_field_identity_reads_all_fields_without_writes_or_private_output(self):
+        with closing(sqlite3.connect(":memory:")) as connection:
+            connection.executescript("CREATE TABLE retained(id INTEGER PRIMARY KEY, first TEXT, second BLOB); "
+                                     "INSERT INTO retained VALUES(1,'private-field',X'00FF'); "
+                                     "PRAGMA query_only=ON; BEGIN;")
+            reads = set()
+            def authorize(action, arg1, arg2, *rest):
+                if action in (sqlite3.SQLITE_INSERT, sqlite3.SQLITE_UPDATE, sqlite3.SQLITE_DELETE): return sqlite3.SQLITE_DENY
+                if action == sqlite3.SQLITE_READ and arg1 == "retained": reads.add(arg2)
+                return sqlite3.SQLITE_OK
+            connection.set_authorizer(authorize)
+            value = diagnostic.table_identity(connection, "retained")
+            self.assertEqual(reads, {"id", "first", "second"})
+            self.assertNotIn("private-field", json.dumps(value))
+            self.assertEqual(value["rowCount"], 1)
 
     def test_unattended_cli_refuses_hidden_path_input_without_opening_a_source(self):
         result = subprocess.run(

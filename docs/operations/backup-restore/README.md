@@ -193,3 +193,36 @@ At the approved final boundary preserve the actual qualified counter state and
 its allowed dependencies in the new input; do not mutate the existing sealed
 rehearsal, reset counters to current maxima, omit sqlite_sequence or reuse these
 moving-state values as a future stopped receipt.
+
+### Full-field identity primitive — isolated preparation only
+
+The observed 46-table count gap also requires a field-comparison primitive.
+The same diagnostic now exposes table_identity as a library helper, without
+adding a production CLI or automatic scan. Its caller must already have an
+explicit read transaction and query_only enabled on the approved qualified
+input. It discovers all declared fields and the ordered native primary key,
+rejecting absent/unkeyed/internal/generated tables and NULL primary-key parts.
+It streams rows in binary key order and hashes length-framed typed fields:
+NULL, integer, exact real representation, text and blob remain distinct.
+Only table/column/key metadata, row count and digest are returned; no row values.
+The helper neither writes nor certifies the caller's source rights or write stop.
+
+Twelve focused tests pass. The four additional cases verify that equal row
+counts do not hide changed values or SQLite storage classes, composite/quoted
+keys and different insertion orders reproduce, private text/blob values never
+appear in the receipt, all fields are read, and missing transaction/query-only,
+unknown tables, unresolved keys, generated columns and NULL keys are rejected.
+All full-field runs used synthetic in-memory fixtures. No financial table was
+scanned in production or in the 54 GB qualified copy for this implementation.
+
+At the approved final boundary compare the same explicitly qualified source
+projection and candidate input, in stable read snapshots, using the existing
+source/dependency disposition. Do not compare the held mixed original as though
+it were eligible, silently drop a table/column, or treat a matching row count as
+a field comparison. Bind table identities to both input identities and the
+schema-layout receipt; reconcile sqlite_sequence separately. Source filters,
+application-level references and expected schema-99/100 differences still
+require their existing explicit dispositions. A table digest alone reports
+comparisonExecuted=false, writerStopVerified=false and
+logicalReferenceCoverageVerified=false. This isolated helper does not complete
+final reconciliation, license qualification, the migration or production release.

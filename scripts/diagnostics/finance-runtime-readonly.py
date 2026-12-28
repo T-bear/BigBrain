@@ -165,6 +165,47 @@ def schema_layout(connection):
 
 
 
+def table_identity(connection, table):
+    # Explicit eligible-table projection only; the caller owns rights and snapshot scope.
+    if (not connection.in_transaction or connection.execute('PRAGMA query_only').fetchone() != (1,)
+            or not isinstance(table, str) or table.startswith('sqlite_')):
+        raise ValueError()
+    def quoted(name):
+        return '"' + name.replace('"', '""') + '"'
+    if connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone() is None:
+        raise ValueError()
+    columns = list(connection.execute('PRAGMA table_xinfo(' + quoted(table) + ')'))
+    keys = [row[1] for row in sorted(columns, key=lambda row: row[5]) if row[5]]
+    if not keys or any(row[6] for row in columns):
+        raise ValueError()
+    names = [row[1] for row in columns]
+    key_positions = [names.index(key) for key in keys]
+    header = {'format': 'finance-table-identity-v1', 'table': table,
+              'columns': names, 'primaryKey': keys}
+    digest = hashlib.sha256()
+    def append(value):
+        body = json.dumps(value, separators=(',', ':'), ensure_ascii=True).encode()
+        digest.update(len(body).to_bytes(8, 'big')); digest.update(body)
+    append(header)
+    def typed(value):
+        if value is None: return ['null']
+        if type(value) is int: return ['integer', str(value)]
+        if type(value) is float: return ['real', value.hex()]
+        if type(value) is str: return ['text', value]
+        if type(value) is bytes: return ['blob', value.hex()]
+        raise ValueError()
+    query = ('SELECT ' + ','.join(quoted(name) for name in names) + ' FROM ' + quoted(table)
+             + ' ORDER BY ' + ','.join(quoted(key) + ' COLLATE BINARY' for key in keys))
+    count = 0
+    for row in connection.execute(query):
+        if any(row[position] is None for position in key_positions):
+            raise ValueError()
+        append([typed(value) for value in row]); count += 1
+    return {**header, 'rowCount': count, 'sha256': digest.hexdigest(), 'dataRowsRead': True,
+            'comparisonExecuted': False, 'writerStopVerified': False,
+            'sourceRightsReverified': False, 'logicalReferenceCoverageVerified': False}
+
+
 def sequence_identity(connection):
     # Explicit, read-only counter metadata. Never infer counters from MAX(id).
     if connection.execute(
