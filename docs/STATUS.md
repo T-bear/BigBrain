@@ -10,23 +10,43 @@ Deployment och manuell acceptans kräver separat evidens. Följande ändrar inga
 [aktiv recovery](operations/codex-recovery.md) behåller sina respektive ansvar.
 Alla tidigare statusförlopp finns i [historikarkivet](history/status-before-doc-2a-20261024.md).
 
-## Finance — scientific maintenance checkpoint under review, 2026-12-28
+## Finance — accepted maintenance boundary; production decision pending, 2026-12-28
 
-The owner authorized implementation and isolated testing of #180's missing
-STANDARD boundary. The current #181 branch is based on accepted main b853337
-(#182 read-only preparation; exact main CI 52292043486 PASS).
-The independent P1 on reviewed candidate 08c2b40 was reproduced: initial terminal
-absence stopped the incumbent unnecessarily. The correction checks the terminal
-before run preparation or mutations and retains the actual post-stop check.
-Both required outcomes pass separately: initially absent terminal leaves the old
-API running with no switch started; later disconnect after verified stop leaves
-MANUAL_REVIEW_REQUIRED without automatically restarting the old API or research.
-All 21 focused maintenance cases and 17 schema/diagnostic cases pass locally.
-The corrected exact candidate still requires its own CI and renewed independent
-review; no acceptance or production verification is inferred from these tests.
-Receipt, history, lease, start-barrier and separate production approval conditions
-are unchanged. Finance remains RESEARCH / 0 SEK / NONE, all 34 requirements intact.
+PR #181 is independently architecture-approved for exact candidate
+5b9b240ddd1bdccad82ba2ad0d0d397561b84247 and tree
+848a8a1dd47894c55d8f36c29ab6506fccb65f43. It merged as main
+a7449e9c38b6820c8cbbd606c829df31511f5a29 with the same tree.
+Candidate CI 52294146251 and exact main CI 52297590463 passed;
+the deployment suite reports 443 PASS and three existing SKIP.
+Initial terminal absence rejects before mutations and leaves the incumbent running;
+terminal loss after verified stop leaves MANUAL_REVIEW_REQUIRED with no automatic
+restart of the old API or research. Receipt, history, lease and start-barrier
+conditions remain binding. This is accepted runner behavior, not a deployment.
+
+[PR #180](https://github.com/T-bear/BigBrain/pull/180) holds the consolidated
+#179 production-window decision. Separate owner approval and an actual connected
+local privileged operator remain pending. Production services, lease and SQLite
+files were not changed during preparation. The proposed release remains bound to
+the accepted a7449e9 artifact; this documentation-only follow-up does not replace it.
 [Contract and operational limits](operations/deployment/README.md#finance-179--bounded-scientific-maintenance-checkpoint-2026-12-28).
+
+PR #177 candidate e1fc73d5120ee9cb5863755ebb12522b9871ff14,
+tree 44ce06eb3efd500b9ca35e23f277ceb88cbab5e6, passed exact CI 52343546948
+(all six jobs). Its source-only plan expects a7449e9 as predecessor; that
+predecessor is NOT_VERIFIED in service. #177 remains unmerged and held behind
+actual #179 runtime verification. #178 retains its own release dependencies.
+
+PR #145 remains source-only at a242b9f; its existing full isolated recovery and
+same-store rollback proofs retain their exact-input scope. Bounded checks on the
+old qualified copy now cover 22 additional native relationships, feature-header
+source lists, risk/robustness lineage and catalog key coverage. Twenty-four
+retained shadow predictions lacking feature membership are already Invalidated;
+no relinking or deletion occurred. A native backtest-header scan hit its five-second
+budget and remains NOT_VERIFIED. Complete reference coverage, all-field parity,
+final stopped reconciliation and separately approved production cutover remain open.
+[Exact scope and limitations](operations/backup-restore/README.md#qualified-application-reference-evidence--2026-12-28).
+Finance remains RESEARCH / 0 SEK / NONE, all 34 requirements and eight Data Foundation
+DoD points preserved. Phase 3 remains open; no dependent phase or PAPER was activated.
 
 ## Finance — Data Foundation verification, 2026-12-16
 

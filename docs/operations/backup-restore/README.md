@@ -286,3 +286,56 @@ its full-field identity remain unchanged. Thirteen focused preparation tests
 and four existing diagnostic regressions pass (17 total). Earlier qualified
 observations used fresh connections without temporary objects; this fix changes
 no recovery file or previously observed main-table content.
+
+
+### Qualified application-reference evidence — 2026-12-28
+
+[PR #145](https://github.com/T-bear/BigBrain/pull/145) records the relationship
+worksheet and bounded results for the existing sealed schema-99 input, previously
+qualified SHA-256 5bf19006fbb9bac3fc4432d61c4e2209898dca3671d03a82c4b814fc5d67f15b.
+No full input rehash, new recovery copy or production read was performed.
+
+| Qualified scope on that old input | Observed result |
+| --- | --- |
+| Ten research/experiment/hypothesis/robustness key relationships | Zero missing parents; optional native run reference respected |
+| Four intake/capability/canonical-macro key relationships | Zero missing non-NULL parents; one optional macro reference NULL |
+| All 59 feature source-revision header lists | 9,924 references resolve to canonical revisions; valid nonempty string arrays |
+| Eight schedule/incident/catalog/shadow/risk-to-shadow relationships | Zero missing non-NULL parents; 55 of 72 schedule run references NULL |
+| Catalog run-key coverage | All 2,343 runs projected; zero pending, missing or overlapping keys |
+| Shadow feature-source membership | 24 absent/Invalidated; 1,290 member/Pending; no other persisted-state combination |
+| Risk source and feature references | All 1,266 of each resolve to the respective stored parents |
+| Robustness feature and market headers | 91 stored feature references and 18,301 canonical market references resolve; no malformed/empty list |
+
+These are 22 additional native key relationships plus separately scoped header
+checks, not a complete graph. Their fresh mode=ro/immutable=1/query_only read
+transactions used five-second SQLite progress budgets and authorizers restricted
+to selected main-schema key/state/source-list fields. Every completed check
+preserved file device/inode/size/mtime and absent-sidecar state. No raw private ID,
+normalized price or result body was emitted. The earlier ten/four batches took
+355.1/93.5 ms; the later eight-relationship batch took 447.6 ms, its concrete shadow
+membership/state follow-up 9.4 ms, and risk/robustness-only headers 79.0 ms.
+
+The 24 absent shadow memberships are exactly the 24 already Invalidated records.
+[FinanceShadowResearch](../../../src/BigBrain.Api/Finance/FinanceShadowResearch.cs)
+and its effective-state contract preserve invalidated history; existing shadow
+research/causality tests cover exclusion and retained outcomes. Persisted Pending
+is not an assertion about the API's effective state when an outcome exists.
+Historical cause is UNKNOWN. Do not repair, relink, delete or reclassify this history.
+
+A combined attempt including native backtest_runs.feature_revision_id and
+market_revisions_json was interrupted by its five-second SQLite budget before
+complete output (process exit 1 after 6.53 seconds). That native-header check is
+NOT_VERIFIED; it was not retried and the budget was not increased. No latency cause
+is asserted. Python streaming alone does not establish bounded SQLite physical I/O
+on the large archived tables. The successful smaller header/projection checks do
+not replace native backtest-header, large child-table or embedded-JSON coverage.
+Preserve the native research-no-features-v1 marker and separate canonical/research
+revision namespaces when resolving those remaining dependencies.
+
+completeLogicalReferenceCoverageVerified=false and writerStopVerified=false remain
+explicit. Full all-field comparison, current committed deltas and final protected
+input reconciliation still require their approved stopped boundary. #145 stays
+source-only; its unpublished original worktree, mixed original, passivated FRED and
+PR139 originals are preserved. Reuse the valid full isolated recovery/rollback
+proofs. Neither this evidence nor #181 acceptance authorizes #179 maintenance,
+#145 cutover, Learning Ledger or PAPER activation. RESEARCH / 0 SEK / NONE.
