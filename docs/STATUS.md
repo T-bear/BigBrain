@@ -13,17 +13,20 @@ Alla tidigare statusförlopp finns i [historikarkivet](history/status-before-doc
 ## Finance — scientific maintenance checkpoint under review, 2026-12-28
 
 The owner authorized implementation and isolated testing of #180's missing
-STANDARD stop boundary. The active checkpoint branch is
-`checkpoint/finance-standard-maintenance-boundary-20261228`, based on accepted
-main 4b1a363. The #179 source plan now requires the explicit maintenance option,
-a fresh root-owned stopped-run audit receipt and revalidated identities before
-API start. Incomplete evidence or a failure after that stop goes to manual
-review without old-image restart. Twenty focused offline tests passed; the
-broad deployment regression/CI results are recorded with the exact PR candidate.
+STANDARD boundary. The current #181 branch is based on accepted main b853337
+(#182 read-only preparation; exact main CI 52292043486 PASS).
+The independent P1 on reviewed candidate 08c2b40 was reproduced: initial terminal
+absence stopped the incumbent unnecessarily. The correction checks the terminal
+before run preparation or mutations and retains the actual post-stop check.
+Both required outcomes pass separately: initially absent terminal leaves the old
+API running with no switch started; later disconnect after verified stop leaves
+MANUAL_REVIEW_REQUIRED without automatically restarting the old API or research.
+All 21 focused maintenance cases and 17 schema/diagnostic cases pass locally.
+The corrected exact candidate still requires its own CI and renewed independent
+review; no acceptance or production verification is inferred from these tests.
+Receipt, history, lease, start-barrier and separate production approval conditions
+are unchanged. Finance remains RESEARCH / 0 SEK / NONE, all 34 requirements intact.
 [Contract and operational limits](operations/deployment/README.md#finance-179--bounded-scientific-maintenance-checkpoint-2026-12-28).
-No production action is authorized by implementation or publication. Recorded
-production remains 75bdd78/schema 99; lease owner and writer stop are not newly
-verified. Phase 3 and all 34 product requirements remain open/unchanged as applicable.
 
 ## Finance — Data Foundation verification, 2026-12-16
 

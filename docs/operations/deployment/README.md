@@ -1510,9 +1510,12 @@ barriers, the bounded command is the existing STANDARD command plus the option:
 python3 scripts/deploy-standard.py --revision ACCEPTED_MAIN_SHA --finance-latency-release --finance-scientific-maintenance --execute
 ```
 
-Run it in the existing local tmux/operator terminal. It still performs healthy
-preflight, exact source/runtime guards, build, permitted backups, isolated
-restartability probes and pre-switch guards before its existing clean API stop.
+Run it in the existing local tmux/operator terminal. Before any run preparation
+or mutation, the runner requires an interactive operator terminal. Initial
+absence is rejected while the incumbent API remains running. The terminal check
+is repeated at the actual post-stop operator boundary. Healthy preflight, exact
+source/runtime guards, build, permitted backups, isolated restartability probes
+and pre-switch guards still precede the existing clean API stop.
 The root-owned 0600 regular block marker from #180 must already exist and retain
 the same device/inode/mtime throughout. The runner does not create that marker,
 disable systemd or elevate itself; the authorized operator performs those steps.
@@ -1533,8 +1536,9 @@ in that run directory as `scientific-maintenance-receipt.json`, owned by root,
 group-readable by the invoking operator's effective group, mode 0640, a single
 regular file with one link and at most 16 KiB. No symlink, concurrent modification,
 ordinary-user-owned substitute or replay from another request is accepted.
-An absent terminal, EOF, interrupt, missing file or invalid receipt leaves manual
-review; there is no automatic resume command.
+After a verified stop, loss of the terminal, EOF, interrupt, missing file or
+invalid receipt leaves manual review without automatically restarting the old
+API or research; there is no automatic resume command.
 
 ### Required receipt
 
@@ -1600,7 +1604,7 @@ verification from #180 still applies before the operator restores approved
 controllers. This implementation neither performs nor certifies that production
 verification.
 
-Isolated validation on 2026-12-28: all 20 new focused tests PASS, including
+Initial isolated validation on 2026-12-28: all 20 focused tests PASS, including
 both lease-disposition branches, missing/invalid/stale evidence, custody,
 inaccessible terminal/interruption, marker/mount drift, blocked retry and
 post-start candidate failure. Full deployment discovery: 432 tests, 429 PASS,
@@ -1609,3 +1613,11 @@ PASS. Source-plan validation and exact CI are recorded with the published
 candidate; these local results do not certify a production audit or deployment.
 The roadmap was byte-compared with main and the complete R1–R19, SB1–SB12,
 PM1–PM3 set was verified. Application/infrastructure source inputs are unchanged.
+
+P1 terminal correction: the initial-terminal regression reproduced the reviewed
+failure against 08c2b40. The early scope guard now checks the terminal before
+run-directory creation, build, backup or API stop. A separate regression removes
+the terminal only after PID zero and the AWAITING boundary; the original API
+stays stopped under MANUAL_REVIEW_REQUIRED and the normal retry guard blocks.
+Both outcomes and the other 19 focused cases pass (21 total). The post-stop
+terminal check and all receipt, history, lease and production conditions remain.

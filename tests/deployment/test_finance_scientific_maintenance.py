@@ -165,6 +165,7 @@ class StopBoundaryTests(unittest.TestCase):
                 self.fx.runtime["api"]["State"].update(Pid=0, FinishedAt="clean-stop")
             return result
         self.patches = [
+            patch.object(d.sys.stdin, "isatty", return_value=True),
             patch.object(d, "latency_source_contract", return_value={
                 "mode": "finance-regime-source-hold-api", "priorRevision": d.REGIME_SOURCE_HOLD_BASE}),
             patch.object(d, "scientific_block_identity", return_value={"device": 1, "inode": 2, "mtimeNs": 3}),
@@ -213,14 +214,31 @@ class StopBoundaryTests(unittest.TestCase):
         self.assertEqual(self.fx.phases()[-1], "PASS")
         self.assertEqual([args[-1] for cmd, args in self.fx.calls if cmd == "compose" and args[0] == "up"], ["api"])
 
-    def test_absent_terminal_stays_stopped_and_real_pending_guard_blocks_retry(self):
+    def test_absent_terminal_from_start_rejects_before_any_mutation_with_old_api_running(self):
         self.dep.await_scientific_operator.side_effect = lambda: d.Deployment.await_scientific_operator(self.dep)
         with patch.object(d.sys.stdin, "isatty", return_value=False):
             with self.assertRaisesRegex(d.Blocked, "ScientificOperatorTerminalRequired"): self.dep.execute()
+        self.assertTrue(self.fx.runtime["api"]["State"]["Running"])
+        self.assertEqual(self.fx.runtime["api"]["Id"], self.dep.originals["api"]["Id"])
+        self.assertEqual(self.fx.runtime["api"]["Image"], OLD)
+        self.assertFalse(self.fx.calls)
+        self.assertIsNone(self.dep.folder)
+        self.assertFalse(self.dep.scientific_maintenance_entered)
+        self.dep.pending_runs.assert_not_called()
+
+    def test_terminal_lost_after_verified_stop_requires_manual_review_without_restart(self):
+        def disconnected():
+            self.assertFalse(self.fx.runtime["api"]["State"]["Running"])
+            self.assertEqual(self.fx.runtime["api"]["State"]["Pid"], 0)
+            self.assertEqual(self.fx.phases()[-1], "AWAITING_SCIENTIFIC_MAINTENANCE")
+            with patch.object(d.sys.stdin, "isatty", return_value=False):
+                d.Deployment.await_scientific_operator(self.dep)
+        self.dep.await_scientific_operator.side_effect = disconnected
+        with self.assertRaisesRegex(d.Blocked, "ScientificOperatorTerminalRequired"): self.dep.execute()
         self.assert_manual_stopped()
         with self.assertRaises(d.Blocked): d.no_pending_run(self.dep.state)
 
-    def test_missing_receipt_and_operator_disconnect_stay_stopped(self):
+    def test_missing_receipt_stays_stopped(self):
         self.dep.await_scientific_operator.side_effect = lambda: None
         with self.assertRaises(OSError): self.dep.execute()
         self.assert_manual_stopped()

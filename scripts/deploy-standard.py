@@ -3434,6 +3434,7 @@ class Deployment:
                  and self.release_roles == ('api',)
                  and self.originals['api']['Config']['Labels'].get('org.opencontainers.image.revision')
                  == REGIME_SOURCE_HOLD_BASE, 'ScientificMaintenanceScopeInvalid')
+            need(sys.stdin.isatty(), 'ScientificOperatorTerminalRequired')
             self.scientific_barrier = scientific_block_identity()
 
     def await_scientific_operator(self):
