@@ -10,6 +10,21 @@ Deployment och manuell acceptans kräver separat evidens. Följande ändrar inga
 [aktiv recovery](operations/codex-recovery.md) behåller sina respektive ansvar.
 Alla tidigare statusförlopp finns i [historikarkivet](history/status-before-doc-2a-20261024.md).
 
+## Finance — scientific maintenance checkpoint under review, 2026-12-28
+
+The owner authorized implementation and isolated testing of #180's missing
+STANDARD stop boundary. The active checkpoint branch is
+`checkpoint/finance-standard-maintenance-boundary-20261228`, based on accepted
+main 4b1a363. The #179 source plan now requires the explicit maintenance option,
+a fresh root-owned stopped-run audit receipt and revalidated identities before
+API start. Incomplete evidence or a failure after that stop goes to manual
+review without old-image restart. Twenty focused offline tests passed; the
+broad deployment regression/CI results are recorded with the exact PR candidate.
+[Contract and operational limits](operations/deployment/README.md#finance-179--bounded-scientific-maintenance-checkpoint-2026-12-28).
+No production action is authorized by implementation or publication. Recorded
+production remains 75bdd78/schema 99; lease owner and writer stop are not newly
+verified. Phase 3 and all 34 product requirements remain open/unchanged as applicable.
+
 ## Finance — Data Foundation verification, 2026-12-16
 
 - PR #162 passed candidate checks and exact main CI 49710022005. STANDARD deployed

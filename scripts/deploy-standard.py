@@ -2353,9 +2353,126 @@ def verify_private_copy(folder):
     sync_dir(folder.parent)
 
 
+
+SCIENTIFIC_BLOCK_MARKER = Path('/run/bigbrain-finance-maintenance.block')
+SCIENTIFIC_FILES = ('eodhd-market-memory.db', 'eodhd-market-memory.db-wal', 'eodhd-market-memory.db-shm')
+SCIENTIFIC_CHECKS = {
+    'bootAndSystemdStartsBlocked', 'otherAuthorizedLaunchersBlocked', 'exclusiveOperatorWindow',
+    'apiCgroupEmpty', 'allConsumersAndNamespacesAccounted', 'noFileHoldersOrLocks',
+    'fuseExemptionsQualified', 'scientificAuthoritySettled', 'sqliteRecoveryFilesPreserved',
+    'researchHistoryPreserved',
+}
+
+
+def scientific_block_identity():
+    info = SCIENTIFIC_BLOCK_MARKER.lstat()
+    need(stat.S_ISREG(info.st_mode) and info.st_uid == 0 and info.st_nlink == 1
+         and stat.S_IMODE(info.st_mode) == 0o600, 'ScientificStartBarrierInvalid')
+    return {'device': info.st_dev, 'inode': info.st_ino, 'mtimeNs': info.st_mtime_ns}
+
+
+def scientific_subject_device(source):
+    source = Path(source)
+    need(source.is_absolute() and ".." not in source.parts, 'ScientificSubjectMountInvalid')
+    mounts = []
+    for line in Path('/proc/self/mountinfo').read_text().splitlines():
+        fields = line.split()
+        separator = fields.index('-')
+        mount = fields[4]
+        for encoded, decoded in ((r'\040', ' '), (r'\011', '\t'), (r'\134', '\\')):
+            mount = mount.replace(encoded, decoded)
+        mounts.append((Path(mount), fields[2], fields[separator + 1]))
+    devices = set()
+    for name in SCIENTIFIC_FILES:
+        subject = source / name
+        candidates = [m for m in mounts if subject == m[0] or m[0] in subject.parents]
+        need(bool(candidates), 'ScientificSubjectMountInvalid')
+        mount = max(candidates, key=lambda m: len(m[0].parts))
+        need(not mount[2].startswith('fuse'), 'ScientificSubjectMountInvalid')
+        devices.add(mount[1])
+    need(len(devices) == 1, 'ScientificSubjectMountInvalid')
+    return devices.pop()
+
+
+def root_scientific_receipt(path):
+    # The root operator attests host observations; this is not an autonomous host audit.
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, 'rb') as stream:
+        before = os.fstat(stream.fileno())
+        need(stat.S_ISREG(before.st_mode) and before.st_uid == 0 and before.st_gid == os.getegid()
+             and before.st_nlink == 1 and stat.S_IMODE(before.st_mode) == 0o640
+             and 0 < before.st_size <= 16384, 'ScientificReceiptCustodyInvalid')
+        body = stream.read(16385)
+        after = os.fstat(stream.fileno())
+        fields = ('st_dev', 'st_ino', 'st_size', 'st_mtime_ns', 'st_ctime_ns', 'st_uid', 'st_gid', 'st_mode', 'st_nlink')
+        need(len(body) == before.st_size and all(getattr(before, k) == getattr(after, k) for k in fields),
+             'ScientificReceiptChanged')
+    return body
+
+
+def validate_scientific_receipt(body, request_hash, subject_device):
+    def pairs(items):
+        result = {}
+        for key, value in items:
+            need(key not in result, 'ScientificReceiptDuplicateKey')
+            result[key] = value
+        return result
+    try:
+        value = json.loads(body, object_pairs_hook=pairs)
+        need(set(value) == {'version', 'requestSha256', 'checks', 'files', 'schemaVersion',
+                           'lsofExit', 'lsofWarnings', 'holderCount', 'fuserExit', 'fuserHolderCount',
+                           'auditErrors', 'researchPendingOrRunning', 'recurringPrograms',
+                           'finiteOrLearningUnsettled', 'historyBeforeSha256', 'historyAfterSha256', 'lease'},
+             'ScientificReceiptFieldsInvalid')
+        need(type(value['version']) is int and value['version'] == 1
+             and value['requestSha256'] == request_hash, 'ScientificReceiptBindingMismatch')
+        need(set(value['checks']) == SCIENTIFIC_CHECKS
+             and all(v is True for v in value['checks'].values()), 'ScientificEvidenceIncomplete')
+        for key, expected in (('schemaVersion', 99), ('lsofExit', 1), ('holderCount', 0),
+                              ('fuserExit', 1), ('fuserHolderCount', 0),
+                              ('researchPendingOrRunning', 0), ('recurringPrograms', 0)):
+            need(type(value[key]) is int and value[key] == expected, 'ScientificEvidenceIncomplete')
+        need(value['lsofWarnings'] == [] and value['auditErrors'] == []
+             and value['finiteOrLearningUnsettled'] is False, 'ScientificEvidenceIncomplete')
+        need(set(value['files']) == set(SCIENTIFIC_FILES), 'ScientificSubjectFilesInvalid')
+        for name, info in value['files'].items():
+            if info is None:
+                need(name != SCIENTIFIC_FILES[0], 'ScientificSubjectFilesInvalid')
+                continue
+            need(set(info) == {'device', 'inode', 'bytes'}
+                 and re.fullmatch(r'[0-9]+:[0-9]+', info['device']) is not None
+                 and type(info['inode']) is int and info['inode'] > 0
+                 and type(info['bytes']) is int and info['bytes'] >= 0, 'ScientificSubjectFilesInvalid')
+        present = [info for info in value['files'].values() if info is not None]
+        need(value['files'][SCIENTIFIC_FILES[0]]['bytes'] > 0
+             and all(info['device'] == subject_device for info in present)
+             and len({info['inode'] for info in present}) == len(present), 'ScientificSubjectFilesInvalid')
+        before, after = value['historyBeforeSha256'], value['historyAfterSha256']
+        need(isinstance(before, str) and re.fullmatch(r'sha256:[0-9a-f]{64}', before)
+             and before == after, 'ScientificHistoryChanged')
+        lease = value['lease']
+        need(set(lease) == {'disposition', 'rowsAfter', 'deletedRows', 'totalChanges', 'ownerSha256'},
+             'ScientificLeaseDispositionInvalid')
+        need(type(lease['rowsAfter']) is int and lease['rowsAfter'] == 0
+             and type(lease['deletedRows']) is int and type(lease['totalChanges']) is int,
+             'ScientificLeaseDispositionInvalid')
+        if lease['disposition'] == 'AbsentAfterStop':
+            need(lease['deletedRows'] == lease['totalChanges'] == 0 and lease['ownerSha256'] is None,
+                 'ScientificLeaseDispositionInvalid')
+        else:
+            need(lease['disposition'] == 'ExactOrphanRemoved'
+                 and lease['deletedRows'] == lease['totalChanges'] == 1
+                 and isinstance(lease['ownerSha256'], str)
+                 and re.fullmatch(r'sha256:[0-9a-f]{64}', lease['ownerSha256']),
+                 'ScientificLeaseDispositionInvalid')
+        return hashlib.sha256(body).hexdigest()
+    except (ValueError, TypeError, KeyError, AttributeError):
+        raise Blocked('ScientificReceiptInvalid') from None
+
+
 class Deployment:
     def __init__(self, revision, images, compose_file, state, media_release=False,
-                 media_followup=False, finance_ingress_release=False, finance_pr129_release=False, finance_overview_release=False, reconciliation=None, finance_operational_release=False, enable_deterministic_scheduler=False, finance_latency_release=False, enable_eodhd=False):
+                 media_followup=False, finance_ingress_release=False, finance_pr129_release=False, finance_overview_release=False, reconciliation=None, finance_operational_release=False, enable_deterministic_scheduler=False, finance_latency_release=False, enable_eodhd=False, finance_scientific_maintenance=False):
         self.revision, self.images, self.source, self.state = revision, images, compose_file, state
         self.media_release = media_release or media_followup
         self.media_followup = media_followup
@@ -2373,6 +2490,11 @@ class Deployment:
         need(not enable_eodhd or finance_latency_release, 'ReleaseModesConflict')
         self.finance_latency_release = finance_latency_release
         self.enable_eodhd = enable_eodhd
+        need(not finance_scientific_maintenance or (finance_latency_release and not enable_eodhd),
+             'ScientificMaintenanceScopeInvalid')
+        self.finance_scientific_maintenance = finance_scientific_maintenance
+        self.scientific_maintenance_entered = False
+        self.scientific_barrier = None
         self.enable_wiki_scheduler = False
         self.enable_etf_scheduler = False
         self.finance_operational_release = finance_operational_release or finance_latency_release
@@ -3299,11 +3421,99 @@ class Deployment:
              and not stopped['State'].get('Dead') and not stopped['State']['OOMKilled']
              and (stopped['State']['ExitCode'] == 0 or failed_candidate and stopped['State']['ExitCode'] == 1), 'UncleanStop')
 
+
+    def scientific_maintenance_scope(self):
+        prior = self.originals.get('api', {}).get('Config', {}).get('Labels', {}).get('org.opencontainers.image.revision')
+        if not self.finance_scientific_maintenance and (not self.finance_latency_release or prior != REGIME_SOURCE_HOLD_BASE):
+            return  # Unrelated release lanes retain their existing source/rollback flow.
+        plan = latency_source_contract(self.revision) if self.finance_latency_release else {}
+        required = plan.get('mode') == 'finance-regime-source-hold-api'
+        need(not required or self.finance_scientific_maintenance, 'ScientificMaintenanceRequired')
+        if self.finance_scientific_maintenance:
+            need(required and plan['priorRevision'] == REGIME_SOURCE_HOLD_BASE
+                 and self.release_roles == ('api',)
+                 and self.originals['api']['Config']['Labels'].get('org.opencontainers.image.revision')
+                 == REGIME_SOURCE_HOLD_BASE, 'ScientificMaintenanceScopeInvalid')
+            self.scientific_barrier = scientific_block_identity()
+
+    def await_scientific_operator(self):
+        # One explicit local operator boundary, never a polling or retry loop.
+        need(sys.stdin.isatty(), 'ScientificOperatorTerminalRequired')
+        print('SCIENTIFIC MAINTENANCE: API stopped; private run ' + self.folder.name
+              + '; root receipt required before any API start.', flush=True)
+        input('Complete the approved host audit/disposition; place scientific-maintenance-receipt.json; press Enter: ')
+
+    def scientific_maintenance_checkpoint(self):
+        stopped = self.current('api')
+        need(stopped['Id'] == self.originals['api']['Id'] and stopped['State'].get('Pid') == 0
+             and not stopped['State']['Running'] and not stopped['State'].get('Restarting')
+             and self.runtime_matches('api', stopped, self.originals['api']['Image']),
+             'ScientificStoppedIdentityChanged')
+        mounts = [m for m in stopped['Mounts'] if m.get('Destination') == '/finance-data']
+        need(len(mounts) == 1 and mounts[0].get('Type') == 'volume' and mounts[0].get('RW')
+             and mounts[0].get('Name') == PROJECT + '_finance-market-data', 'ScientificVolumeChanged')
+        env = {}
+        for entry in stopped['Config']['Env']:
+            key, value = entry.split('=', 1)
+            key = key.replace('__', ':').lower()
+            need(key not in env, 'ScientificEnvironmentAmbiguous')
+            env[key] = value
+        need(env.get('finance:eodhd:databasepath') == '/finance-data/' + SCIENTIFIC_FILES[0],
+             'ScientificDatabaseChanged')
+        need(scientific_block_identity() == self.scientific_barrier, 'ScientificStartBarrierChanged')
+        request = {'version': 1, 'run': self.folder.name, 'nonce': uuid.uuid4().hex,
+                   'revision': self.revision, 'api': {'id': stopped['Id'], 'image': stopped['Image'],
+                   'fingerprint': fingerprint(stopped), 'startedAt': stopped['State']['StartedAt'],
+                   'finishedAt': stopped['State'].get('FinishedAt')},
+                   'volume': mounts[0], 'subjectDevice': scientific_subject_device(mounts[0]['Source']),
+                   'files': list(SCIENTIFIC_FILES), 'schemaVersion': 99,
+                   'startBarrier': self.scientific_barrier}
+        request_path = self.folder / 'scientific-maintenance-request.json'
+        save(request_path, request)
+        request_hash = 'sha256:' + backup.digest(request_path)
+        record(self.folder, 'AWAITING_SCIENTIFIC_MAINTENANCE', requestSha256=request_hash)
+        self.await_scientific_operator()
+        digest = validate_scientific_receipt(
+            root_scientific_receipt(self.folder / 'scientific-maintenance-receipt.json'), request_hash, request['subjectDevice'])
+        need(backup.digest(request_path) == request_hash.removeprefix('sha256:'),
+             'ScientificRequestChanged')
+        need(scientific_block_identity() == self.scientific_barrier, 'ScientificStartBarrierChanged')
+        # Revalidate the stopped API and all other service identities after the operator boundary.
+        current = self.current('api')
+        need(current['State'].get('Pid') == 0 and current['State'].get('FinishedAt') == stopped['State'].get('FinishedAt'),
+             'ScientificStoppedIdentityChanged')
+        self.stop('api')
+        need(scientific_subject_device(mounts[0]['Source']) == request['subjectDevice'], 'ScientificSubjectMountChanged')
+        need(self.others() == self.other_snapshot, 'OtherServiceChanged')
+        need(git_guard(self.revision, self.originals, **self.composition_mode()) == self.provenance,
+             'BuildProvenanceChanged')
+        self.data_identity()
+        record(self.folder, 'SCIENTIFIC_MAINTENANCE_VERIFIED', receiptSha256=digest, requestSha256=request_hash)
+
+    def scientific_manual_review(self, failure):
+        cleanup = None
+        try:
+            current = self.current('api')
+            if current['Id'] != self.originals['api']['Id']:
+                need(self.runtime_matches('api', current, self.images['api']), 'ReplacementConfigChanged')
+                self.replacement_ids['api'] = current['Id']
+                self.stop('api', recovery=True)  # Only stop a positively identified candidate; never restart the old API.
+        except BaseException as error:
+            cleanup = failure_detail(error, 'maintenance.candidate-stop')
+        record(self.folder, 'MANUAL_REVIEW_REQUIRED', failure=failure,
+               **({'candidateStopFailure': cleanup} if cleanup else {}))
+
     def switch(self, role, recovery=False):
         need(role in self.release_roles, 'ReleaseRoleForbidden')
         operation = ('rollback.' if recovery else 'switch.') + role
         self.operation = operation + '.stop'
+        if role == 'api' and self.finance_scientific_maintenance:
+            need(not recovery, 'ScientificAutomaticRecoveryForbidden')
+            self.scientific_maintenance_entered = True
         self.stop(role, recovery=recovery)
+        if role == 'api' and self.finance_scientific_maintenance:
+            self.operation = 'maintenance.api'
+            self.scientific_maintenance_checkpoint()
         path = self.folder / ('rollback.json' if recovery else 'release.json')
         self.operation = operation + '.previous-identity'
         previous_id = self.current(role)['Id']
@@ -3329,6 +3539,7 @@ class Deployment:
         self.replacement_ids[role] = c['Id']
 
     def execute(self):
+        self.scientific_maintenance_scope()
         self.pending_runs()
         self.folder = self.state / ('run-' + uuid.uuid4().hex)
         self.folder.mkdir(mode=0o700)
@@ -3394,7 +3605,9 @@ class Deployment:
             record(self.folder, 'PASS')
         except BaseException as error:
             failure = failure_detail(error, self.operation)
-            if self.helper_incomplete:
+            if self.scientific_maintenance_entered:
+                self.scientific_manual_review(failure)
+            elif self.helper_incomplete:
                 record(self.folder, 'MANUAL_REVIEW_REQUIRED', failure=failure)
             elif not self.changed:
                 record(self.folder, 'MANUAL_REVIEW_REQUIRED' if isinstance(error, (Uncertain, KeyboardInterrupt, SystemExit)) else 'PRE_SWITCH_FAILED', failure=failure)
@@ -3441,6 +3654,8 @@ def main():
     parser.add_argument('--finance-overview-release', action='store_true', help='Bounded PR134–136 API+Web composition')
     parser.add_argument('--finance-operational-release', action='store_true', help='PR139 API-only follow-up from the completed 6c2bce8 overview')
     parser.add_argument('--finance-latency-release', action='store_true', help='Bounded API corrections or pinned WIKI preview from their completed receipt chains')
+    parser.add_argument('--finance-scientific-maintenance', action='store_true',
+                        help='Required #179 stop checkpoint; separately approved host maintenance and root receipt')
     parser.add_argument('--enable-eodhd', action='store_true', help='With latency release only: opt in using existing Free account/token/entitlement')
     parser.add_argument('--enable-deterministic-scheduler', action='store_true', help='With PR139 only: enable existing deterministic scheduler; recurring mode off, maintenance pause off')
     parser.add_argument('--source-plan', action='store_true', help='Print exact source composition; Git only, no runtime reads')
@@ -3450,6 +3665,8 @@ def main():
     parser.add_argument('--execute', action='store_true', help='Separately authorized deployment; default is read-only preflight')
     args = parser.parse_args()
     need(not args.enable_eodhd or args.finance_latency_release, 'ReleaseModesConflict')
+    need(not args.finance_scientific_maintenance or (args.execute and args.finance_latency_release
+         and not args.source_plan and not args.enable_eodhd), 'ScientificMaintenanceScopeInvalid')
     need(not args.enable_deterministic_scheduler or args.finance_operational_release, 'ReleaseModesConflict')
     os.umask(0o077)
     if args.source_plan:
@@ -3483,7 +3700,8 @@ def main():
                             finance_overview_release=args.finance_overview_release, reconciliation=args.reconciliation,
                             finance_operational_release=args.finance_operational_release,
                             enable_deterministic_scheduler=args.enable_deterministic_scheduler,
-                            finance_latency_release=args.finance_latency_release, enable_eodhd=args.enable_eodhd)
+                            finance_latency_release=args.finance_latency_release, enable_eodhd=args.enable_eodhd,
+                            finance_scientific_maintenance=args.finance_scientific_maintenance)
     if not args.execute and not args.reconcile_run:
         deployment.preflight()
         if args.finance_overview_release or args.finance_operational_release or args.finance_latency_release:
