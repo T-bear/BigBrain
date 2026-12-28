@@ -1479,169 +1479,232 @@ tillåtelse för andra framtida head, inga förändringar i behörighet,
 rollback, image eller runtime. Korrigeringen ska publiceras och granskas
 som separat nivå-3-checkpoint innan `--execute` får användas.
 
-## Finance scientific lease maintenance — isolated preparation, 2026-12-27
+## Finance scientific lease maintenance — decision packet, 2026-12-28
 
-**REVIEW CHECKPOINT / production action not authorized.** Baseline main
-`4b1a36350d3c5e27805dd37fb47a032796dd40af`, tree
-`873aec91b3d2dee2868cf4308005d411f49103f6`. This is the preparation requested
-for the #179 release blocker, under AGENTS §9. It adds no application entry
-point, migration, automatic lease cleanup, activation or change to STANDARD.
-The owner reserved production lease disposition and the #145 production switch.
+**READY FOR OWNER REVIEW; production execution NOT AUTHORIZED.**
+This is #180's consolidated preparation for #179 under AGENTS §9.
+Main is `4b1a36350d3c5e27805dd37fb47a032796dd40af`, tree
+`873aec91b3d2dee2868cf4308005d411f49103f6`. The roadmap and all 34 approved
+requirements remain unchanged. Finance is RESEARCH / 0 SEK / NONE.
+The packet does not authorize service changes, lease deletion or deployment.
 
-### Observed boundary
+### 1. Observation supplied by the owner
 
-A read-only inspection on 2026-12-27 matched the running API image label and
-compiled `system-build-identity` to `75bdd78d0373c057ff5f4efc4cd80c0faabc5491`.
-The API was healthy. One running container mounted the Finance named volume,
-writable. A separate non-root, network-disabled, read-only SQLite transaction
-counted one scientific lease, zero Pending/Running research runs and zero
-recurring programs. No owner identifier, held data or result body was selected.
-These counts establish neither ownership nor a writer stop.
+Received 2026-12-28; the measurement's separate timestamp was not supplied.
+The local administrator ran sudo lsof against the database, WAL and SHM while
+the API was running. API `/bigbrain-sprint1-api-1`, host PID `3369535`,
+running=true, lsof exit=0. The only reported process was dotnet, PID 3369535,
+user `bigbrain-historical`; its PID matched the container's host PID.
 
-The actual API enables ingestion and deterministic schedulers and does not
-have maintenance pause set. ADR 0036 and the scheduler code use
-`MaintenancePaused` for scheduled research. Direct legacy science entry points
-instead enter `FinanceScientificLease`. Its table has only an opaque owner key;
-`Enter` inserts a new key and does not reject another legacy key. Therefore
-neither maintenance pause, an existing key nor an empty run catalog closes
-every start path. This preparation deliberately does not change that contract.
+All three files were under the Finance volume's host mountpoint,
+`/var/lib/docker/volumes/bigbrain-sprint1_finance-market-data/_data/`:
 
-The ordinary host operator received PermissionError when enumerating both
-the API host PID's and PID 1's `/proc/<pid>/fd`. Container mount inventory is
-available but cannot exclude a host file holder or identify the opaque lease
-owner. Complete host writer/process visibility is **UNKNOWN**, not PASS.
-No root, namespace, capability, ACL or production restart change was attempted.
+| File | Bytes | Inode | Observed references |
+| --- | ---: | ---: | --- |
+| eodhd-market-memory.db | 54,241,816,576 | 163061400 | 210ur, 213ur, 244ur, 247ur, 271ur |
+| eodhd-market-memory.db-wal | 168,751,112 | 163054962 | 211u |
+| eodhd-market-memory.db-shm | 360,448 | 163055007 | 212ur; mem-r |
 
-### Smallest proposed maintenance sequence
+lsof warned that output could be incomplete because it could not stat three
+FUSE mounts: `/run/user/110/doc`, `/run/user/1000/doc`,
+`/run/user/1000/gvfs`. This confirms the API as a file holder at that instant.
+It identifies neither the opaque lease owner nor all other holders, does not
+prove current writes or their cessation, and is not a stopped-state receipt.
 
-This sequence requires separate production approval and a trusted operator
-with sufficient existing host visibility. Unknown ownership is never replaced
-by an assumption that the row is old.
+Earlier read-only counts were one lease, zero Pending/Running research runs
+and zero recurring programs. Their absence of active run rows is not a process
+or authority certificate. No production holder check was repeated for this packet.
 
-1. Bind the exact current API container/image/compiled revision, source volume,
-   database and SQLite sidecars, expected lease set and current service restart
-   configuration in the existing private release record. Establish an exclusive
-   operator maintenance window over every authorized API, CLI, ingestion,
-   scheduler and host launch path. Preserve the existing recovery inputs.
-   A scheduler-only pause or ingress-only block is insufficient.
-2. Stop the API and every additional verified consumer through the approved
-   service controls. Verify all processes in their cgroups have exited and
-   the stopped API cannot accept an exec or HTTP start. Keep authorized launch
-   controllers barred for the whole window. A container marked stopped alone
-   is not full host quiescence. Do not force-kill an uncertain production writer.
-3. Reinventory all running consumers and inspect host processes, open files,
-   mappings and locks against the actual database, WAL and SHM identities,
-   including aliases. Fail closed on inaccessible processes, an unaccounted
-   consumer, a new process or uncertain controller. The needed minimum addition
-   is this bounded read-only host audit through an already trusted operator;
-   no permanent privilege grant or new general-purpose service is proposed.
-   The current ordinary operator cannot supply it.
-4. Only after the process evidence establishes abandonment, open the existing
-   database in read/write mode without create and take a SQLite IMMEDIATE
-   transaction. Recheck schema, the exact approved owner set, scientific and
-   learning authority/state and retained history. Preserve the existing
-   recovery files and the private before-state. An unexplained Pending/Running,
-   finite/learning reservation, recurring authority or owner delta is STOP,
-   not an instruction to rewrite that state.
-5. If the separately approved exact orphan still exists, delete only that
-   parameter-bound owner, require exactly one affected row, compare retained
-   scientific records and other owners in the same transaction, then commit.
-   If a graceful stop already removed it, record no cleanup required.
-   Do not delete the whole lease table, fabricate a completion, renew a grant,
-   delete SQLite sidecars or restore an older mixed database.
-6. Recheck the stopped boundary and recovery evidence before resuming the
-   existing #179 STANDARD lane. Verify exact main CI, source/image identity,
-   health, authenticated eligible-result readback and held-source rejection.
-   Restore only the pre-approved settings and permitted workers, recording the
-   new runtime. #177/#178 retain their own source, predecessor and release
-   conditions. Journal provisioning, Learning Ledger activation, #145 cutover
-   and PAPER remain separate reserved actions.
+### 2. Scope and authorized start paths to control
 
-A database write lock covers step 5's transaction; it does not prevent a new
-scientific process from starting before or after it. Steps 1–3 remain necessary.
-The existing #145 isolated reconstruction, migration/reopen, same-store WAL
-rollback and schema-100 action preservation are reused for their exact inputs.
-This document neither repeats those trials nor closes final stopped-source
-reconciliation. The mixed original, passivated FRED and PR139 originals stay
-in their existing custody; the approved BB-090 exception belongs to #145.
+| Component | Required maintenance control | Boundary |
+| --- | --- | --- |
+| API and its in-process ingestion, EODHD/Alpaca acquisition and deterministic/other research schedulers | Existing STANDARD clean API stop; wait for its complete container cgroup to empty | API outage; no new HTTP or container-exec science starts |
+| Web | Keep its existing healthy process; it has no Finance volume mount in the recorded inventory | API-backed functions are unavailable during the API outage; Web is not a database writer |
+| Appliance systemd launcher `bigbrain.service` | Temporarily disable its boot activation and add a root-owned temporary start condition; verify effective configuration | Do not stop this unit: its ExecStop stops the entire Compose project |
+| Other CLI, one-shot, maintenance, timer/cron, agent or container consumers | Bind a final inventory; stop only an identified relevant consumer, and suspend its authorized launcher for the whole window | Unknown/additional consumer or launcher is STOP; unrelated household services remain unchanged |
 
-### Disposable rehearsal and evidence limits
+`MaintenancePaused` alone controls schedulers, not all direct science routes.
+An existing legacy lease also does not prevent another legacy key being inserted.
+Freeze manual and automated Docker/Compose/CLI starts for this project under one
+named operator for the window. A shell flock that existing launchers do not take
+does not establish this boundary. This is coordination of trusted authorized
+operators, not a new security boundary against a Docker administrator.
 
-Run explicitly on an authorized Docker host, using the already cached image:
+The actual appliance unit is a local regular file in `/etc/systemd/system`.
+Do not assume a runtime mask in the lower-priority /run directory overrides it.
+The concrete reversible proposal is: record its original enabled state and
+reverse dependencies; disable boot activation **without --now**; create only the
+new root-owned runtime drop-in `90-finance-maintenance.conf` with
+`[Unit]` / `ConditionPathExists=!/run/bigbrain-finance-maintenance.block`;
+create that root-owned block marker and reload systemd.
+Verify DropInPaths and the parsed Conditions, and evaluate that exact condition
+with systemd-analyze; a cached ConditionResult is insufficient.
+Do not start the appliance as a test. Existing drop-in/marker conflicts are STOP.
+No unit file, persistent service definition, credential or general privilege is replaced.
+A daemon restart, reboot, lost operator session or unexpected controller invalidates
+the window and requires reconciliation before any resume.
 
-```sh
-PYTHONDONTWRITEBYTECODE=1 python3 tests/deployment/finance_scientific_maintenance_rehearsal.py
-```
+### 3. Exact connection to STANDARD — an observed missing control
 
-The [rehearsal](../../../tests/deployment/finance_scientific_maintenance_rehearsal.py)
-accepts no production path or execute mode. It creates a new synthetic database
-and two non-root containers with no network, read-only root filesystems, all
-capabilities dropped, no-new-privileges, no restart and bounded resources.
-No production volume, source data, credential, model or journal is mounted.
+The current runner is not an executable stop-cleanup-then-start recipe:
+`Deployment.preflight` and `unchanged` require a healthy running incumbent.
+Three [offline boundary tests](../../../tests/deployment/test_finance_scientific_maintenance_boundary.py)
+passed on 2026-12-28: a pre-stopped API is rejected before Docker work; an
+external stop after baseline capture is rejected before switch; and the
+temporary systemd condition changes 0 → 1 → 0 with a scratch marker.
+No real unit was changed or started.
 
-On 2026-12-27 the explicit run exited 0 with PASS in 11.03 seconds:
+The existing `Deployment.stop` already uses Docker stop timeout -1, a bounded
+90-second observer, exact identity/config matching, exit=0, no OOM/dead/restarting
+state and no force-kill fallback. Reuse it. Timeout or an uncertain stop is STOP,
+not permission to issue SIGKILL or restart an old command.
 
-- Two independent processes inserted distinct legacy lease keys while the
-  synthetic run table had zero Pending/Running entries.
-- A remaining separately mounted writer blocked the fixture's cleanup decision.
-  After stopping the first container, a new exec into it was rejected.
-- After both containers stopped, a host file holder remained independently
-  observable through its own UID's process descriptors. Unverified process-stop
-  inputs were rejected. The synthetic process was terminated and reaped.
-- An incorrect owner was rejected without changing database bytes. An IMMEDIATE
-  transaction rejected a competing SQLite write. Exact cleanup removed one key,
-  retained the other and preserved both positive and negative history rows.
-  A second removal attempt was rejected. SQLite integrity_check returned ok.
-- Only generated fixture containers/files were removed. The production API,
-  configuration, volume and lease were not modified.
+**Minimum required runner change:** an explicitly selected, narrowly bound
+maintenance checkpoint inside the existing API switch, immediately after its
+successful clean stop and before compose-up. Healthy preflight, build,
+qualified backup/probes, exact provenance, data/other-service guards and all
+normal checks remain. At that checkpoint, bind the stopped container/cgroup,
+controller exclusion, three-file observation and exact lease/history disposition
+to the existing private release journal; refuse compose-up without their verified
+receipt. This is not a general stopped-baseline waiver or a new deployment lane.
+No such production checkpoint exists in this PR. It must first be implemented,
+tested, reviewed as required and accepted; do not restart 75bdd78 merely to
+satisfy healthy preflight after orphan cleanup.
 
-The fixture uses the same legacy insertion/deletion SQL and checks its presence
-in the source; it is **not** a production API execution, host-wide process audit,
-finite/learning reconciliation, migration recovery proof or authorized production
-repair tool. Its explicit process-stop boolean is test input, not a trusted
-certificate. Real host PID/cgroup/mapping/lock coverage, launcher exclusion and
-the operational procedure must be qualified before production cleanup. The earlier
-chat-reported isolated trial was recovered as context, but no persisted artifact
-was located; this new named rehearsal supplies reviewable evidence for its own
-limited claims.
+Failure in or after that maintenance boundary must preserve stopped-state
+custody and use MANUAL_REVIEW_REQUIRED, not automatically resume the old
+75bdd78 scientific workers. That binary lacks #179's held-source correction.
+Any return to the previous application must keep Finance starts barred and
+use the same database/recovery files; no database restore or old grant renewal.
+The new checkpoint must cover this existing automatic-rollback behavior too.
 
-Current release status: #179 accepted on main but not deployed; production lease
-owner and writer quiescence remain UNKNOWN. Continue other authorized work under
-AGENTS §9 while this reserved operational boundary is resolved. Finance stays
-RESEARCH / 0 SEK / execution authority NONE; no PAPER activation.
+### 4. Post-stop holder verification, including the FUSE limitation
 
-### Existing operator tools and release ordering
+A locally authenticated administrator performs this **after state changes**,
+with the start barriers held and before any cleanup. No password is sent to chat.
 
-A subsequent read-only policy/tool check found existing `/usr/bin/lsof` and
-`/usr/bin/fuser`; no new privileged audit helper is needed. A disposable same-UID
-host process holding a synthetic file was found by `lsof -nP -t -- <file>`.
-After termination and reaping, lsof returned 1 with empty output. Both runs had
-empty stderr. This qualifies the existing tool for that fixture only.
+1. Rebind the actual volume/mount, file types and device/inode identities for the
+   database and every present WAL/SHM file. The supplied sizes/inodes are historical
+   evidence, not required future values. Normal SQLite close can checkpoint or
+   remove its own sidecars; record such a change, never manufacture/remove one.
+   Unexpected path, volume, symlink, schema or unexplained file change is STOP.
+2. Confirm stopped API/container-exec rejection, zero cgroup processes, no
+   restarting/dead/OOM state and no additional running consumer of that volume,
+   bind alias or database identity. Include host one-shots and native writers,
+   memory mappings and SQLite locks, not just the old main PID or run catalog.
+3. Use root lsof with warnings explicitly enabled and full file identity output:
+   `lsof -nP +w -FpcufaiDtn ... -- DB WAL SHM` for exactly the present subject
+   files. **Do not use -t alone as a completeness check: it implies warning
+   suppression.** Capture exit status, stdout and stderr independently.
+4. To address only the three known FUSE stat failures, the proposed invocation
+   adds a separate `-e` with each exact FUSE mountpoint above. The installed lsof
+   manual says -e omits stat/lstat on that filesystem, not most readlink calls
+   (unlike +e). First verify the subject device/mount is distinct and none of
+   the subject files/aliases is on an exempt filesystem. Do not blanket-exempt
+   Docker overlays, namespaces or subject storage, suppress warnings, unmount
+   host FUSE mounts or infer success from the old root query.
+5. Cross-check with root `fuser -I -v -- DB WAL SHM` (never -k), and account for
+   all relevant process/mount namespaces, descriptor aliases and mmap references.
+   Compare device and inode, not basename or PID alone. Any access/namespace
+   uncertainty, unexplained process, relevant UNKN entry or residual incomplete
+   output is STOP. fuser's normal table is written on stderr; distinguish it
+   from actual errors. No process may be killed merely because it appears.
+6. Only a warning-free, fully accounted subject-file result with no remaining
+   holder/lock, consistent namespace/mount evidence and verified launch barriers
+   qualifies this stopped boundary. An empty lsof result may exit 1; exit 0 only
+   means a result was found. Neither exit code alone proves absence.
+   Recheck at the actual cleanup/switch boundary or after a relevant change.
 
-The bounded production query using `sudo -n /usr/bin/lsof -nP -t --` and only
-the Finance database/WAL/SHM filenames returned 1 with authentication required.
-No elevated query ran. Empty stdout in that attempt is **not** absence of holders.
-The sudo policy exposes only the existing approved-ops commands without a
-password; its status operation does not supply host descriptor inspection.
-Do not reuse the archived school-lunch gateway or add permanent privileges.
-An authenticated local administrator can supply this read-only observation
-with the already installed lsof. Missing files, warnings, access errors,
-incomplete namespace coverage or an unaccounted process remain STOP.
-An observation while the API runs still cannot certify a later writer stop.
+Read-only mountinfo currently places the subject host path on ext4 device 8:2,
+and the three FUSE mounts on 0:53, 0:84 and 0:85. This narrows the proposed
+exemptions but does not prove complete root process coverage.
+A new scratch-file probe using +w/-e did find the expected PID, ext4 device
+and inode, but failed the warning-free criterion: the ordinary non-root
+operator also received inaccessible Docker overlay/nsfs warnings. That probe
+is not PASS for completeness. Root qualification of the post-stop procedure
+remains mandatory. The earlier -t fixture's empty stderr must not be used as
+a warning-free host claim. No production file-holder scan was repeated.
 
-A running-container process listing showed one dotnet process in the API
-container. The enabled appliance systemd unit is an additional authorized
-Compose launch path, even though its observed unit state was failed while the
-container was healthy. Any maintenance window must account for that launcher;
-this preparation changes no service. The historical maintenance preflight unit
-was inactive and runs as the non-root API UID, not as a host audit operator.
+### 5. Lease disposition and preservation
 
-**Release ordering is a code constraint, not another approval step.**
-`git_guard` in the existing STANDARD runner requires the requested revision
-to equal current remote main. The #178 source plan pins #179/main `4b1a363`
-as its exact running predecessor. Merging #178 before that predecessor is
-deployed would move current main and invalidate the prepared #179-only route.
-Retain the reviewed #178 candidate unchanged until #179's runtime verification.
-Keep this diagnostic checkpoint unmerged as well to avoid an unnecessary
-predecessor/receipt update. Once the predecessor runs, follow the applicable
-existing acceptance/CI/merge rules; source acceptance alone is not deployment.
+Use an existing read-only operator environment and direct SQLite read transaction,
+with no API host initialization, migration or worker startup. Read committed WAL
+state normally; never use immutable=1 on a live or WAL-dependent database.
+If opening read-only would require creating/recovering missing files, stop and
+retain the set rather than adjusting sidecars.
+
+- **Row disappeared on normal stop:** record that no cleanup was needed. Verify
+  the scientific/learning state and history; do not recreate or delete a row.
+- **Row remains:** only after the complete stopped boundary proves abandonment,
+  bind its exact owner and sole approved disposition in the private record.
+  Reject unexplained Pending/Running research, finite-session Reserved/
+  Indeterminate state, recurring authority or unsettled learning governance.
+  Use BEGIN IMMEDIATE and parameter-bound DELETE for that exact owner only;
+  require one affected row and a total_changes delta of one including any
+  trigger/cascade effects; allow no other DML. Bind the actual target schema and
+  reject unexpected triggers/dependencies. Compare the existing retained
+  scientific identities/checksums, authority state and other owners in the same
+  transaction before commit. Reuse qualified evidence instead of recopying or
+  rehashing unrelated market payloads. Unknown state, owner delta, zero/multiple
+  affected rows, another write or parity failure means rollback/STOP.
+- Preserve the database and SQLite-managed recovery set in place. No manual WAL/
+  SHM deletion, truncation, checkpoint, vacuum, schema downgrade, grants reset,
+  history rewrite or recovery by substituting the old mixed database.
+  Normal SQLite journaling for an expressly approved one-row transaction must
+  be recorded. Reuse existing permitted recovery evidence; create no unapproved
+  mixed/FRED/PR139 copy. All originals stay in their existing custody.
+
+The [disposable rehearsal](../../../tests/deployment/finance_scientific_maintenance_rehearsal.py)
+at baseline 4b1a363 already passed: two independent owners with zero active run
+rows, remaining-writer and unknown-stop rejection, stopped-container exec
+rejection, independent host holder detection, wrong-owner/no-write rejection,
+SQLite competing-writer rejection, exactly one deletion with the other owner,
+positive/negative history and integrity preserved. Its 11.03-second PASS is
+reused; the full trial was not rerun. It does not certify production quiescence.
+
+### 6. Exact requested production mandate and release gates
+
+**Requested, not granted:** one supervised maintenance window for #179 only:
+temporarily inhibit/restore the recorded appliance/start controllers; cleanly
+stop only the bound API and any independently identified Finance writer; obtain
+the root read-only subject-file/process evidence above; if necessary remove
+only the exact proven abandoned legacy lease under its transaction/parity checks;
+continue through the separately accepted bounded STANDARD checkpoint to deploy
+the #179 composition; verify identity, source hold, retained data and health;
+restore the recorded authorized settings/controllers only on PASS.
+No permanent privilege, force-kill, cost/provider change, data migration,
+Google retirement, FRED/PR139 disposition, Learning Ledger activation or PAPER.
+An unexpected consumer, mutation, schema, failed control or uncertain recovery
+is STOP with existing files and audit retained. This preparation grants none
+of those production actions.
+
+Before compose-up, all of these must be PASS:
+
+- The missing bounded checkpoint and its failure/recovery behavior are accepted,
+  with required exact-candidate review/CI. Do not deploy from this diagnostic branch.
+- Explicit owner approval of this bounded production scope, named operator and
+  session; locally authenticated administrative observation available.
+- Current accepted main/tree/CI, exact #179 source composition and verified
+  75bdd78 running predecessor/config/volumes match the prepared release.
+- Start controllers barred, clean stop/cgroups and complete subject-file audit;
+  lease disposition and retained-history parity recorded, no unsettled authority.
+- Existing qualified recovery/probe, data integrity, image/source/config and
+  unrelated-service guards remain valid. No held data is copied as a shortcut.
+
+After replacement: match image ID, image label and compiled build identity to the
+accepted revision; verify health and authenticated access. On existing
+`GET /api/v1/modules/finance/research/regime-analysis`, exact held Google run
+selection must return zero analysis runs, and the catalog route must exclude all
+held IDs. The previously qualified WIKI control must still be readable with its
+saved checksum and supported analysis. The saved held result remains retained;
+no new backtest/import/held-source research is issued. Verify FRED passivation,
+unchanged schema 99, no journal/grant/PAPER activation and RESEARCH / 0 SEK / NONE.
+A failure does not authorize old scientific workers to restart automatically.
+
+#177 and #178 have exact green candidate CI and currently both pin #179 as their
+predecessor. Keep them unmerged until #179 runs; after the first subsequent
+release, bind the other to the actual verified predecessor. #145 keeps the
+owner-approved BB-090 exception and valid isolated full recovery/WAL/action
+proofs; final paused reconciliation and its production switch remain separate.
+The local PAPER GO/NO-GO deadline stays 2027-01-04 15:30 Europe/Stockholm.
