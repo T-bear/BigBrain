@@ -10,6 +10,24 @@ Deployment och manuell acceptans kräver separat evidens. Följande ändrar inga
 [aktiv recovery](operations/codex-recovery.md) behåller sina respektive ansvar.
 Alla tidigare statusförlopp finns i [historikarkivet](history/status-before-doc-2a-20261024.md).
 
+## Finance — scientific maintenance checkpoint under review, 2026-12-28
+
+The owner authorized implementation and isolated testing of #180's missing
+STANDARD boundary. The current #181 branch is based on accepted main b853337
+(#182 read-only preparation; exact main CI 52292043486 PASS).
+The independent P1 on reviewed candidate 08c2b40 was reproduced: initial terminal
+absence stopped the incumbent unnecessarily. The correction checks the terminal
+before run preparation or mutations and retains the actual post-stop check.
+Both required outcomes pass separately: initially absent terminal leaves the old
+API running with no switch started; later disconnect after verified stop leaves
+MANUAL_REVIEW_REQUIRED without automatically restarting the old API or research.
+All 21 focused maintenance cases and 17 schema/diagnostic cases pass locally.
+The corrected exact candidate still requires its own CI and renewed independent
+review; no acceptance or production verification is inferred from these tests.
+Receipt, history, lease, start-barrier and separate production approval conditions
+are unchanged. Finance remains RESEARCH / 0 SEK / NONE, all 34 requirements intact.
+[Contract and operational limits](operations/deployment/README.md#finance-179--bounded-scientific-maintenance-checkpoint-2026-12-28).
+
 ## Finance — Data Foundation verification, 2026-12-16
 
 - PR #162 passed candidate checks and exact main CI 49710022005. STANDARD deployed
