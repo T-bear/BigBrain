@@ -260,3 +260,20 @@ do not invent a common revision namespace or silently ignore embedded fields.
 The existing exact raw-artifact/dependency receipts remain credited. Full final
 field comparison and the application-owned lineage disposition are still open;
 logicalReferenceCoverageVerified remains false.
+
+Source inspection also confirms that the already used reconstruction script
+explicitly copies name/seq from its qualified source; it does not calculate
+MAX(id). Its recorded script SHA-256 is
+85f8e5ad31a792fe84d809452c778aba88136003b8a77e68315a22b75a834642.
+It already includes foreign_key_check and quick_check. Reuse those operations
+and the existing recovery proof; no replacement reconstruction routine was
+implemented or run. The observed moving-state counter delta is not evidence
+that this script lost a counter. A final source still needs the actual stopped
+state and its source qualification. The existing original remains sealed.
+
+A concrete native identity exception is research-no-features-v1 in
+[FinanceResearchDatasets](../../../src/BigBrain.Api/Finance/FinanceResearchDatasets.cs):
+research backtests intentionally persist that marker as feature_revision_id.
+It is not a missing feature-store row. A generic foreign-key assumption across
+all backtests would reject this supported path; preserve its native lineage
+and source eligibility instead of inventing or materializing a feature revision.
