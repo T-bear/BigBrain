@@ -102,3 +102,187 @@ provenance identity; no automatic cancellation deletion deadline applies
 under issue #61, and BB-085 does not authorize making a new copy.
 
 Grundstruktur. Ingen procedur är godkänd ännu; framtida runbooks ska skilja onlinebackup, restoretest, retention och moduldata.
+
+## PR145 — schema-only reconciliation layout, 2026-12-28
+
+The existing qualified schema-99 input remains covered by its already verified
+digest `5bf19006fbb9bac3fc4432d61c4e2209898dca3671d03a82c4b814fc5d67f15b`
+and the separate PR145 recovery receipts. This preparation reuses them; it does
+not rerun the full restore/migration or recopy the 54,192,070,656-byte database.
+
+The existing [read-only diagnostic](../../../scripts/diagnostics/finance-runtime-readonly.py)
+now has an explicit local `layout` mode for an already verified, self-contained,
+inactive qualified input. Like its snapshot mode, it refuses noninteractive
+hidden-path input and any WAL/SHM/journal sidecar. It opens mode=ro/immutable=1
+with query_only enabled. Never use immutable on production or a WAL-dependent file.
+
+The scope/DoD is limited to deterministic schema metadata, explicit unresolved
+key/internal/generated-column dispositions, no financial-row reads/writes,
+closed-input safeguards and actual qualified-input metadata evidence. Five
+focused tests passed, including SQLite authorizer rejection of any user-table
+row read or DML, escaped/composite keys, foreign keys, no default/data value
+output, stable layout identity, explicit unresolved state and byte preservation.
+No source, API, entitlement, privilege, grant or production route is changed.
+
+The qualified input's metadata-only run found 59 tables: 58 user tables with
+declared primary keys and sqlite_sequence without a declared primary key.
+There are 432 column declarations and four declared foreign-key entries.
+Layout digest:
+`3945a79171b1569ec1343e1196e94d12b9039a81e39ea0d42338cb1a128f12f4`.
+The original file's device/inode/size/mtime and absent-sidecar state were unchanged.
+An authorizer denied user-table row reads and writes during the run. No price,
+result, sequence value or other financial/scientific row was selected.
+
+The existing finance-evidence-counts command covers 12 tables present at schema 99;
+its two action tables are absent before schema 100. Another 46 user tables and
+sqlite_sequence are outside that count command. Preserve counts as valid count
+evidence, not a complete field/referential reconciliation.
+
+Before the separately approved final switch, the exact qualified projection
+still needs its stopped-boundary key/field/checksum and logical-lineage comparison.
+sqlite_sequence requires an explicit identity-preservation disposition; do not
+silently omit it, infer uniqueness, or treat a schema layout as compared rows.
+Declared foreign keys do not describe every application-owned lineage reference.
+The tool explicitly reports comparisonExecuted, writerStopVerified,
+inputContentHashReverified, sourceRightsReverified and logicalReferenceCoverageVerified
+as false. Prior source/recovery qualification remains credited to its own receipts,
+not recertified by this metadata operation. No production query, new backup,
+held-material copy or schema change occurred.
+
+### Explicit counter identity and bounded pre-stop evidence
+
+SQLite's [file-format contract](https://www.sqlite.org/fileformat2.html#the_sqlite_sequence_table)
+and [AUTOINCREMENT rules](https://sqlite.org/autoinc.html) define sqlite_sequence
+as historical high-water state. It is not replaced by MAX of the currently
+retained IDs. The new read-only library helper sequence_identity checks the
+actual name/seq schema, observed unique names, integer range and referenced
+table presence, then hashes the complete ordered counter metadata. It neither
+creates nor changes counters and does not infer a key without checking it.
+It is separate from the metadata-only layout command.
+
+Eight focused tests now pass. Additional synthetic cases prove preservation of
+a deleted high watermark across a SQLite copy, rejection of a counter reset,
+missing/duplicate/untyped/dangling state, and counter advancement from repeated
+INSERT OR IGNORE while the retained incident row remains identical.
+The latter matches the SQL mechanism in FinanceResearchOperations, not an
+attribution of the actual historical production counter changes.
+
+A bounded 2026-12-28 read-only counter projection found two rows in both the
+qualified copy and live snapshot, with different complete counter hashes.
+Field isolation found acquisitions=442 in both; research_operational_incidents
+was 1 in the copy and 24 in the live snapshot. The qualified counter hash was
+632c32e62b8906d664826cb393cb9b7be76a62ebd2ff85f2a08a01b04335a808;
+the live counter hash was
+3f03f7b99f7964597613edb9424ea7afdac99b2a152aec43a18c0f9893eaf5be.
+
+A separate bounded snapshot compared every field of the one retained operational
+incident row: row count, maximum retained ID and full row digest matched.
+The shared field digest was
+ea7cf1ce8bcc00491dab745c153ee1ed996cdc9f3e982106dee6ed71d59d5115.
+No opportunity identifier or reason was exported. The cause of the historical
+sequence difference is not established by these observations. They do establish
+that retained-row equality alone does not establish counter equality.
+
+Production was accessed only by a network-disabled, non-root, read-only,
+capability-dropped transient reader, with mode=ro/query_only and a SQLite
+authorizer allowing only the declared counter or operational-incident scope.
+The reader exited; no price/backtest-result row, provider, model or write was used.
+The qualified original's identity and recovery files remained unchanged.
+These are pre-stop observations, not final reconciliation or writer-stop proof.
+At the approved final boundary preserve the actual qualified counter state and
+its allowed dependencies in the new input; do not mutate the existing sealed
+rehearsal, reset counters to current maxima, omit sqlite_sequence or reuse these
+moving-state values as a future stopped receipt.
+
+### Full-field identity primitive — isolated preparation only
+
+The observed 46-table count gap also requires a field-comparison primitive.
+The same diagnostic now exposes table_identity as a library helper, without
+adding a production CLI or automatic scan. Its caller must already have an
+explicit read transaction and query_only enabled on the approved qualified
+input. It discovers all declared fields and the ordered native primary key,
+rejecting absent/unkeyed/internal/generated tables and NULL primary-key parts.
+It streams rows in binary key order and hashes length-framed typed fields:
+NULL, integer, exact real representation, text and blob remain distinct.
+Only table/column/key metadata, row count and digest are returned; no row values.
+The helper neither writes nor certifies the caller's source rights or write stop.
+
+Twelve focused tests pass. The four additional cases verify that equal row
+counts do not hide changed values or SQLite storage classes, composite/quoted
+keys and different insertion orders reproduce, private text/blob values never
+appear in the receipt, all fields are read, and missing transaction/query-only,
+unknown tables, unresolved keys, generated columns and NULL keys are rejected.
+All full-field runs used synthetic in-memory fixtures. No financial table was
+scanned in production or in the 54 GB qualified copy for this implementation.
+
+At the approved final boundary compare the same explicitly qualified source
+projection and candidate input, in stable read snapshots, using the existing
+source/dependency disposition. Do not compare the held mixed original as though
+it were eligible, silently drop a table/column, or treat a matching row count as
+a field comparison. Bind table identities to both input identities and the
+schema-layout receipt; reconcile sqlite_sequence separately. Source filters,
+application-level references and expected schema-99/100 differences still
+require their existing explicit dispositions. A table digest alone reports
+comparisonExecuted=false, writerStopVerified=false and
+logicalReferenceCoverageVerified=false. This isolated helper does not complete
+final reconciliation, license qualification, the migration or production release.
+
+### Declared and application-owned reference coverage
+
+A bounded 2026-12-28 foreign_key_check on the same closed, qualified schema-99
+input returned zero violations across its four declared entries in 66 ms.
+The connection used mode=ro/immutable=1, query_only, an explicit read transaction,
+a five-second progress budget and an authorizer denying writes and reads outside
+the seven referenced child/parent tables plus the SQLite catalog. No price or
+backtest-result table was read. Source device/inode/size/mtime and absent-sidecar
+state were unchanged. This check is for this exact qualified copy, not a future
+stopped production state or the complete application dependency graph.
+
+The declared relationships are observation_mapping_receipts to its receipt and
+manifest parents, prospective_daily_results to prospective_daily_candidates,
+and shadow_outcomes to shadow_predictions. No new constraint was installed.
+
+Existing source also stores dependencies without SQL REFERENCES:
+
+| Native source | Fields that need their existing dependency disposition |
+| --- | --- |
+| [Backtest store](../../../src/BigBrain.Api/Finance/FinanceBacktestStore.cs) and [persistence](../../../src/BigBrain.Api/Finance/FinanceBacktestPersistence.cs) | events/fills/equity run_id; run feature_revision_id and market_revisions_json |
+| [Read projections](../../../src/BigBrain.Api/Finance/FinanceReadProjections.cs) | pending/projection run_id and projected checksums/summaries |
+| [Feature store](../../../src/BigBrain.Api/Finance/FinanceFeatureStore.cs) | feature_values revision and definition identity; source_revision_id and source_revisions_json |
+| [Robustness store](../../../src/BigBrain.Api/Finance/FinanceRobustnessStore.cs) | child evaluation_id, referenced run_id, feature revision and market-revision lineage |
+| [Autonomous research](../../../src/BigBrain.Api/Finance/FinanceAutonomousResearch.cs) | run/experiment association, hypothesis_id and robustness_evaluation_id |
+| [Campaign store](../../../src/BigBrain.Api/Finance/FinanceResearchCampaigns.cs) | definition_json, results_json and scorecard_json native references |
+
+This is a source-verified worksheet, not an exhaustive reference validator or
+proof that every referenced ID must belong to a single SQL table. Resolve
+canonical/research/special revision identities through their native contracts;
+do not invent a common revision namespace or silently ignore embedded fields.
+The existing exact raw-artifact/dependency receipts remain credited. Full final
+field comparison and the application-owned lineage disposition are still open;
+logicalReferenceCoverageVerified remains false.
+
+Source inspection also confirms that the already used reconstruction script
+explicitly copies name/seq from its qualified source; it does not calculate
+MAX(id). Its recorded script SHA-256 is
+85f8e5ad31a792fe84d809452c778aba88136003b8a77e68315a22b75a834642.
+It already includes foreign_key_check and quick_check. Reuse those operations
+and the existing recovery proof; no replacement reconstruction routine was
+implemented or run. The observed moving-state counter delta is not evidence
+that this script lost a counter. A final source still needs the actual stopped
+state and its source qualification. The existing original remains sealed.
+
+A concrete native identity exception is research-no-features-v1 in
+[FinanceResearchDatasets](../../../src/BigBrain.Api/Finance/FinanceResearchDatasets.cs):
+research backtests intentionally persist that marker as feature_revision_id.
+It is not a missing feature-store row. A generic foreign-key assumption across
+all backtests would reject this supported path; preserve its native lineage
+and source eligibility instead of inventing or materializing a feature revision.
+
+An isolated namespace boundary test reproduced temporary-table shadowing of an
+unqualified main-table identity. The diagnostic now explicitly uses main for
+catalog, table PRAGMAs, row reads and counter metadata. A regression with an
+incompatible temporary table confirms that both the qualified main layout and
+its full-field identity remain unchanged. Thirteen focused preparation tests
+and four existing diagnostic regressions pass (17 total). Earlier qualified
+observations used fresh connections without temporary objects; this fix changes
+no recovery file or previously observed main-table content.
