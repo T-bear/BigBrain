@@ -102,3 +102,49 @@ provenance identity; no automatic cancellation deletion deadline applies
 under issue #61, and BB-085 does not authorize making a new copy.
 
 Grundstruktur. Ingen procedur är godkänd ännu; framtida runbooks ska skilja onlinebackup, restoretest, retention och moduldata.
+
+## PR145 — schema-only reconciliation layout, 2026-12-28
+
+The existing qualified schema-99 input remains covered by its already verified
+digest `5bf19006fbb9bac3fc4432d61c4e2209898dca3671d03a82c4b814fc5d67f15b`
+and the separate PR145 recovery receipts. This preparation reuses them; it does
+not rerun the full restore/migration or recopy the 54,192,070,656-byte database.
+
+The existing [read-only diagnostic](../../../scripts/diagnostics/finance-runtime-readonly.py)
+now has an explicit local `layout` mode for an already verified, self-contained,
+inactive qualified input. Like its snapshot mode, it refuses noninteractive
+hidden-path input and any WAL/SHM/journal sidecar. It opens mode=ro/immutable=1
+with query_only enabled. Never use immutable on production or a WAL-dependent file.
+
+The scope/DoD is limited to deterministic schema metadata, explicit unresolved
+key/internal/generated-column dispositions, no financial-row reads/writes,
+closed-input safeguards and actual qualified-input metadata evidence. Five
+focused tests passed, including SQLite authorizer rejection of any user-table
+row read or DML, escaped/composite keys, foreign keys, no default/data value
+output, stable layout identity, explicit unresolved state and byte preservation.
+No source, API, entitlement, privilege, grant or production route is changed.
+
+The qualified input's metadata-only run found 59 tables: 58 user tables with
+declared primary keys and sqlite_sequence without a declared primary key.
+There are 432 column declarations and four declared foreign-key entries.
+Layout digest:
+`3945a79171b1569ec1343e1196e94d12b9039a81e39ea0d42338cb1a128f12f4`.
+The original file's device/inode/size/mtime and absent-sidecar state were unchanged.
+An authorizer denied user-table row reads and writes during the run. No price,
+result, sequence value or other financial/scientific row was selected.
+
+The existing finance-evidence-counts command covers 12 tables present at schema 99;
+its two action tables are absent before schema 100. Another 46 user tables and
+sqlite_sequence are outside that count command. Preserve counts as valid count
+evidence, not a complete field/referential reconciliation.
+
+Before the separately approved final switch, the exact qualified projection
+still needs its stopped-boundary key/field/checksum and logical-lineage comparison.
+sqlite_sequence requires an explicit identity-preservation disposition; do not
+silently omit it, infer uniqueness, or treat a schema layout as compared rows.
+Declared foreign keys do not describe every application-owned lineage reference.
+The tool explicitly reports comparisonExecuted, writerStopVerified,
+inputContentHashReverified, sourceRightsReverified and logicalReferenceCoverageVerified
+as false. Prior source/recovery qualification remains credited to its own receipts,
+not recertified by this metadata operation. No production query, new backup,
+held-material copy or schema change occurred.

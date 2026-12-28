@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Operator-only aggregate diagnostics; no host changes, provider calls or payload output.
 
-snapshot: existing, verified, self-contained, inactive SQLite backup only.
+snapshot/layout: existing, verified, self-contained, inactive SQLite backup only.
+layout reads schema metadata only; it performs no row comparison or qualification.
 http: one bounded authenticated GET; proc: kernel counters only, no trace attachment.
 Never pass credentials or private paths on argv. Errors deliberately omit exception text.
 """
@@ -134,6 +135,45 @@ def provenance():
          recurringMode=env.get('finance:researchscheduler:recurringprogrammode', '').lower() == 'true',
          maintenancePaused=env.get('finance:researchoperations:maintenancepaused', '').lower() == 'true',
          settingsSource='container-env-only-not-account-entitlement-proof')
+
+
+
+def schema_layout(connection):
+    # Catalog/PRAGMA metadata only. Never count, select or deserialize financial rows.
+    def quoted(name):
+        return '"' + name.replace('"', '""') + '"'
+    tables = []
+    for (name,) in connection.execute("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name"):
+        columns = list(connection.execute('PRAGMA table_xinfo(' + quoted(name) + ')'))
+        keys = [row[1] for row in sorted(columns, key=lambda row: row[5]) if row[5]]
+        foreign = list(connection.execute('PRAGMA foreign_key_list(' + quoted(name) + ')'))
+        unresolved = ('INTERNAL_TABLE_DISPOSITION_REQUIRED' if name.startswith('sqlite_')
+                      else 'PRIMARY_KEY_UNRESOLVED' if not keys
+                      else 'GENERATED_COLUMN_DISPOSITION_REQUIRED' if any(row[6] for row in columns)
+                      else 'DECLARED_KEY_AND_FIELDS_AVAILABLE')
+        tables.append({'table': name, 'columns': [
+            {'name': row[1], 'declaredType': row[2], 'notNull': bool(row[3]),
+             'primaryKeyOrder': row[5], 'hidden': row[6]} for row in columns],
+            'primaryKey': keys, 'foreignKeys': [
+                {'id': row[0], 'sequence': row[1], 'table': row[2], 'from': row[3], 'to': row[4],
+                 'onUpdate': row[5], 'onDelete': row[6], 'match': row[7]} for row in foreign],
+            'comparisonPreparation': unresolved})
+    digest = hashlib.sha256(json.dumps(tables, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+    return {'format': 'finance-schema-layout-v1', 'tables': tables, 'layoutSha256': digest,
+            'dataRowsRead': False, 'comparisonExecuted': False, 'inputContentHashReverified': False,
+            'writerStopVerified': False, 'sourceRightsReverified': False, 'logicalReferenceCoverageVerified': False}
+
+
+def layout():
+    if input('Existing verified self-contained INACTIVE qualified backup, no WAL needed? Type YES: ') != 'YES':
+        raise ValueError()
+    path = Path(getpass.getpass('Private backup filename (hidden): ')).resolve(strict=True)
+    if not path.is_file() or any(Path(str(path) + suffix).exists() for suffix in ('-wal', '-shm', '-journal')):
+        raise ValueError()
+    # Immutable is only for the already closed, verified input, never a WAL-dependent source.
+    with closing(sqlite3.connect(path.as_uri() + '?mode=ro&immutable=1', uri=True, timeout=1)) as connection:
+        connection.execute('PRAGMA query_only=ON')
+        emit(**schema_layout(connection))
 
 
 def snapshot():
@@ -288,9 +328,9 @@ def proc():
 
 if __name__ == '__main__':
     try:
-        if sys.argv[1] in ('snapshot', 'http') and not sys.stdin.isatty():
+        if sys.argv[1] in ('snapshot', 'http', 'layout') and not sys.stdin.isatty():
             raise ValueError()  # Never fall back to echoing a credential/private path.
-        {'provenance': provenance, 'snapshot': snapshot, 'http': http, 'proc': proc}[sys.argv[1]]()
+        {'provenance': provenance, 'snapshot': snapshot, 'layout': layout, 'http': http, 'proc': proc}[sys.argv[1]]()
     except Exception:
         emit(status='STOP', reason='input_permission_transport_or_query_budget', details='withheld')
         sys.exit(2)
