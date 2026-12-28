@@ -277,3 +277,12 @@ research backtests intentionally persist that marker as feature_revision_id.
 It is not a missing feature-store row. A generic foreign-key assumption across
 all backtests would reject this supported path; preserve its native lineage
 and source eligibility instead of inventing or materializing a feature revision.
+
+An isolated namespace boundary test reproduced temporary-table shadowing of an
+unqualified main-table identity. The diagnostic now explicitly uses main for
+catalog, table PRAGMAs, row reads and counter metadata. A regression with an
+incompatible temporary table confirms that both the qualified main layout and
+its full-field identity remain unchanged. Thirteen focused preparation tests
+and four existing diagnostic regressions pass (17 total). Earlier qualified
+observations used fresh connections without temporary objects; this fix changes
+no recovery file or previously observed main-table content.

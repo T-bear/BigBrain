@@ -143,10 +143,10 @@ def schema_layout(connection):
     def quoted(name):
         return '"' + name.replace('"', '""') + '"'
     tables = []
-    for (name,) in connection.execute("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name"):
-        columns = list(connection.execute('PRAGMA table_xinfo(' + quoted(name) + ')'))
+    for (name,) in connection.execute("SELECT name FROM main.sqlite_master WHERE type='table' ORDER BY name"):
+        columns = list(connection.execute('PRAGMA main.table_xinfo(' + quoted(name) + ')'))
         keys = [row[1] for row in sorted(columns, key=lambda row: row[5]) if row[5]]
-        foreign = list(connection.execute('PRAGMA foreign_key_list(' + quoted(name) + ')'))
+        foreign = list(connection.execute('PRAGMA main.foreign_key_list(' + quoted(name) + ')'))
         unresolved = ('INTERNAL_TABLE_DISPOSITION_REQUIRED' if name.startswith('sqlite_')
                       else 'PRIMARY_KEY_UNRESOLVED' if not keys
                       else 'GENERATED_COLUMN_DISPOSITION_REQUIRED' if any(row[6] for row in columns)
@@ -172,9 +172,9 @@ def table_identity(connection, table):
         raise ValueError()
     def quoted(name):
         return '"' + name.replace('"', '""') + '"'
-    if connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone() is None:
+    if connection.execute("SELECT 1 FROM main.sqlite_master WHERE type='table' AND name=?", (table,)).fetchone() is None:
         raise ValueError()
-    columns = list(connection.execute('PRAGMA table_xinfo(' + quoted(table) + ')'))
+    columns = list(connection.execute('PRAGMA main.table_xinfo(' + quoted(table) + ')'))
     keys = [row[1] for row in sorted(columns, key=lambda row: row[5]) if row[5]]
     if not keys or any(row[6] for row in columns):
         raise ValueError()
@@ -194,7 +194,7 @@ def table_identity(connection, table):
         if type(value) is str: return ['text', value]
         if type(value) is bytes: return ['blob', value.hex()]
         raise ValueError()
-    query = ('SELECT ' + ','.join(quoted(name) for name in names) + ' FROM ' + quoted(table)
+    query = ('SELECT ' + ','.join(quoted(name) for name in names) + ' FROM main.' + quoted(table)
              + ' ORDER BY ' + ','.join(quoted(key) + ' COLLATE BINARY' for key in keys))
     count = 0
     for row in connection.execute(query):
@@ -209,18 +209,18 @@ def table_identity(connection, table):
 def sequence_identity(connection):
     # Explicit, read-only counter metadata. Never infer counters from MAX(id).
     if connection.execute(
-            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='sqlite_sequence'").fetchone() is None:
+            "SELECT 1 FROM main.sqlite_master WHERE type='table' AND name='sqlite_sequence'").fetchone() is None:
         raise ValueError()
-    columns = [row[1] for row in connection.execute('PRAGMA table_xinfo(sqlite_sequence)')]
+    columns = [row[1] for row in connection.execute('PRAGMA main.table_xinfo(sqlite_sequence)')]
     if columns != ['name', 'seq']:
         raise ValueError()
-    rows = list(connection.execute('SELECT name,seq FROM sqlite_sequence ORDER BY name COLLATE BINARY'))
+    rows = list(connection.execute('SELECT name,seq FROM main.sqlite_sequence ORDER BY name COLLATE BINARY'))
     names = set()
     for name, sequence in rows:
         if (not isinstance(name, str) or name in names or type(sequence) is not int
                 or not 0 <= sequence <= 9223372036854775807
                 or connection.execute(
-                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)).fetchone() is None):
+                    "SELECT 1 FROM main.sqlite_master WHERE type='table' AND name=?", (name,)).fetchone() is None):
             raise ValueError()
         names.add(name)
     digest = hashlib.sha256(json.dumps(rows, separators=(',', ':'), ensure_ascii=True).encode()).hexdigest()

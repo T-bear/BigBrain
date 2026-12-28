@@ -209,6 +209,20 @@ class SchemaLayoutTests(unittest.TestCase):
             self.assertNotIn("private-field", json.dumps(value))
             self.assertEqual(value["rowCount"], 1)
 
+    def test_temporary_table_cannot_shadow_qualified_main_schema_or_row_identity(self):
+        with closing(sqlite3.connect(":memory:")) as connection:
+            connection.executescript("CREATE TABLE retained(id TEXT PRIMARY KEY, body TEXT); "
+                                     "INSERT INTO main.retained VALUES('same','main'); "
+                                     "PRAGMA query_only=ON; BEGIN;")
+            schema = diagnostic.schema_layout(connection)
+            original = diagnostic.table_identity(connection, "retained")
+            connection.rollback(); connection.execute("PRAGMA query_only=OFF")
+            connection.executescript("CREATE TEMP TABLE retained(id TEXT PRIMARY KEY, body TEXT, extra TEXT); "
+                                     "INSERT INTO temp.retained VALUES('same','temp','different-schema'); "
+                                     "PRAGMA query_only=ON; BEGIN;")
+            self.assertEqual(schema, diagnostic.schema_layout(connection))
+            self.assertEqual(original, diagnostic.table_identity(connection, "retained"))
+
     def test_unattended_cli_refuses_hidden_path_input_without_opening_a_source(self):
         result = subprocess.run(
             [sys.executable, str(ROOT / "scripts/diagnostics/finance-runtime-readonly.py"), "layout"],
