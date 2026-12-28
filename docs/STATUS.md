@@ -10,23 +10,41 @@ Deployment och manuell acceptans kräver separat evidens. Följande ändrar inga
 [aktiv recovery](operations/codex-recovery.md) behåller sina respektive ansvar.
 Alla tidigare statusförlopp finns i [historikarkivet](history/status-before-doc-2a-20261024.md).
 
-## Finance — scientific maintenance checkpoint under review, 2026-12-28
+## Finance — #179 stopped; explicit recovery under review, 2026-12-28
 
-The owner authorized implementation and isolated testing of #180's missing
-STANDARD boundary. The current #181 branch is based on accepted main b853337
-(#182 read-only preparation; exact main CI 52292043486 PASS).
-The independent P1 on reviewed candidate 08c2b40 was reproduced: initial terminal
-absence stopped the incumbent unnecessarily. The correction checks the terminal
-before run preparation or mutations and retains the actual post-stop check.
-Both required outcomes pass separately: initially absent terminal leaves the old
-API running with no switch started; later disconnect after verified stop leaves
-MANUAL_REVIEW_REQUIRED without automatically restarting the old API or research.
-All 21 focused maintenance cases and 17 schema/diagnostic cases pass locally.
-The corrected exact candidate still requires its own CI and renewed independent
-review; no acceptance or production verification is inferred from these tests.
-Receipt, history, lease, start-barrier and separate production approval conditions
-are unchanged. Finance remains RESEARCH / 0 SEK / NONE, all 34 requirements intact.
-[Contract and operational limits](operations/deployment/README.md#finance-179--bounded-scientific-maintenance-checkpoint-2026-12-28).
+PR #181 is independently architecture-approved and merged as main
+a7449e9c38b6820c8cbbd606c829df31511f5a29, tree
+848a8a1dd47894c55d8f36c29ab6506fccb65f43; exact main CI 52297590463 passed.
+The owner approved the bounded #179 maintenance window and named Torbjörn
+Holgersson as connected local operator. TTY/sudo, exclusive-window declaration
+and the temporary systemd/boot barriers were verified before execution.
+
+The real STANDARD run passed its build, backups, isolated two-start probes and
+pre-switch guards, then cleanly stopped the 75bdd78 API. It wrote AWAITING and
+immediately entered MANUAL_REVIEW_REQUIRED with a sanitized OSError. The cause
+remains UNKNOWN. No new API or old research restarted. The root-owned start marker
+and runtime unit condition remain; bigbrain.service is disabled. Other household
+containers were not stopped; API-backed functions remain unavailable.
+
+The operator's post-stop audit found the old process/cgroup gone, unchanged boot
+and Docker daemon, no file holders or locks, schema 99, no pending/running research,
+finite or recurring authority, a native empty Learning Ledger and unchanged
+17-row research-history identity. One lease row remains. No DELETE has run.
+[Decision/evidence packet #180](https://github.com/T-bear/BigBrain/pull/180).
+
+An explicit, single-use recovery checkpoint reuses the already qualified #181
+application image, backup and restartability evidence. It requires separately
+accepted current-main recovery code, unchanged application composition, exact
+stopped/private identities and a complete root receipt before candidate start.
+Its implementation and isolated tests are under review; no production use or
+merge acceptance is implied. [Scope and guards](operations/deployment/README.md#explicit-recovery-of-the-stopped-181-run--review-checkpoint-2026-12-28).
+
+#177 remains e1fc73d with exact CI 52343546948 PASS and an unverified expected
+#179 runtime predecessor; #178 retains its own runtime dependency. #145 stays
+source-only with its valid full isolated recovery/rollback proofs and separate
+cutover approval. The original mixed database, passivated FRED and PR139 originals
+are preserved. Phase 3 and its eight DoD points remain open; all 34 product
+requirements are retained. Finance remains RESEARCH / 0 SEK / NONE.
 
 ## Finance — Data Foundation verification, 2026-12-16
 
