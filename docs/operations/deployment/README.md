@@ -1478,3 +1478,233 @@ befintlig PR-merge, exakt diff/bygginput och gröna CI. Ingen generell
 tillåtelse för andra framtida head, inga förändringar i behörighet,
 rollback, image eller runtime. Korrigeringen ska publiceras och granskas
 som separat nivå-3-checkpoint innan `--execute` får användas.
+
+## Finance scientific lease maintenance — decision packet, 2026-12-28
+
+**READY FOR OWNER REVIEW; production execution NOT AUTHORIZED.**
+This is #180's consolidated preparation for #179 under AGENTS §9.
+Main is `4b1a36350d3c5e27805dd37fb47a032796dd40af`, tree
+`873aec91b3d2dee2868cf4308005d411f49103f6`. The roadmap and all 34 approved
+requirements remain unchanged. Finance is RESEARCH / 0 SEK / NONE.
+The packet does not authorize service changes, lease deletion or deployment.
+
+### 1. Observation supplied by the owner
+
+Received 2026-12-28; the measurement's separate timestamp was not supplied.
+The local administrator ran sudo lsof against the database, WAL and SHM while
+the API was running. API `/bigbrain-sprint1-api-1`, host PID `3369535`,
+running=true, lsof exit=0. The only reported process was dotnet, PID 3369535,
+user `bigbrain-historical`; its PID matched the container's host PID.
+
+All three files were under the Finance volume's host mountpoint,
+`/var/lib/docker/volumes/bigbrain-sprint1_finance-market-data/_data/`:
+
+| File | Bytes | Inode | Observed references |
+| --- | ---: | ---: | --- |
+| eodhd-market-memory.db | 54,241,816,576 | 163061400 | 210ur, 213ur, 244ur, 247ur, 271ur |
+| eodhd-market-memory.db-wal | 168,751,112 | 163054962 | 211u |
+| eodhd-market-memory.db-shm | 360,448 | 163055007 | 212ur; mem-r |
+
+lsof warned that output could be incomplete because it could not stat three
+FUSE mounts: `/run/user/110/doc`, `/run/user/1000/doc`,
+`/run/user/1000/gvfs`. This confirms the API as a file holder at that instant.
+It identifies neither the opaque lease owner nor all other holders, does not
+prove current writes or their cessation, and is not a stopped-state receipt.
+
+Earlier read-only counts were one lease, zero Pending/Running research runs
+and zero recurring programs. Their absence of active run rows is not a process
+or authority certificate. No production holder check was repeated for this packet.
+
+### 2. Scope and authorized start paths to control
+
+| Component | Required maintenance control | Boundary |
+| --- | --- | --- |
+| API and its in-process ingestion, EODHD/Alpaca acquisition and deterministic/other research schedulers | Existing STANDARD clean API stop; wait for its complete container cgroup to empty | API outage; no new HTTP or container-exec science starts |
+| Web | Keep its existing healthy process; it has no Finance volume mount in the recorded inventory | API-backed functions are unavailable during the API outage; Web is not a database writer |
+| Appliance systemd launcher `bigbrain.service` | Temporarily disable its boot activation and add a root-owned temporary start condition; verify effective configuration | Do not stop this unit: its ExecStop stops the entire Compose project |
+| Other CLI, one-shot, maintenance, timer/cron, agent or container consumers | Bind a final inventory; stop only an identified relevant consumer, and suspend its authorized launcher for the whole window | Unknown/additional consumer or launcher is STOP; unrelated household services remain unchanged |
+
+`MaintenancePaused` alone controls schedulers, not all direct science routes.
+An existing legacy lease also does not prevent another legacy key being inserted.
+Freeze manual and automated Docker/Compose/CLI starts for this project under one
+named operator for the window. A shell flock that existing launchers do not take
+does not establish this boundary. This is coordination of trusted authorized
+operators, not a new security boundary against a Docker administrator.
+
+The actual appliance unit is a local regular file in `/etc/systemd/system`.
+Do not assume a runtime mask in the lower-priority /run directory overrides it.
+The concrete reversible proposal is: record its original enabled state and
+reverse dependencies; disable boot activation **without --now**; create only the
+new root-owned runtime drop-in `90-finance-maintenance.conf` with
+`[Unit]` / `ConditionPathExists=!/run/bigbrain-finance-maintenance.block`;
+create that root-owned block marker and reload systemd.
+Verify DropInPaths and the parsed Conditions, and evaluate that exact condition
+with systemd-analyze; a cached ConditionResult is insufficient.
+Do not start the appliance as a test. Existing drop-in/marker conflicts are STOP.
+No unit file, persistent service definition, credential or general privilege is replaced.
+A daemon restart, reboot, lost operator session or unexpected controller invalidates
+the window and requires reconciliation before any resume.
+
+### 3. Exact connection to STANDARD — an observed missing control
+
+The current runner is not an executable stop-cleanup-then-start recipe:
+`Deployment.preflight` and `unchanged` require a healthy running incumbent.
+Three [offline boundary tests](../../../tests/deployment/test_finance_scientific_maintenance_boundary.py)
+passed on 2026-12-28: a pre-stopped API is rejected before Docker work; an
+external stop after baseline capture is rejected before switch; and the
+temporary systemd condition changes 0 → 1 → 0 with a scratch marker.
+No real unit was changed or started.
+
+The existing `Deployment.stop` already uses Docker stop timeout -1, a bounded
+90-second observer, exact identity/config matching, exit=0, no OOM/dead/restarting
+state and no force-kill fallback. Reuse it. Timeout or an uncertain stop is STOP,
+not permission to issue SIGKILL or restart an old command.
+
+**Minimum required runner change:** an explicitly selected, narrowly bound
+maintenance checkpoint inside the existing API switch, immediately after its
+successful clean stop and before compose-up. Healthy preflight, build,
+qualified backup/probes, exact provenance, data/other-service guards and all
+normal checks remain. At that checkpoint, bind the stopped container/cgroup,
+controller exclusion, three-file observation and exact lease/history disposition
+to the existing private release journal; refuse compose-up without their verified
+receipt. This is not a general stopped-baseline waiver or a new deployment lane.
+No such production checkpoint exists in this PR. It must first be implemented,
+tested, reviewed as required and accepted; do not restart 75bdd78 merely to
+satisfy healthy preflight after orphan cleanup.
+
+Failure in or after that maintenance boundary must preserve stopped-state
+custody and use MANUAL_REVIEW_REQUIRED, not automatically resume the old
+75bdd78 scientific workers. That binary lacks #179's held-source correction.
+Any return to the previous application must keep Finance starts barred and
+use the same database/recovery files; no database restore or old grant renewal.
+The new checkpoint must cover this existing automatic-rollback behavior too.
+
+### 4. Post-stop holder verification, including the FUSE limitation
+
+A locally authenticated administrator performs this **after state changes**,
+with the start barriers held and before any cleanup. No password is sent to chat.
+
+1. Rebind the actual volume/mount, file types and device/inode identities for the
+   database and every present WAL/SHM file. The supplied sizes/inodes are historical
+   evidence, not required future values. Normal SQLite close can checkpoint or
+   remove its own sidecars; record such a change, never manufacture/remove one.
+   Unexpected path, volume, symlink, schema or unexplained file change is STOP.
+2. Confirm stopped API/container-exec rejection, zero cgroup processes, no
+   restarting/dead/OOM state and no additional running consumer of that volume,
+   bind alias or database identity. Include host one-shots and native writers,
+   memory mappings and SQLite locks, not just the old main PID or run catalog.
+3. Use root lsof with warnings explicitly enabled and full file identity output:
+   `lsof -nP +w -FpcufaiDtn ... -- DB WAL SHM` for exactly the present subject
+   files. **Do not use -t alone as a completeness check: it implies warning
+   suppression.** Capture exit status, stdout and stderr independently.
+4. To address only the three known FUSE stat failures, the proposed invocation
+   adds a separate `-e` with each exact FUSE mountpoint above. The installed lsof
+   manual says -e omits stat/lstat on that filesystem, not most readlink calls
+   (unlike +e). First verify the subject device/mount is distinct and none of
+   the subject files/aliases is on an exempt filesystem. Do not blanket-exempt
+   Docker overlays, namespaces or subject storage, suppress warnings, unmount
+   host FUSE mounts or infer success from the old root query.
+5. Cross-check with root `fuser -I -v -- DB WAL SHM` (never -k), and account for
+   all relevant process/mount namespaces, descriptor aliases and mmap references.
+   Compare device and inode, not basename or PID alone. Any access/namespace
+   uncertainty, unexplained process, relevant UNKN entry or residual incomplete
+   output is STOP. fuser's normal table is written on stderr; distinguish it
+   from actual errors. No process may be killed merely because it appears.
+6. Only a warning-free, fully accounted subject-file result with no remaining
+   holder/lock, consistent namespace/mount evidence and verified launch barriers
+   qualifies this stopped boundary. An empty lsof result may exit 1; exit 0 only
+   means a result was found. Neither exit code alone proves absence.
+   Recheck at the actual cleanup/switch boundary or after a relevant change.
+
+Read-only mountinfo currently places the subject host path on ext4 device 8:2,
+and the three FUSE mounts on 0:53, 0:84 and 0:85. This narrows the proposed
+exemptions but does not prove complete root process coverage.
+A new scratch-file probe using +w/-e did find the expected PID, ext4 device
+and inode, but failed the warning-free criterion: the ordinary non-root
+operator also received inaccessible Docker overlay/nsfs warnings. That probe
+is not PASS for completeness. Root qualification of the post-stop procedure
+remains mandatory. The earlier -t fixture's empty stderr must not be used as
+a warning-free host claim. No production file-holder scan was repeated.
+
+### 5. Lease disposition and preservation
+
+Use an existing read-only operator environment and direct SQLite read transaction,
+with no API host initialization, migration or worker startup. Read committed WAL
+state normally; never use immutable=1 on a live or WAL-dependent database.
+If opening read-only would require creating/recovering missing files, stop and
+retain the set rather than adjusting sidecars.
+
+- **Row disappeared on normal stop:** record that no cleanup was needed. Verify
+  the scientific/learning state and history; do not recreate or delete a row.
+- **Row remains:** only after the complete stopped boundary proves abandonment,
+  bind its exact owner and sole approved disposition in the private record.
+  Reject unexplained Pending/Running research, finite-session Reserved/
+  Indeterminate state, recurring authority or unsettled learning governance.
+  Use BEGIN IMMEDIATE and parameter-bound DELETE for that exact owner only;
+  require one affected row and a total_changes delta of one including any
+  trigger/cascade effects; allow no other DML. Bind the actual target schema and
+  reject unexpected triggers/dependencies. Compare the existing retained
+  scientific identities/checksums, authority state and other owners in the same
+  transaction before commit. Reuse qualified evidence instead of recopying or
+  rehashing unrelated market payloads. Unknown state, owner delta, zero/multiple
+  affected rows, another write or parity failure means rollback/STOP.
+- Preserve the database and SQLite-managed recovery set in place. No manual WAL/
+  SHM deletion, truncation, checkpoint, vacuum, schema downgrade, grants reset,
+  history rewrite or recovery by substituting the old mixed database.
+  Normal SQLite journaling for an expressly approved one-row transaction must
+  be recorded. Reuse existing permitted recovery evidence; create no unapproved
+  mixed/FRED/PR139 copy. All originals stay in their existing custody.
+
+The [disposable rehearsal](../../../tests/deployment/finance_scientific_maintenance_rehearsal.py)
+at baseline 4b1a363 already passed: two independent owners with zero active run
+rows, remaining-writer and unknown-stop rejection, stopped-container exec
+rejection, independent host holder detection, wrong-owner/no-write rejection,
+SQLite competing-writer rejection, exactly one deletion with the other owner,
+positive/negative history and integrity preserved. Its 11.03-second PASS is
+reused; the full trial was not rerun. It does not certify production quiescence.
+
+### 6. Exact requested production mandate and release gates
+
+**Requested, not granted:** one supervised maintenance window for #179 only:
+temporarily inhibit/restore the recorded appliance/start controllers; cleanly
+stop only the bound API and any independently identified Finance writer; obtain
+the root read-only subject-file/process evidence above; if necessary remove
+only the exact proven abandoned legacy lease under its transaction/parity checks;
+continue through the separately accepted bounded STANDARD checkpoint to deploy
+the #179 composition; verify identity, source hold, retained data and health;
+restore the recorded authorized settings/controllers only on PASS.
+No permanent privilege, force-kill, cost/provider change, data migration,
+Google retirement, FRED/PR139 disposition, Learning Ledger activation or PAPER.
+An unexpected consumer, mutation, schema, failed control or uncertain recovery
+is STOP with existing files and audit retained. This preparation grants none
+of those production actions.
+
+Before compose-up, all of these must be PASS:
+
+- The missing bounded checkpoint and its failure/recovery behavior are accepted,
+  with required exact-candidate review/CI. Do not deploy from this diagnostic branch.
+- Explicit owner approval of this bounded production scope, named operator and
+  session; locally authenticated administrative observation available.
+- Current accepted main/tree/CI, exact #179 source composition and verified
+  75bdd78 running predecessor/config/volumes match the prepared release.
+- Start controllers barred, clean stop/cgroups and complete subject-file audit;
+  lease disposition and retained-history parity recorded, no unsettled authority.
+- Existing qualified recovery/probe, data integrity, image/source/config and
+  unrelated-service guards remain valid. No held data is copied as a shortcut.
+
+After replacement: match image ID, image label and compiled build identity to the
+accepted revision; verify health and authenticated access. On existing
+`GET /api/v1/modules/finance/research/regime-analysis`, exact held Google run
+selection must return zero analysis runs, and the catalog route must exclude all
+held IDs. The previously qualified WIKI control must still be readable with its
+saved checksum and supported analysis. The saved held result remains retained;
+no new backtest/import/held-source research is issued. Verify FRED passivation,
+unchanged schema 99, no journal/grant/PAPER activation and RESEARCH / 0 SEK / NONE.
+A failure does not authorize old scientific workers to restart automatically.
+
+#177 and #178 have exact green candidate CI and currently both pin #179 as their
+predecessor. Keep them unmerged until #179 runs; after the first subsequent
+release, bind the other to the actual verified predecessor. #145 keeps the
+owner-approved BB-090 exception and valid isolated full recovery/WAL/action
+proofs; final paused reconciliation and its production switch remain separate.
+The local PAPER GO/NO-GO deadline stays 2027-01-04 15:30 Europe/Stockholm.
