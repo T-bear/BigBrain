@@ -24,9 +24,10 @@ restart of the old API or research. Receipt, history, lease and start-barrier
 conditions remain binding. This is accepted runner behavior, not a deployment.
 
 [PR #180](https://github.com/T-bear/BigBrain/pull/180) holds the consolidated
-#179 production-window decision. Separate owner approval and an actual connected
-local privileged operator remain pending. Production services, lease and SQLite
-files were not changed during preparation. The proposed release remains bound to
+#179 production-window decision. The owner separately approved that bounded window
+on 2026-12-28, conditional on a named operator with a connected local terminal and
+working sudo before work begins. That operator/session condition remains unverified.
+Production services, lease and SQLite files were not changed during preparation. The proposed release remains bound to
 the accepted a7449e9 artifact; this documentation-only follow-up does not replace it.
 [Contract and operational limits](operations/deployment/README.md#finance-179--bounded-scientific-maintenance-checkpoint-2026-12-28).
 
