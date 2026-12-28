@@ -907,15 +907,23 @@ access returned 401, and no strategy decision or production state changed.
 
 ### Summer GovInfo — accepted #179 source binding, 2026-12-28
 
-The existing #177 checkpoint incorporates accepted main a7449e9c38b6820c8cbbd606c829df31511f5a29
-with reviewed tree 848a8a1dd47894c55d8f36c29ab6506fccb65f43 and exact main
-CI 52297590463 PASS. Its source plan now pins that accepted #179 composition
-instead of former main 4b1a363. The two API blobs are byte-identical to published
-7404f4a; existing archive, fixture and replay evidence remains credited to its
-exact scope. Google-hold source is unchanged and runtimeSettings remains empty.
-Git-only probes accept the composed source and reject the old candidate, a bare
-predecessor and new EODHD enablement. This is source preparation: #179 in service
-is NOT_VERIFIED, production maintenance approval is still pending, and #177 must
-remain unmerged/unreleased until its actual predecessor and other release
-conditions pass. No production query, import, provider, original or model ran.
+The existing #177 checkpoint incorporates accepted recovery-code main
+08625bd68732b7f51dac23f45f862723f4343a85, tree
+e6a36fb8fcd7849b4ae9326ed789d914544e0166, by a normal merge preserving history.
+The expected application predecessor remains a7449e9c38b6820c8cbbd606c829df31511f5a29
+(the accepted #179 composition with exact main CI 52297590463 PASS), because
+recovery reuses that qualified application image. The recovery-code revision is
+not a newly deployed application identity. The two API blobs are byte-identical
+to e1fc73d and published 7404f4a; existing archive, fixture and replay evidence
+remains credited to its exact scope. Google-hold source is unchanged and
+runtimeSettings remains empty. Git-only probes accept the composed source and
+reject the old candidate, a bare predecessor and new EODHD enablement.
+
+The owner has approved the bounded #179 maintenance window. Its API is cleanly
+stopped under MANUAL_REVIEW_REQUIRED with start barriers retained; root receipt,
+explicit recovery and Google-hold runtime verification remain open in
+[decision packet #180](https://github.com/T-bear/BigBrain/pull/180). Thus #179
+in service is still NOT_VERIFIED and #177 remains unmerged/unreleased until its
+actual application predecessor and other release conditions pass. This integration
+performs no production query, import, provider, original or model operation.
 The updated exact candidate requires its own CI and applicable review.
