@@ -399,5 +399,66 @@ class RetainedProbeTests(unittest.TestCase):
             with self.assertRaises(d.Blocked): self.restore()
 
 
+class EntryPointRegressionTests(unittest.TestCase):
+    def test_imported_backup_helper_needs_no_cli_args_and_retains_real_backup(self):
+        fx = standard.StandardTests(); fx.setUp(); self.addCleanup(fx.tearDown)
+        for create_backup in (False, True):
+            with self.subTest(backup=create_backup):
+                home = fx.root / ('entry-helper-' + str(create_backup))
+                request = {'sources': {}, 'baseline': fx.offline_snapshot(),
+                           'backup': create_backup, 'identity': {'synthetic': True}}
+                with patch.object(d.os, 'getuid', return_value=1654), \
+                     patch.object(d.os, 'getgid', return_value=1654), \
+                     patch.object(d.os, 'getgroups', return_value=[1654]), \
+                     patch.object(d.os, 'umask'), \
+                     patch.object(d.sqlite3, 'sqlite_version', '3.53.4'), \
+                     patch.object(d, 'HELPER_HOME', home), \
+                     patch.object(d.backup, 'sources', return_value=fx.roots), \
+                     patch.object(d, 'data_snapshot', side_effect=lambda roots: fx.offline_snapshot()):
+                    self.assertNotIn('args', d.__dict__)
+                    d.backup_helper(request)
+                result = json.loads((home / 'result.json').read_text())
+                d.same_data(request['baseline'], result['data'])
+                journal = [json.loads(row) for row in (home / 'journal.jsonl').read_text().splitlines()]
+                self.assertEqual(journal[-1]['phase'], 'PASS')
+                if create_backup:
+                    folder = home / 'backups' / result['backupId']
+                    self.assertEqual(d.backup.verify_set(folder), result['manifestSha256'])
+                else:
+                    self.assertEqual(set(result), {'data'})
+
+    def test_invalid_resume_cli_scope_rejects_before_state_or_docker_access(self):
+        base = ['deploy-standard.py', '--revision', OPS,
+                '--resume-scientific-maintenance-run', 'run-' + '0' * 32]
+        approved = ['--execute', '--finance-latency-release', '--finance-scientific-maintenance']
+        invalid = [[], approved[:-1], approved + ['--compose', '/synthetic/compose.json'],
+                   approved + ['--source-plan'], approved + ['--reconcile-run', 'other'],
+                   approved + ['--reconciliation', '/synthetic/record.json'],
+                   approved + ['--accept-historical-gap']]
+        for arguments in invalid:
+            with self.subTest(arguments=arguments), patch.object(d.sys, 'argv', base + arguments), \
+                 patch.object(Path, 'home', side_effect=AssertionError('No state access')), \
+                 patch.object(d, 'docker', side_effect=AssertionError('No Docker access')), \
+                 patch.object(d, 'Deployment', side_effect=AssertionError('No deployment object')):
+                with self.assertRaisesRegex(d.Blocked, 'ScientificRecoveryScopeInvalid'):
+                    d.main()
+
+    def test_valid_resume_cli_uses_existing_mutex_and_explicit_recovery_only(self):
+        run = 'run-' + '0' * 32
+        with standard.tempfile.TemporaryDirectory() as name:
+            home = Path(name)
+            argv = ['deploy-standard.py', '--revision', OPS, '--execute', '--finance-latency-release',
+                    '--finance-scientific-maintenance', '--resume-scientific-maintenance-run', run]
+            with patch.object(d.sys, 'argv', argv), patch.object(Path, 'home', return_value=home), \
+                 patch.object(d.os, 'umask'), patch.object(d, 'Deployment') as constructor, \
+                 patch.object(d, 'docker', side_effect=AssertionError('No Docker access')), \
+                 patch('sys.stdout', new_callable=standard.io.StringIO):
+                dep = constructor.return_value
+                d.main()
+                dep.resume_scientific_run.assert_called_once_with(run)
+                dep.preflight.assert_not_called(); dep.execute.assert_not_called()
+            self.assertTrue((home / '.local/state/bigbrain-web-deploy/lock').is_file())
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -1651,6 +1651,12 @@ and all root-audit/receipt requirements still apply. The connected operator runs
 recovery only after the complete root receipt already exists; no input wait,
 polling, automatic retry or missing-receipt placeholder is used on this path.
 
+The explicit recovery argument combination is checked immediately after CLI
+argument parsing, before state or Docker access. The imported backup-helper
+entrypoint remains independent of CLI arguments. Direct synthetic helper tests
+cover both data verification and the real generic backup/manifest verification;
+separate CLI tests reject conflicting recovery flags before any state access.
+
 The recovery-code revision must be current remote main and the clean checkout.
 The application image remains the already built and qualified a7449e9 image.
 Both source revisions require their exact CI, ancestry is checked, and differences

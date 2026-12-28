@@ -2326,10 +2326,6 @@ def backup_helper(request):
     """Internal one-shot entrypoint, copied from accepted code; no new operator CLI."""
     need(os.getuid() == os.getgid() == 1654 and os.getgroups() in ([], [1654]), 'BackupHelperUser')
     need(sqlite3.sqlite_version == '3.53.4', 'BackupSQLiteVersion')
-    need(not args.resume_scientific_maintenance_run or (args.execute and args.finance_scientific_maintenance
-         and args.finance_latency_release and args.compose is None and not args.source_plan
-         and not args.reconcile_run and not args.reconciliation and not args.accept_historical_gap),
-         'ScientificRecoveryScopeInvalid')
     os.umask(0o077)
     HELPER_HOME.mkdir(mode=0o700)  # exclusive; retained container layer, never tmpfs
     record(HELPER_HOME, 'STARTED')
@@ -3967,6 +3963,10 @@ def main():
     parser.add_argument('--accept-historical-gap', action='store_true', help='Explicitly retain UNKNOWN historical baseline/exceptions, forward only')
     parser.add_argument('--execute', action='store_true', help='Separately authorized deployment; default is read-only preflight')
     args = parser.parse_args()
+    need(not args.resume_scientific_maintenance_run or (args.execute and args.finance_scientific_maintenance
+         and args.finance_latency_release and args.compose is None and not args.source_plan
+         and not args.reconcile_run and not args.reconciliation and not args.accept_historical_gap),
+         'ScientificRecoveryScopeInvalid')
     need(not args.enable_eodhd or args.finance_latency_release, 'ReleaseModesConflict')
     need(not args.finance_scientific_maintenance or (args.execute and args.finance_latency_release
          and not args.source_plan and not args.enable_eodhd), 'ScientificMaintenanceScopeInvalid')
