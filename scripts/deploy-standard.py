@@ -1369,7 +1369,7 @@ def regime_source_hold_plan(revision):
             'runtimeSettings': {}, 'priorSourcePlan': prior}
 
 
-SUMMER_GOVINFO_BASE = '4b1a36350d3c5e27805dd37fb47a032796dd40af'
+SUMMER_GOVINFO_BASE = 'a7449e9c38b6820c8cbbd606c829df31511f5a29'
 SUMMER_GOVINFO_BLOBS = {
     'src/BigBrain.Api/Finance/FinanceMacroMemory.cs': {'beforeBlob': '0ea5e1e2bc3d067383902f41ca315c5fd437c2dc', 'afterBlob': '7e99413c41f249253b445bfd39b0a4fba7544bc4'},
     'src/BigBrain.Api/Finance/GovInfoMacroArchive.cs': {'beforeBlob': '99047c6501459edf5e60442f2c3278432018f89c', 'afterBlob': '1eca5da1f3f3f72f9fe783842b05f8828e6f581c'},

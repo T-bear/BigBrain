@@ -904,3 +904,18 @@ The authenticated isolated regime analysis preserved
 deteriorating (23) labor. The other 16 remained unknown. Rates and yield
 curve remained unknown throughout. FRED was passivated, unauthenticated
 access returned 401, and no strategy decision or production state changed.
+
+### Summer GovInfo — accepted #179 source binding, 2026-12-28
+
+The existing #177 checkpoint incorporates accepted main a7449e9c38b6820c8cbbd606c829df31511f5a29
+with reviewed tree 848a8a1dd47894c55d8f36c29ab6506fccb65f43 and exact main
+CI 52297590463 PASS. Its source plan now pins that accepted #179 composition
+instead of former main 4b1a363. The two API blobs are byte-identical to published
+7404f4a; existing archive, fixture and replay evidence remains credited to its
+exact scope. Google-hold source is unchanged and runtimeSettings remains empty.
+Git-only probes accept the composed source and reject the old candidate, a bare
+predecessor and new EODHD enablement. This is source preparation: #179 in service
+is NOT_VERIFIED, production maintenance approval is still pending, and #177 must
+remain unmerged/unreleased until its actual predecessor and other release
+conditions pass. No production query, import, provider, original or model ran.
+The updated exact candidate requires its own CI and applicable review.
