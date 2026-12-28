@@ -226,3 +226,37 @@ require their existing explicit dispositions. A table digest alone reports
 comparisonExecuted=false, writerStopVerified=false and
 logicalReferenceCoverageVerified=false. This isolated helper does not complete
 final reconciliation, license qualification, the migration or production release.
+
+### Declared and application-owned reference coverage
+
+A bounded 2026-12-28 foreign_key_check on the same closed, qualified schema-99
+input returned zero violations across its four declared entries in 66 ms.
+The connection used mode=ro/immutable=1, query_only, an explicit read transaction,
+a five-second progress budget and an authorizer denying writes and reads outside
+the seven referenced child/parent tables plus the SQLite catalog. No price or
+backtest-result table was read. Source device/inode/size/mtime and absent-sidecar
+state were unchanged. This check is for this exact qualified copy, not a future
+stopped production state or the complete application dependency graph.
+
+The declared relationships are observation_mapping_receipts to its receipt and
+manifest parents, prospective_daily_results to prospective_daily_candidates,
+and shadow_outcomes to shadow_predictions. No new constraint was installed.
+
+Existing source also stores dependencies without SQL REFERENCES:
+
+| Native source | Fields that need their existing dependency disposition |
+| --- | --- |
+| [Backtest store](../../../src/BigBrain.Api/Finance/FinanceBacktestStore.cs) and [persistence](../../../src/BigBrain.Api/Finance/FinanceBacktestPersistence.cs) | events/fills/equity run_id; run feature_revision_id and market_revisions_json |
+| [Read projections](../../../src/BigBrain.Api/Finance/FinanceReadProjections.cs) | pending/projection run_id and projected checksums/summaries |
+| [Feature store](../../../src/BigBrain.Api/Finance/FinanceFeatureStore.cs) | feature_values revision and definition identity; source_revision_id and source_revisions_json |
+| [Robustness store](../../../src/BigBrain.Api/Finance/FinanceRobustnessStore.cs) | child evaluation_id, referenced run_id, feature revision and market-revision lineage |
+| [Autonomous research](../../../src/BigBrain.Api/Finance/FinanceAutonomousResearch.cs) | run/experiment association, hypothesis_id and robustness_evaluation_id |
+| [Campaign store](../../../src/BigBrain.Api/Finance/FinanceResearchCampaigns.cs) | definition_json, results_json and scorecard_json native references |
+
+This is a source-verified worksheet, not an exhaustive reference validator or
+proof that every referenced ID must belong to a single SQL table. Resolve
+canonical/research/special revision identities through their native contracts;
+do not invent a common revision namespace or silently ignore embedded fields.
+The existing exact raw-artifact/dependency receipts remain credited. Full final
+field comparison and the application-owned lineage disposition are still open;
+logicalReferenceCoverageVerified remains false.
