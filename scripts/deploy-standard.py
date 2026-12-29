@@ -2812,24 +2812,43 @@ class Deployment:
             self.pending_runs()
 
 
+    def inherited_reconciliation(self):
+        provenance = operational_provenance
+        if self.finance_latency_release:
+            prior_revision = self.originals['api']['Config']['Labels'].get('org.opencontainers.image.revision')
+            provenance = lambda originals: latency_prior_provenance(originals, prior_revision)
+        need(provenance(self.originals) == self.provenance, 'BuildProvenanceChanged')
+        folder = self.state / self.provenance.get('operationalPriorRun', self.provenance['priorRun'])
+        if not self.provenance['forwardSha256']:
+            return None, None, None
+        reference = json.loads(private_release_file(folder / 'forward-reference.json').read_text())
+        name = reference.get('file', '')
+        need(re.fullmatch(r'forward-[0-9a-f]{32}\.json', name), 'ReconciliationLocationInvalid')
+        path = private_release_file(self.state / name)
+        need(backup.digest(path) == reference.get('sha256') == self.provenance['forwardSha256']
+             and reference.get('historicalStatus') == 'NOT_VERIFIABLE', 'ReconciliationEvidenceChanged')
+        return (path, json.loads(private_release_file(folder / 'runtime-baseline.json').read_text()),
+                json.loads(private_release_file(folder / 'provenance.json').read_text()))
+
     def pending_runs(self):
         if self.finance_operational_release:
-            provenance = operational_provenance
-            if self.finance_latency_release:
-                prior_revision = self.originals['api']['Config']['Labels'].get('org.opencontainers.image.revision')
-                provenance = lambda originals: latency_prior_provenance(originals, prior_revision)
-            need(provenance(self.originals) == self.provenance, 'BuildProvenanceChanged')
-            folder = self.state / self.provenance.get('operationalPriorRun', self.provenance['priorRun'])
-            if self.provenance['forwardSha256']:
-                reference = json.loads(private_release_file(folder / 'forward-reference.json').read_text())
-                no_pending_run(self.state, self.state / reference['file'],
-                    json.loads(private_release_file(folder / 'runtime-baseline.json').read_text()),
-                    json.loads(private_release_file(folder / 'provenance.json').read_text()))
-            else:
-                no_pending_run(self.state)
+            no_pending_run(self.state, *self.inherited_reconciliation())
             return
         no_pending_run(self.state, self.reconciliation,
                        runtime_baseline(self.originals, self.other_snapshot), self.provenance)
+
+    def scientific_pending_runs(self):
+        path, baseline, provenance = self.inherited_reconciliation()
+        resolved = validate_reconciliation(self.state, path, baseline, provenance) if path else None
+        need(resolved != self.folder.name, 'ScientificRecoveryPhaseInvalid')
+        for folder in self.state.glob('run-*'):
+            if folder == self.folder:
+                continue
+            lines = private_release_file(folder / 'journal.jsonl').read_text().splitlines()
+            phase = json.loads(lines[-1]).get('phase') if lines else None
+            need(phase in {'PASS', 'ROLLED_BACK', 'PRE_SWITCH_FAILED'}
+                 or phase == 'MANUAL_REVIEW_REQUIRED' and folder.name == resolved,
+                 'PreviousRunNeedsReview')
 
     def reconcile_forward(self, run):
         need(self.finance_overview_release and self.reconciliation is None
@@ -3579,12 +3598,7 @@ class Deployment:
         self.restore_scientific_probes(read)
         self.other_snapshot = {k: tuple(v) for k, v in baseline['others'].items()}
         need(self.others() == self.other_snapshot, 'OtherServiceChanged')
-        for path in self.state.glob('run-*'):
-            if path == self.folder:
-                continue
-            lines = private_release_file(path / 'journal.jsonl').read_text().splitlines()
-            need(lines and json.loads(lines[-1]).get('phase') in {'PASS', 'ROLLED_BACK', 'PRE_SWITCH_FAILED'},
-                 'PreviousRunNeedsReview')
+        self.scientific_pending_runs()
         # No missing receipt can trigger any helper or API start on this explicit path.
         body = root_scientific_receipt(self.folder / 'scientific-maintenance-receipt.json')
         receipt_hash = validate_scientific_receipt(body, request_hash, request['subjectDevice'])
@@ -3662,6 +3676,7 @@ class Deployment:
             self.require_scientific_stopped(request, self.current('api'))
             need(self.others() == self.other_snapshot, 'OtherServiceChanged')
             self.verify_scientific_maintenance(request, self.folder / 'scientific-maintenance-request.json', request_hash, stopped)
+            self.scientific_pending_runs()
             self.start_stopped('api')
             self.operation = 'post-switch.data'
             self.data_identity()

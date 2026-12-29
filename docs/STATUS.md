@@ -10,41 +10,46 @@ Deployment och manuell acceptans kräver separat evidens. Följande ändrar inga
 [aktiv recovery](operations/codex-recovery.md) behåller sina respektive ansvar.
 Alla tidigare statusförlopp finns i [historikarkivet](history/status-before-doc-2a-20261024.md).
 
-## Finance — #179 stopped; explicit recovery under review, 2026-12-28
+## Finance — #179 disposition complete; recovery correction under review, 2026-12-29
 
-PR #181 is independently architecture-approved and merged as main
-a7449e9c38b6820c8cbbd606c829df31511f5a29, tree
-848a8a1dd47894c55d8f36c29ab6506fccb65f43; exact main CI 52297590463 passed.
-The owner approved the bounded #179 maintenance window and named Torbjörn
-Holgersson as connected local operator. TTY/sudo, exclusive-window declaration
-and the temporary systemd/boot barriers were verified before execution.
+Accepted recovery main is 08625bd68732b7f51dac23f45f862723f4343a85,
+tree e6a36fb8fcd7849b4ae9326ed789d914544e0166; exact main CI 52400852553
+passed following independent review of #184. The application remains the
+already qualified #181/a7449e9 build. The bounded owner-approved maintenance
+window and connected operator Torbjörn Holgersson remain required.
 
-The real STANDARD run passed its build, backups, isolated two-start probes and
-pre-switch guards, then cleanly stopped the 75bdd78 API. It wrote AWAITING and
-immediately entered MANUAL_REVIEW_REQUIRED with a sanitized OSError. The cause
-remains UNKNOWN. No new API or old research restarted. The root-owned start marker
-and runtime unit condition remain; bigbrain.service is disabled. Other household
-containers were not stopped; API-backed functions remain unavailable.
+The operator completed the approved host/process/file audit and exclusive-window
+attestation. Exactly one verified orphan lease was deleted: deletedRows=1,
+totalChanges=1, zero remaining leases. All 17 research-history rows retained the
+same pre/post checksum. Native empty Learning Ledger and schema 99 were verified;
+a complete root-owned receipt was saved. No manual SQLite-file removal,
+checkpoint, restore or API start occurred in that action.
 
-The operator's post-stop audit found the old process/cgroup gone, unchanged boot
-and Docker daemon, no file holders or locks, schema 99, no pending/running research,
-finite or recurring authority, a native empty Learning Ledger and unchanged
-17-row research-history identity. One lease row remains. No DELETE has run.
-[Decision/evidence packet #180](https://github.com/T-bear/BigBrain/pull/180).
+Explicit STANDARD recovery then rejected before creating its resume intent.
+The original API remains cleanly stopped; temporary start barriers remain and
+the systemd unit is disabled. Read-only diagnosis reproduced PreviousRunNeedsReview:
+the recovery loop rejects a historical manual journal already covered by the
+existing, still-valid forward-only reconciliation used by normal STANDARD.
+Its original UNKNOWN/NOT_VERIFIABLE history remains intact. Build/source/image,
+backup/probe, other-service and root-receipt constituent checks passed; this
+is not completed STANDARD or a runtime Google-hold verification.
 
-An explicit, single-use recovery checkpoint reuses the already qualified #181
-application image, backup and restartability evidence. It requires separately
-accepted current-main recovery code, unchanged application composition, exact
-stopped/private identities and a complete root receipt before candidate start.
-Its implementation and isolated tests are under review; no production use or
-merge acceptance is implied. [Scope and guards](operations/deployment/README.md#explicit-recovery-of-the-stopped-181-run--review-checkpoint-2026-12-28).
+The bounded correction reuses the existing validated reconciliation, accepting
+only its exact historical manual run in addition to the already validated
+current recovery run. It rechecks pending runs before candidate start. Missing,
+changed or misbound reconciliation and every additional pending run still block.
+Implementation/tests are a review checkpoint until exact CI, independent review,
+merge and exact main CI pass. Do not rerun the completed disposition wrapper.
+[Decision/evidence packet #180](https://github.com/T-bear/BigBrain/pull/180) and
+[recovery guards](operations/deployment/README.md#explicit-recovery-of-the-stopped-181-run--review-checkpoint-2026-12-28).
 
-#177 remains e1fc73d with exact CI 52343546948 PASS and an unverified expected
-#179 runtime predecessor; #178 retains its own runtime dependency. #145 stays
-source-only with its valid full isolated recovery/rollback proofs and separate
-cutover approval. The original mixed database, passivated FRED and PR139 originals
-are preserved. Phase 3 and its eight DoD points remain open; all 34 product
-requirements are retained. Finance remains RESEARCH / 0 SEK / NONE.
+#177 remains held at 14e7231 with exact CI 52401464316 PASS pending actual #179
+Google-hold verification; #178 retains its own runtime dependency. #145 stays
+source-only with valid isolated recovery/rollback proofs and separate cutover
+approval. Original mixed database, passivated FRED and PR139 originals remain.
+Phase 3 and all eight DoD points stay open; all 34 product requirements remain.
+Finance remains RESEARCH / 0 SEK / NONE. Learning Ledger, Google deletion,
+#145 production cutover and PAPER are outside this maintenance approval.
 
 ## Finance — Data Foundation verification, 2026-12-16
 

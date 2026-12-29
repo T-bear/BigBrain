@@ -1671,7 +1671,17 @@ Recovery requires the preserved private request hash from AWAITING to match its
 file and a final MANUAL_REVIEW_REQUIRED/OSError at that exact old operation. It
 requires the same API ID/image/config/start/finish identity, PID zero and clean
 exit, the same Finance volume/device and root marker. The recorded Web and every
-other service must still match. Any other pending run blocks. Stable regular
+other service must still match. Any other pending run blocks, except the exact
+historical manual run covered by the already accepted forward-only reconciliation.
+The correction checkpoint reuses normal STANDARD's inherited reference and
+validate_reconciliation, binding its file hash, retained original evidence,
+recorded baseline/provenance and NOT_VERIFIABLE/UNKNOWN historical status.
+It neither creates a new forward decision nor modifies an old journal. The
+current recovery run must independently pass its request/phase/stopped checks;
+a reconciliation cannot substitute for them. Pending runs and the inherited
+reconciliation are rechecked before candidate start. Any additional manual or
+in-progress run, missing reference, changed hash/evidence or misbound baseline
+blocks without automatic API/research restart. Stable regular
 single-link private metadata is read without following symlinks; duplicate JSON
 properties and changing evidence are rejected.
 
