@@ -50,7 +50,7 @@ class RecoveryTests(unittest.TestCase):
         (self.folder / 'api.Dockerfile').write_bytes(b'synthetic Dockerfile'); (self.folder / 'api.Dockerfile').chmod(0o600)
         self.provenance = {'archiveSha256': d.backup.digest(self.folder / 'source.tar'), 'bases': {},
                            'priorComposition': 'sha256:' + 'd' * 64, 'buildReceiptSha256': 'e' * 64,
-                           'overviewReceiptSha256': 'f' * 64}
+                           'overviewReceiptSha256': 'f' * 64, 'priorRun': self.folder.name, 'forwardSha256': None}
         self.dep.provenance = self.provenance
         self.write('provenance.json', self.provenance)
         self.plan = {'mode': 'finance-regime-source-hold-api', 'priorRevision': OPS,
@@ -107,6 +107,7 @@ class RecoveryTests(unittest.TestCase):
                    patch.object(d, 'scientific_subject_device', return_value='8:2'),
                    patch.object(d, 'latency_source_contract', return_value=self.plan),
                    patch.object(d, 'git_guard', return_value=self.provenance),
+                   patch.object(d, 'latency_prior_provenance', return_value=self.provenance),
                    patch.object(d, 'command', return_value=b'synthetic-tree\n'),
                    patch.object(d, 'image_info', side_effect=info),
                    patch.object(d, 'root_scientific_receipt', side_effect=lambda path: self.root_body),
@@ -234,6 +235,126 @@ class RecoveryTests(unittest.TestCase):
         with self.assertRaises(d.Blocked): self.dep.resume_scientific_run(self.folder.name)
         self.assert_no_switch()
         self.assertEqual(self.fx.phases()[-1], 'MANUAL_REVIEW_REQUIRED')
+
+
+    def forward_fixture(self):
+        def write(path, value):
+            path.write_text(json.dumps(value)); path.chmod(0o600)
+        old = self.dep.state / ('run-' + 'a' * 32); old.mkdir(mode=0o700)
+        for name in ('journal.jsonl', 'build.json', 'receipt.json', 'provenance.json',
+                     'pr129-composition.json', 'source.tar', 'api.Dockerfile', 'baseline.json',
+                     'release.json', 'rollback.json'):
+            write(old / name, {'phase': 'MANUAL_REVIEW_REQUIRED'} if name == 'journal.jsonl' else {})
+        operational = self.dep.state / ('run-' + 'b' * 32); operational.mkdir(mode=0o700)
+        baseline, prior = {'originals': {}, 'others': {}}, {'priorRun': old.name}
+        write(operational / 'journal.jsonl', {'phase': 'PASS'})
+        write(operational / 'runtime-baseline.json', baseline)
+        write(operational / 'provenance.json', prior)
+        forward = self.dep.state / ('forward-' + 'c' * 32 + '.json')
+        value = {'version': 1, 'decision': 'FORWARD_ONLY', 'priorRun': old.name,
+                 'historical': {'status': 'NOT_VERIFIABLE', 'runtimeBaseline': 'UNKNOWN',
+                     'otherServices': 'UNKNOWN', 'primaryException': 'UNKNOWN', 'recoveryException': 'UNKNOWN'},
+                 'observedAtUtc': '2026-11-29T12:00:00+00:00',
+                 'evidence': d.reconciliation_evidence(old), 'currentRuntime': baseline,
+                 'currentProvenance': prior}
+        self.provenance.update(priorRun=operational.name, operationalPriorRun=operational.name)
+        def publish(value):
+            write(forward, value)
+            digest = d.backup.digest(forward)
+            self.provenance['forwardSha256'] = digest
+            self.write('provenance.json', self.provenance)
+            write(operational / 'forward-reference.json', {'file': forward.name, 'sha256': digest,
+                  'historicalStatus': 'NOT_VERIFIABLE'})
+        publish(value)
+        return old, operational, forward, value, publish
+
+    def assert_recovery_rejected_before_intent(self):
+        journal = (self.folder / 'journal.jsonl').read_bytes()
+        with self.assertRaises((d.Blocked, d.backup.Blocked, OSError)):
+            self.dep.resume_scientific_run(self.folder.name)
+        self.assert_no_switch()
+        self.assertFalse((self.folder / 'scientific-maintenance-resume.json').exists())
+        self.dep.prove_stopped_timesync.assert_not_called()
+        self.assertEqual((self.folder / 'journal.jsonl').read_bytes(), journal)
+
+    def test_existing_forward_decision_allows_recovery_preserving_historical_unknown(self):
+        old, operational, forward, value, publish = self.forward_fixture()
+        paths = list(old.iterdir()) + list(operational.iterdir()) + [forward]
+        retained = {p: p.read_bytes() for p in paths}
+        self.dep.resume_scientific_run(self.folder.name)
+        self.assertEqual(self.fx.phases()[-1], 'PASS')
+        self.assertEqual({p: p.read_bytes() for p in paths}, retained)
+        self.assertEqual(json.loads(forward.read_text())['historical']['status'], 'NOT_VERIFIABLE')
+        self.assertEqual(len([1 for kind, args in self.fx.calls if kind == 'compose' and args[0] == 'up']), 1)
+
+    def test_forward_reference_missing_changed_or_unsafe_blocks_before_intent(self):
+        old, op, forward, value, publish = self.forward_fixture()
+        ref = op / 'forward-reference.json'
+        mutations = ('missing', 'hash', 'path', 'status', 'permission', 'forward_missing', 'forward_changed')
+        for mutation in mutations:
+            with self.subTest(mutation=mutation):
+                publish(value)
+                if mutation == 'missing': ref.unlink()
+                elif mutation == 'permission': ref.chmod(0o644)
+                elif mutation == 'forward_missing': forward.unlink()
+                elif mutation == 'forward_changed': forward.write_text('{}')
+                else:
+                    r = json.loads(ref.read_text())
+                    if mutation == 'hash': r['sha256'] = '0' * 64
+                    if mutation == 'path': r['file'] = '../forward-' + 'c' * 32 + '.json'
+                    if mutation == 'status': r['historicalStatus'] = 'PASS'
+                    ref.write_text(json.dumps(r))
+                self.assert_recovery_rejected_before_intent()
+
+    def test_rebound_forward_with_invalid_decision_evidence_or_baseline_blocks(self):
+        old, op, forward, value, publish = self.forward_fixture()
+        for mutation in ('decision', 'historical', 'evidence', 'runtime', 'provenance', 'active_run'):
+            with self.subTest(mutation=mutation):
+                changed = copy.deepcopy(value)
+                if mutation == 'decision': changed['decision'] = 'RETRY'
+                if mutation == 'historical': changed['historical']['runtimeBaseline'] = 'PASS'
+                if mutation == 'evidence': changed['evidence']['receipt.json'] = '0' * 64
+                if mutation == 'runtime': changed['currentRuntime'] = {'changed': True}
+                if mutation == 'provenance': changed['currentProvenance'] = {'changed': True}
+                if mutation == 'active_run': changed['priorRun'] = self.folder.name
+                publish(changed)
+                self.assert_recovery_rejected_before_intent()
+
+    def test_changed_historical_file_and_missing_forward_binding_block(self):
+        old, op, forward, value, publish = self.forward_fixture()
+        original = (old / 'receipt.json').read_bytes()
+        (old / 'receipt.json').write_text('{"changed":true}')
+        self.assert_recovery_rejected_before_intent()
+        (old / 'receipt.json').write_bytes(original)
+        self.provenance['forwardSha256'] = None
+        self.write('provenance.json', self.provenance)
+        self.assert_recovery_rejected_before_intent()
+
+    def test_forward_does_not_allow_unrelated_manual_or_building_runs(self):
+        old, op, forward, value, publish = self.forward_fixture()
+        other = self.dep.state / ('run-' + 'd' * 32); other.mkdir(mode=0o700)
+        for phase in ('MANUAL_REVIEW_REQUIRED', 'BUILDING'):
+            with self.subTest(phase=phase):
+                p = other / 'journal.jsonl'; p.write_text(json.dumps({'phase': phase})); p.chmod(0o600)
+                self.assert_recovery_rejected_before_intent()
+
+    def test_forward_does_not_replace_current_request_phase_or_stopped_identity(self):
+        old, op, forward, value, publish = self.forward_fixture()
+        self.write_journal('PASS'); self.assert_recovery_rejected_before_intent(); self.write_journal()
+        request = copy.deepcopy(self.request); request['nonce'] = 'e' * 32
+        self.write('scientific-maintenance-request.json', request); self.assert_recovery_rejected_before_intent()
+        self.write('scientific-maintenance-request.json', self.request)
+        self.fx.runtime['api']['State']['FinishedAt'] = 'changed'
+        self.assert_recovery_rejected_before_intent()
+
+    def test_late_forward_change_blocks_without_old_api_restart(self):
+        old, op, forward, value, publish = self.forward_fixture()
+        self.dep.prove_stopped_timesync.side_effect = lambda: forward.write_text('{}')
+        with self.assertRaises(d.Blocked): self.dep.resume_scientific_run(self.folder.name)
+        self.assert_no_switch()
+        self.assertEqual(self.fx.phases()[-1], 'MANUAL_REVIEW_REQUIRED')
+        self.assertTrue((self.folder / 'scientific-maintenance-resume.json').exists())
+
 
 
 
