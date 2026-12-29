@@ -919,13 +919,18 @@ remains credited to its exact scope. Google-hold source is unchanged and
 runtimeSettings remains empty. Git-only probes accept the composed source and
 reject the old candidate, a bare predecessor and new EODHD enablement.
 
-The owner has approved the bounded #179 maintenance window. Its API is cleanly
-stopped under MANUAL_REVIEW_REQUIRED with start barriers retained. The approved
-exact-one orphan disposition and complete root receipt are now verified; explicit
-STANDARD recovery, its exact main CI and Google-hold runtime verification remain
-open in
-[decision packet #180](https://github.com/T-bear/BigBrain/pull/180). Thus #179
-in service is still NOT_VERIFIED and #177 remains unmerged/unreleased until its
-actual application predecessor and other release conditions pass. This integration
-performs no production query, import, provider, original or model operation.
-The updated exact candidate requires its own CI and applicable review.
+The owner-approved #179 maintenance is complete. STANDARD recovered the accepted
+application a7449e9 using recovery code0ec55fd with exact main CI52543652457 PASS.
+The healthy native compiled identity, Google direct exclusion, all18 catalog source
+holds, WIKI305-session prior checksum, saved-result preservation, FRED passivation
+and RESEARCH/0SEK/NONE are verified in service. Root closure verified native schema99,
+history17 unchanged, empty Learning Ledger/finite/recurring authority and zero lease
+rows, then restored only the original start controls without a service start.
+[Decision/evidence packet #180](https://github.com/T-bear/BigBrain/pull/180) retains
+exact receipts and abort history; historical UNKNOWN is not rewritten.
+
+#177's ordinary current lease/release checks still apply before deployment.
+The application/deployer code remains identical to independently approved6dd1285,
+whose exact CI52544176550 passed all six jobs. This documentation update requires
+its own exact candidate CI/review before merge; it performs no production query,
+import, provider, original or model operation.
