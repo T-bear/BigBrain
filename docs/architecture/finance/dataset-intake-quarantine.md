@@ -905,11 +905,11 @@ deteriorating (23) labor. The other 16 remained unknown. Rates and yield
 curve remained unknown throughout. FRED was passivated, unauthenticated
 access returned 401, and no strategy decision or production state changed.
 
-### Summer GovInfo — accepted #179 source binding, 2026-12-28
+### Summer GovInfo — accepted #179 source binding, 2026-12-29
 
 The existing #177 checkpoint incorporates accepted recovery-code main
-08625bd68732b7f51dac23f45f862723f4343a85, tree
-e6a36fb8fcd7849b4ae9326ed789d914544e0166, by a normal merge preserving history.
+0ec55fd11611a4d7ea445994c4290598f5f0a310, tree
+231d34a1d1258635bdb85006bf562f813eb1cc40, by a normal merge preserving history.
 The expected application predecessor remains a7449e9c38b6820c8cbbd606c829df31511f5a29
 (the accepted #179 composition with exact main CI 52297590463 PASS), because
 recovery reuses that qualified application image. The recovery-code revision is
@@ -920,8 +920,10 @@ runtimeSettings remains empty. Git-only probes accept the composed source and
 reject the old candidate, a bare predecessor and new EODHD enablement.
 
 The owner has approved the bounded #179 maintenance window. Its API is cleanly
-stopped under MANUAL_REVIEW_REQUIRED with start barriers retained; root receipt,
-explicit recovery and Google-hold runtime verification remain open in
+stopped under MANUAL_REVIEW_REQUIRED with start barriers retained. The approved
+exact-one orphan disposition and complete root receipt are now verified; explicit
+STANDARD recovery, its exact main CI and Google-hold runtime verification remain
+open in
 [decision packet #180](https://github.com/T-bear/BigBrain/pull/180). Thus #179
 in service is still NOT_VERIFIED and #177 remains unmerged/unreleased until its
 actual application predecessor and other release conditions pass. This integration
