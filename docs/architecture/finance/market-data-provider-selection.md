@@ -11,6 +11,113 @@
 | Alpaca Basic | Use qualified historical SIP daily bars for the bounded SPY, QQQ and IWM ETF research gap. [Basic](https://docs.alpaca.markets/us/docs/about-market-data-api) advertises 2016 onward, 200 requests/minute and a 15-minute limit. The [FAQ](https://docs.alpaca.markets/us/v1.4.2/docs/market-data-faq) confirms the historical SIP query rule. The [Alpaca terms](https://files.alpaca.markets/disclosures/library/TermsAndConditions.pdf) cover personal use and suspension of access, with no affirmative post-termination retention allowance found. The December 4 recheck established exact account access and bounded coverage; the December 10 import and replay are verified below. The existing [support evidence](../../reports/features/finance/finance-alpaca-owner-support-evidence-20260906.md) covers private storage/research in the documented scope. Direct C# REST reuses existing authentication/transport and requires only explicit parameters and pagination ([endpoint](https://docs.alpaca.markets/us/reference/stockbars)). An official SDK adds a dependency for this bounded use case. |
 | Libraries | Qlib's [Yahoo collector](https://github.com/microsoft/qlib/tree/main/scripts/data_collector/yahoo) provides incremental and normalized workflows but inherits the Yahoo access limitation and is designed around Qlib's format. Finance already owns the calendar and revision lifecycle. [pandas-datareader 0.11.1](https://pypi.org/project/pandas-datareader/0.11.1/) is a published macro-focused release, distinct from the development branch. Existing FRED/ALFRED, Riksbank and ECB paths cover the verified archive. No new Python, R or framework dependency is needed for these steps. |
 
+### U.S. macro data acquisition and backup scope, 2026-12-16
+
+The schema-99 production inventory identified seven Riksbank revisions with
+23,196 observations and four ECB revisions with 18,792 observations. Both
+groups are catalogued as exploratory revisions with `LOCAL_RESEARCH` rights.
+Riksbank's open-data terms allow reuse with its stated source and date rules.
+The ECB policy applies to public ESCB statistics in their standard form
+with attribution and restricts changes to the statistics and metadata.
+Third-party values require their own permission. Preserve source, series and
+the original artifact identities when determining each backup scope. The
+inventory also identified both public-domain BLS-GovInfo revisions (156
+observations) and the separate CC0 Treasury revision (17,514 observations).
+A separate read-only check matched all 14 staged artifacts to their native
+candidate digests and verified single-link regular files. These checks cover
+the production catalog and its staged inputs. They add no copy authorization.
+[Riksbank open data](https://www.riksbank.se/sv/om-riksbanken/om-webbplatsen/oppna-data--information-tillganglig-for-vidareutnyttjande/)
+· [ECB reuse policy](https://www.ecb.europa.eu/stats/ecb_statistics/governance_and_quality_framework/html/usage_policy.en.html)
+
+The current [FRED Services terms](https://fred.stlouisfed.org/legal/) cover both
+FRED and ALFRED. The service terms restrict archiving and use for development
+or training. The API-specific terms also restrict both activities. A series
+attribution label and the original statistical publisher do not establish
+permission for the route used to acquire the existing files. The production
+FRED acquisition option is disabled. Preserve the existing custody and keep
+both import paths outside new backup and historical-learning scope until
+their retention and use rights are established.
+[API licence](https://fred.stlouisfed.org/docs/api/terms_of_use.html).
+
+The retained point-in-time store has 72 observations across two FRED revisions of
+CPIAUCSL and UNRATE, covering January–March 2020 reference periods. The bounded
+custody read confirmed `fred-5800c2de8f2ef185` (UNRATE) and
+`fred-9300bb944c8c319d` (CPIAUCSL), each with 36 rows and its own staged
+single-link JSON whose streamed SHA-256 agrees with the immutable import record.
+The 2020 GPO issues supply a separately sourced research path on their documented
+availability dates. They do not duplicate the original ALFRED release timing.
+A separate read-only inventory verified exploratory revision
+`fred-a98118273a99adc9` and its graph CSV import record
+`fred-candidate-41f1bd87e4079b47`. It contains 58,196 observations across CPIAUCSL
+(955), DFF (26,342), DGS10 (16,858), DGS2 (13,098) and UNRATE (943). All five
+staged CSVs are single-link regular files and their combined SHA-256 matches
+the candidate. The historical catalog label `PublicDomainCitationRequested`
+appears on all three FRED candidates. The graph CSV import record establishes
+the recorded source and artifact identity. The original acquisition evidence
+and permission to make a new backup remain unresolved.
+
+The owner's existing decision authorizes this private local backup and isolated
+restore within verified provider rights. The outstanding evidence is a governing
+licence clause, including its version or effective date, or a written exception
+from the Federal Reserve Bank of St. Louis. The evidence must cover retaining and
+backing up the acquired files and their normalized SQLite records and provenance,
+and recovering that material inside an isolated private Finance installation.
+
+| Existing revisions | Evidence to bind to the rights document |
+| --- | --- |
+| `fred-5800c2de8f2ef185` (UNRATE) and `fred-9300bb944c8c319d` (CPIAUCSL) | The two JSON receipts from `api.stlouisfed.org/fred/series/observations` dated 2026-08-16 UTC, for 36 point-in-time versions each. The clause or exception must cover the general storage restriction (p) and API-specific restriction (l) for these files. |
+| `fred-a98118273a99adc9` | Acquisition provenance for the five existing `fred.stlouisfed.org/graph/fredgraph.csv` files bound to `fred-candidate-41f1bd87e4079b47` (58,196 rows). A dated receipt, original export record or provider confirmation must link the retained package to acquisition under terms permitting the specified private use under general restriction (p). One written exception that identifies the existing files can supply both facts. |
+
+One document can cover both routes. A point-in-time substitute or fresh series
+download has its own acquisition and rights and does not resolve custody of
+these originals. Leave the existing FRED copies in custody and keep them
+outside the new recovery package. Model development and training remain outside
+this request and FRED remains excluded from historical Learning Ledger input.
+See the [FRED Services terms and API provisions](https://fred.stlouisfed.org/legal/terms/).
+
+The earlier WIKI regime
+replay returned all 390 causal classifications as unknown with the retained
+vintage coverage.
+
+The first-party [BLS archive](https://www.bls.gov/bls/news-release/) has dated
+releases for historical inflation and unemployment, and BLS identifies its
+statistical publications as public domain with attribution requested.
+The [November 2015 employment release](https://www.bls.gov/news.release/archives/empsit_12042015.htm)
+and [November 2015 CPI release](https://www.bls.gov/news.release/archives/cpi_12152015.htm)
+establish distinct December 4 and December 15 embargo times at 08:30 EST.
+Revisions published later must retain their own knowledge time. Do not equate the
+headline unadjusted annual inflation change with seasonally adjusted CPIAUCSL,
+or today's revised BLS API values with dated releases. BigBrain's direct archive
+requests returned HTTP 403. The separate GovInfo route supplies the later 2015–2016
+and 2020 production vintages, and the early-2014 candidate has isolated verification.
+[BLS copyright policy](https://www.bls.gov/bls/linksite.htm) · [Early-2014 candidate](https://github.com/T-bear/BigBrain/pull/172).
+
+The Board of Governors' archived H.15 releases independently identify a bounded
+effective federal funds rate source. The releases dated February 10, 18 and 24
+and March 4 and 10, 2014 contain 25 dated daily-rate cells from February 3 through
+March 7. The March 4 release follows the documented March 3 Board closure.
+Use the actual release date rather than inferring availability from the rate's
+reference date or an expected Monday. The February 17 holiday cell is expressly
+marked in the source; it is not evidence of a market session. March 17 did not
+resolve at the tested archive path and falls outside this verified sample.
+The Board describes a volume-weighted mean before March 1, 2016 and a
+transaction-volume-weighted median thereafter. The New York Fed's 2015
+statement identifies its own daily publication and names broker-supplied data
+as the input under the old method. The Board's disclaimer permits copying its
+own public-domain material with attribution and gives separate treatment to
+non-Board material. The Board archive verifies dates and cells. The right to
+use the embedded New York Fed series for a Finance data pack remains open,
+and direct New York Fed reference-rate use carries separate attribution and
+indemnification conditions. No H.15 pack entered Finance.
+[New York Fed 2015 methodology statement](https://www.newyorkfed.org/markets/opolicy/operating_policy_150202.html)
+· [New York Fed reference-rate terms](https://www.newyorkfed.org/privacy/termsofuse)
+· [Board disclaimer](https://www.federalreserve.gov/disclaimer.htm)
+· [H.15 method](https://www.federalreserve.gov/releases/h15/)
+· [2014 release history](https://www.federalreserve.gov/feeds/H15.html)
+· [February 24 release](https://www.federalreserve.gov/releases/h15/20140224/default.htm)
+· [March 4 release](https://www.federalreserve.gov/releases/h15/20140304/default.htm)
+· [New York Fed terms](https://www.newyorkfed.org/privacy/termsofuse).
+
 ### Issuer corporate-action follow-up, 2026-12-11
 
 The existing Alpaca equity interval has 2,170 sessions per instrument. A bounded comparison
@@ -20,18 +127,102 @@ provider-observed continuity, not proof of action completeness. Apple's
 [issuer announcement](https://www.apple.com/newsroom/2020/07/apple-reports-third-quarter-results/)
 identifies its four-for-one split and trading on the split basis from 2020-08-31.
 
-[JPMorgan's issuer dividend table](https://jpmorganchaseco.gcs-web.com/ir/shareholder-information/dividend-history?mobile=1)
-lists 35 cash dividends with declared, ex, record and payable dates within the existing
-equity interval (2017-01-04 through 2025-07-03 ex-dates). Some payable dates are weekends;
-a daily replay must preserve the actual payable date and model availability without
-inventing a trading-session event. The issuer's [split history](https://jpmorganchaseco.gcs-web.com/ir/shareholder-information/stock-split-history)
-lists predecessor splits with the latest in 2000. This is candidate evidence, not an imported
-or backtested dividend dataset. For JNJ, the issuer's
+[JPMorgan's investor site](https://jpmorganchaseco.gcs-web.com/ir/shareholder-information/dividend-history?mobile=1)
+displays 35 cash events within the Alpaca equity interval (2017-01-04 through 2025-07-03
+ex-dates). Its footer identifies Mergent as the data supplier and describes the table
+as informational. The observed dates remain comparison metadata. Persistent use of
+the Mergent series is unqualified. JPMorgan's own [May 19, 2025 declaration](https://www.jpmorganchase.com/ir/news/2025/jpmc-declares-common-stock-dividend-5-19)
+independently confirms the regular USD 1.40 common-share cash amount, July 3 record
+date and July 31 payable date for one event. The July 3 comparison ex-date agrees
+with the standard effective [NYSE Rule 235](https://www.nyse.com/publicdocs/nyse/markets/nyse/rule-filings/filings/2024/SR-NYSE-2024-19.pdf)
+under T+1. The rule has a case-specific exception, so a replay should preserve the
+basis for each date and confirm coverage before asserting full return accounting.
+Seven sample payable dates are weekends, which calls for retaining the issuer's
+calendar dates and applying the existing versioned settlement model. JPMorgan's
+[split history](https://jpmorganchaseco.gcs-web.com/ir/shareholder-information/stock-split-history)
+lists predecessor splits with the latest in 2000.
+For JNJ, the issuer's
 [2023 Kenvue exchange offer](https://www.investor.jnj.com/investor-news/news-details/2023/Johnson--Johnson-Launches-Exchange-Offer-for-Separation-of-Kenvue-Inc/default.aspx)
 was voluntary, and its [final results](https://www.investor.jnj.com/investor-news/news-details/2023/Johnson--Johnson-Announces-Final-Results-of-Exchange-Offer-and-Finalizes-Separation-of-Kenvue-Inc/default.aspx)
-show that all offered shares were accepted from tendering shareholders. A passive non-tender
+show that the oversubscribed exchange accepted a prorated portion of eligible tenders, with the published odd-lot exception. A passive non-tender
 replay must not fabricate an automatic Kenvue distribution. These issuer facts do not
 qualify other third-party action feeds or a generic total-return claim.
+
+### Retained WIKI corporate actions, 2026-12-14
+
+A read-only indexed inventory of the promoted `wiki-5713d7dccfa38f56` candidate
+found 57 positive cash-dividend entries and one non-unit split ratio in the
+2014-01-02–2016-12-19 canonical equity window. AAPL has 11 dividends and one
+split, JNJ, JPM and MSFT have 12 dividends each, and XOM has 10. The five
+per-symbol row counts are 748, 748, 748, 748 and 730 (3,722 total). These are
+candidate-linked ex-date and split-ratio records. The stored action shape does
+not supply declaration, record or payable dates. Future use must preserve that
+limitation and apply matching raw or adjusted price semantics. Keep this archive
+revision distinct from the later Alpaca action coverage.
+
+### Individually verified common-share declarations, 2026-12-14
+
+| Company | Issuer evidence | Retained Alpaca raw coverage checked |
+| --- | --- | --- |
+| JNJ | The [April 15, 2025 declaration](https://www.investor.jnj.com/investor-news/news-details/2025/Johnson--Johnson-Announces-63rd-Consecutive-Year-of-Dividend-Increase-Raises-Quarterly-Dividend-by-4-8/default.aspx) specifies USD 1.30, May 27 ex and record date, and June 10 payable date. The last split in its [issuer table](https://www.investor.jnj.com/stock-info/Stock-Split-Information/default.aspx) paid out on June 12, 2001. | Prior session, ex-date and payable date present. |
+| XOM | The [May 2, 2025 filing exhibit](https://www.sec.gov/Archives/edgar/data/34088/000003408825000022/livef8k1q25991.htm) specifies USD 0.99, May 15 record date and June 10 payable date. The [issuer's split table](https://investor.exxonmobil.com/stock-info/stock-split-history) lists June 20, 2001 as its latest ExxonMobil entry. The filed declaration does not provide an exchange ex-date. | May 14, May 15 and June 10 sessions present. |
+| JPM | The already sourced May 19, 2025 declaration supplies July 3 record and July 31 payable dates. July 3 is the quoted comparison ex-date. | July 2, July 3 and July 31 sessions present. |
+
+The retained catalog shows 2,170 raw, rights-qualified observations per instrument.
+These checks qualify specific source facts and the relevant observed session coverage.
+Full corporate-action completeness, normalized ingestion and native replay remain
+open. The [XOM investor dividend page](https://investor.exxonmobil.com/stock-info/dividends)
+shows a QuoteMedia market-data notice and did not expose a history table in the
+public read. No bulk table or new provider payload was acquired.
+
+### Alpaca Basic corporate-action endpoint probe, 2026-12-13
+
+The existing observation-transport account returned HTTP 200 from the
+[Market Data corporate-action endpoint](https://docs.alpaca.markets/us/reference/corporateactions-1).
+One bounded response for AAPL, MSFT, JPM, JNJ and XOM with process dates 2016-12-20–2025-10-31
+contained 176 cash dividends and one forward split, with no continuation. No feed was
+activated, and only aggregate diagnostics were retained. Restricting ex-dates to the
+existing raw equity price window, 2016-12-20–2025-08-08, yielded 171 dividends.
+
+| Symbol | Distinct in-window dividend ex-dates | Missing or empty record date, payable date, rate or CUSIP | Weekend payable date |
+| --- | ---: | ---: | ---: |
+| AAPL | 34 | 13 | 0 |
+| MSFT | 34 | 13 | 0 |
+| JPM | 35 | 13 | 7 |
+| JNJ | 34 | 13 | 0 |
+| XOM | 34 | 12 | 0 |
+
+Alpaca documents process-date filtering, possible delivery delays and older processed rows
+that can still be incomplete under `data_quality=complete`. The observed dividend payload
+has ex-date, process date and optional record/payable dates. It supplies no announcement
+date in the returned rows. The vendor rate for Apple's August 2020 cash dividend and the
+4:1 split date and ratio matched [Apple's issuer release](https://www.apple.com/newsroom/2020/07/apple-reports-third-quarter-results/).
+That comparison establishes these examples. It leaves whole-history rate basis,
+corporate-action completeness and announcement knowledge open. Seven JPM weekend payable
+dates align with the need for the deployed versioned settlement contract.
+
+The [existing private-use clarification](../../reports/features/finance/finance-alpaca-owner-support-evidence-20260906.md)
+covers historical bars and explicitly leaves separate corporate-action/reference datasets
+open. API access alone grants no persistent action-retention classification. Retain the
+existing issuer-qualified MSFT replay. Any new combined replay needs qualified action
+evidence, source-specific retention, and split-aware accounting for AAPL. There is no
+retained Alpaca action payload, new subscription, scheduler setting or trading permission.
+
+### AAPL issuer split qualification, 2026-12-13
+
+Apple's [SEC-filed 10-Q](https://www.sec.gov/Archives/edgar/data/320193/000032019320000062/aapl-20200627.htm)
+identifies announcement on 2020-07-30, record date 2020-08-24 and the first split-adjusted
+trading session on 2020-08-31, with a forward ratio of 4:1. The
+[SEC's reuse statement](https://www.sec.gov/about/webmaster-frequently-asked-questions)
+covers the public filing. This pins one event separately from any Alpaca corporate-action dataset.
+
+A read-only check on BigBrain found the 2020-08-28 and 2020-08-31 bars in the fixed qualified
+Alpaca raw equity revision. The split-session open divided by the prior close is below 0.30.
+Applying the issuer's fourfold position conversion makes the gross marked-value change
+less than ten percent across those marks before simulated costs. No individual market
+prices were exported. The event is qualified for a bounded retrospective split calculation.
+Native share, cost-basis and fill treatment, plus missing complete dividend evidence and
+independent scope for vendor action retention, remain open. No new source or strategy was activated.
 
 ### Source recheck and ETF gap measurement, 2026-12-04
 

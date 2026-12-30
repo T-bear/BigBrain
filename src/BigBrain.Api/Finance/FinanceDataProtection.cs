@@ -260,6 +260,8 @@ internal sealed class FinanceDataProtectionStore
         var researchRunSet = EligibleResearchRunIds(connection, researchExperimentSet);
         var tables = new List<BackupTable>
         {
+            new("revisions", Rows(connection, "revisions", "revision_id", revisionSet)),
+            new("revision_price_capabilities", Rows(connection, "revision_price_capabilities", "revision_id", revisionSet)),
             new("dataset_candidates", Rows(connection,"dataset_candidates","canonical_revision_id",revisionSet)),
             new("dataset_corporate_actions", RowsForCandidates(connection, revisionSet)),
             new("feature_revisions", Rows(connection,"feature_revisions","revision_id",featureSet)),

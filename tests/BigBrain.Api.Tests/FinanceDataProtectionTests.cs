@@ -144,6 +144,13 @@ public sealed class FinanceDataProtectionTests
         Assert.Equal(first.BackupId, repeated.BackupId); Assert.Single(first.Revisions); Assert.Equal(promoted.CanonicalRevisionId, first.Revisions[0].RevisionId);
         Assert.Equal(promoted.PromotedObservationCount, first.Revisions[0].ObservationCount); Assert.Contains(feature.RevisionId, first.FeatureRevisionIds);
         Assert.DoesNotContain(first.Sources, x => x.Provider == EodhdMarketMemory.Provider); Assert.True(fixture.Protection.Verify(first.BackupId));
+        using var payload = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(fixture.BackupDirectory, first.Artifacts.Single().Path)));
+        var tables = payload.RootElement.GetProperty("tables").EnumerateArray().ToDictionary(table => table.GetProperty("name").GetString()!);
+        var revision = Assert.Single(tables["revisions"].GetProperty("rows").EnumerateArray());
+        var capability = Assert.Single(tables["revision_price_capabilities"].GetProperty("rows").EnumerateArray());
+        Assert.Equal(promoted.CanonicalRevisionId, revision.GetProperty("revision_id").GetString());
+        Assert.Equal(first.Revisions[0].Checksum, revision.GetProperty("checksum").GetString());
+        Assert.Equal(promoted.CanonicalRevisionId, capability.GetProperty("revision_id").GetString());
         var drill = fixture.Protection.DrillRestore(first.BackupId); Assert.True(drill.Verified); Assert.True(drill.RestoredIdentityMatches); Assert.Equal(first.Revisions[0].ObservationCount, drill.ObservationCount); Assert.Single(fixture.Memory.ResearchOperationalIncidents(0, 10).Incidents);
         var corruption = fixture.Protection.DrillCorruption(first.BackupId); Assert.True(corruption.ChecksumMismatchDetected); Assert.True(corruption.RestoreRejected);
         var inventory = fixture.Protection.Inventory(); Assert.Contains(inventory.SourcePolicies, x => x.Provider == EodhdMarketMemory.Provider && x.BackupEligibility == FinanceBackupEligibility.Restricted); Assert.Single(inventory.Backups);
