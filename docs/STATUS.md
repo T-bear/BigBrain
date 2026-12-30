@@ -10,50 +10,55 @@ Deployment och manuell acceptans kräver separat evidens. Följande ändrar inga
 [aktiv recovery](operations/codex-recovery.md) behåller sina respektive ansvar.
 Alla tidigare statusförlopp finns i [historikarkivet](history/status-before-doc-2a-20261024.md).
 
-## Finance — #179 delivered; #177 release candidate, 2026-12-29
+## Finance — #177 delivered; #178 defensive source binding, 2026-12-30
 
-Accepted recovery code is main 0ec55fd11611a4d7ea445994c4290598f5f0a310,
-tree 231d34a1d1258635bdb85006bf562f813eb1cc40, with independent review and
-exact main CI 52543652457 PASS. The actual healthy API and native compiled
-identity are application a7449e9c38b6820c8cbbd606c829df31511f5a29,
-image sha256:f64568341bb044ca34292eb730b3103687323e13dd6f26cea38a78421ad4b617.
-The connected operator completed the approved #179 maintenance and STANDARD
-recovery. The original failed journal prefix and historical UNKNOWN remain.
+GitHub main 376d19ed51a1ae6a152ed5bf9bb5bfa35021b36e, tree
+ee672e728992bc5bcc8a75f24ebb94476fa044f2, passed exact main CI 52590408962
+following independent exact-candidate review. Ordinary STANDARD returned PASS
+on 2026-12-29; Web and scheduler were unchanged. The actual healthy API image
+is sha256:95ba15ec3a0abde0ee63c62ceeae8b9594e92759663ba65834fc17491e87f56a
+and its native compiled revision is 376d19e. Native identity was rechecked on
+2026-12-30 with the same image and start time.
 
-Exactly one verified orphan row was deleted, totalChanges=1. The final root
-closure verified schema 99, zero lease rows, all 17 research-history rows with
-unchanged checksum, native empty Learning Ledger and no finite/recurring authority.
-FRED remains passivated; its retained aggregate is 58,268 rows across three
-revisions. These counts do not claim a new full value-fingerprint comparison.
-The two temporary start controls were removed and the originally enabled unit
-restored without starting/stopping/restarting it. Its prior failed/no-job state
-was retained; the API stayed healthy with the same identity and start time.
-Closure receipt SHA-256: 6226118f5d04b4f13bddceea1c4f1bdb22fcce585f178401e119dad7dfc4ab81.
+Seven pinned GovInfo inputs were admitted by the native importer, with the
+same canonical identities as their retained qualified packages: summer/late2014,
+Q1/mid/October2015, 2016 continuity and wiki2015-2016. These packs contain 1,118
+observation versions; no global database net-growth claim is made. Their existing
+isolated import, schema99 recovery and applicable schema100 proofs retain their
+exact scopes; matching artifact/package checksums were verified without new copies.
+Explicit runtime WIKI selections match the qualified classifications. The joined
+wiki2015-2016 selector classifies 289 of 305 returns, retaining 16 UNKNOWN. Rates
+and curve remain UNKNOWN. The new selector excludes held Google results; all18
+current source holds, saved checksums, FRED passivation, auth401 and RESEARCH /
+0SEK / NONE were verified. No LIVE, PAPER, broker or Learning Ledger activation
+occurred. Runtime proof SHA-256:
+37eb10caa77058b280922bcb9eb7aa1fcfd5b2d1649565f5d8568b0c32c09c0f.
 
-Authenticated runtime verification: direct held Google analysis returns no runs;
-WIKI returns the same 305 sessions and prior checksum. Both saved results remain
-readable and unchanged across the bounded analysis reads; all 18 current Google
-source flags are blocked. Unauthorized requests return 401. Finance reports
-RESEARCH / budget 0 SEK / execution NONE, with no LIVE, PAPER or broker and an
-Uninitialized Learning Ledger with zero sessions. The catalog-wide branch reuses
-its isolated CI proof; no catalog-wide runtime analysis, import, backtest or model
-call was requested. [Maintenance evidence #180](https://github.com/T-bear/BigBrain/pull/180).
+The owner-approved #179 maintenance is complete. Root closure receipt
+6226118f5d04b4f13bddceea1c4f1bdb22fcce585f178401e119dad7dfc4ab81 verified
+native schema99, history17 unchanged, lease0, empty native Ledger/finite/recurring
+authority and retained FRED aggregate58,268/3. It restored only the two temporary
+start controls and original enabled state without a service start. The earlier
+failed/no-job unit state and historical UNKNOWN remain; no boot-start test or new
+value-fingerprint comparison is claimed. [Maintenance #180](https://github.com/T-bear/BigBrain/pull/180).
 
-#177's application/deployer code is identical to independently approved candidate
-6dd128551475713102d9f1751ce021e0e9e92878, tree
-1b7151a25ce77430ffb66389e78aebe09e8d23e6, exact CI 52544176550 all six jobs PASS.
-The reviewer independently ran 10 STANDARD/provenance and 26 GovInfo/Google-hold
-tests, all PASS, plus six negative source controls. This final documentation
-update records actual #179 completion; its exact candidate CI/review remain
-required before merge. #177's runtime predecessor is now verified as a7449e9;
-ordinary current lease and release conditions still apply before deployment.
-#178 retains its own dependency and release gates.
+#178 now binds its original single defensive API blob to the actual #177
+application and GovInfo receipt chain. Runtime settings stay empty; its code
+rejects journal paths in configured backup/restore staging as well as existing
+Finance/lifecycle exclusions. Fifteen source/release tests and 44 model-free
+recurring tests PASS locally. Exact candidate CI and independent review remain
+required before merge, followed by exact main CI and normal release conditions.
+Real protected-journal custody, complete restore-set exclusion and model timing
+remain separate activation checks; nothing is enabled by this source correction.
 
-#145 remains source-only with the valid isolated restore/migration/WAL/rollback
-proofs and separate production-cutover decision. Original mixed database,
-passivated FRED and PR139 originals remain in custody. Phase 3 and all eight DoD
-points remain open; all 34 product requirements are preserved. Learning Ledger
-activation, Google deletion, #145 cutover and PAPER are outside this approval.
+#145 remains source-only with valid older isolated restore/migration/WAL/rollback
+proofs. Its final current projection must include all seven newly admitted
+GovInfo vintages, including Q1 revision bls-govinfo-170137cc481dd9ab: the older
+fixture-specific exclusion remains valid only for its old input. Final stopped
+reconciliation and separate cutover approval remain. The original mixed database,
+FRED and PR139 originals are retained. Phase3/eight DoD remain open; all34 product
+requirements are preserved. #145 cutover, Learning Ledger activation, Google
+removal and PAPER retain their separate owner decisions. RESEARCH /0SEK/NONE.
 
 ## Finance — Data Foundation verification, 2026-12-16
 

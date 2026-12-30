@@ -929,8 +929,19 @@ rows, then restored only the original start controls without a service start.
 [Decision/evidence packet #180](https://github.com/T-bear/BigBrain/pull/180) retains
 exact receipts and abort history; historical UNKNOWN is not rewritten.
 
-#177's ordinary current lease/release checks still apply before deployment.
-The application/deployer code remains identical to independently approved6dd1285,
-whose exact CI52544176550 passed all six jobs. This documentation update requires
-its own exact candidate CI/review before merge; it performs no production query,
-import, provider, original or model operation.
+#177 is delivered as actual application376d19ed51a1ae6a152ed5bf9bb5bfa35021b36e,
+with exact main CI52590408962 and STANDARD PASS. The image/native compiled
+identity match. Seven exact pinned inputs were imported with their qualified
+native identities, covering1,118 observation versions in those packs. Their
+retained schema99 package artifacts and checksums match; no new restore/copy was
+needed. Explicit runtime WIKI selectors matched the isolated classifications,
+including289 known and16 UNKNOWN returns on the305-return joined selector.
+Rates/curve remain UNKNOWN. Google direct exclusion/18source flags, saved
+checksums, FRED passivation, auth401 and RESEARCH/0SEK/NONE remain verified.
+Runtime proof SHA37eb10caa77058b280922bcb9eb7aa1fcfd5b2d1649565f5d8568b0c32c09c0f.
+
+This actual application is #178's predecessor. Its source-only defensive
+journal-path correction does not activate a journal, grant, model or PAPER.
+#145's final current projection must retain all seven admitted vintages and
+actual metadata; its old isolated Q1-fixture exclusion cannot be generalized to
+production. Older qualified snapshots and scoped restore proofs stay unchanged.
