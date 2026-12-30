@@ -59,7 +59,8 @@ public sealed class FinanceShadowResearchTests : IDisposable
         var now = DateTimeOffset.UtcNow.AddMinutes(1); var memory = Ready(now); memory.RunShadowCycle(now, true); memory.RecordCadenceCheck(now, false, false, "no-provider-check");
         var provider = new EodhdFinanceOptions { Enabled = true, AccountActive = true, ApiToken = "fixture", DatabasePath = Path.Combine(_root, "memory.db"), PayloadDirectory = Path.Combine(_root, "payloads") };
         var overview = memory.Overview(provider, new FinanceCadenceOptions(), true);
-        Assert.Equal("RESEARCH", overview.Mode); Assert.Equal("CURRENT EOD / PROSPECTIVE EOD", overview.ObservationClass);
+        Assert.Equal("RESEARCH", overview.Mode); Assert.Equal("STORED EOD / PROSPECTIVE EOD", overview.ObservationClass);
+        Assert.Equal("PARTIAL", overview.Freshness); // One stored instrument cannot certify the full watchlist.
         Assert.Contains("bevakade instrument", overview.MarketSummary); Assert.Single(overview.Signals); Assert.Equal(3, overview.Signals[0].StrategyCount);
         Assert.Equal(3, overview.Prospective.Valid); Assert.Equal(3, overview.Prospective.Pending); Assert.Equal(0, overview.Prospective.Evaluated); Assert.Empty(overview.Prospective.Curve);
         Assert.Equal("Healthy", overview.Cadence.Health); Assert.Null(overview.Cadence.LastProviderCheckUtc); Assert.Null(overview.Cadence.LastSuccessfulAcquisitionUtc);
