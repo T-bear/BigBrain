@@ -93,6 +93,20 @@ export type FinanceFreshness = 'unknown' | 'current' | 'delayed' | 'stale' | 'un
 export type FinanceSession = 'unknown' | 'preMarket' | 'open' | 'closed' | 'gap' | 'outage'
 export type FinanceQuality = 'unknown' | 'good' | 'warning' | 'gap' | 'error'
 
+export interface FinanceInstrumentStoredEvidence {
+  coverageFrom: string | null
+  coverageTo: string | null
+  observationCount: number
+  lastAcquiredAtUtc: string | null
+  latestPriceRevisionId: string | null
+  sources: Array<{ provider: string; product: string; policy: string; revisionId: string; observationCount: number }>
+  sessionCoverage: string
+  gapCount: number | null
+  correctionCount: number | null
+  expectedEodSession: string
+  calendarVersion: string
+}
+
 export interface FinanceObservationSnapshot {
   generatedAtUtc: string
   safety: {
@@ -126,6 +140,7 @@ export interface FinanceObservationSnapshot {
     quality: FinanceQuality
     dataKind: FinanceDataKind
     history: Array<{ observedAtUtc: string; value: number | null; beginsAfterGap: boolean }>
+    storedEvidence?: FinanceInstrumentStoredEvidence | null
   }>
   historicalMemory: {
     observationCount: number
@@ -136,6 +151,9 @@ export interface FinanceObservationSnapshot {
     lastAcquiredAtUtc: string | null
     gapCount: number
     correctionCount: number
+    sourceRevisionIds?: string[] | null
+    gapCountVerified?: boolean
+    correctionCountVerified?: boolean
     persistence: 'unknown' | 'notConfigured' | 'fixtureMemory' | 'durable'
     provider: string
     product: string

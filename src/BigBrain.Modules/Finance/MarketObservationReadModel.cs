@@ -60,7 +60,17 @@ public sealed record FinanceInstrumentObservation(
     ObservationSessionState Session,
     ObservationQualityState Quality,
     ObservationDataKind DataKind,
-    IReadOnlyList<FinanceChartPoint> History);
+    IReadOnlyList<FinanceChartPoint> History,
+    FinanceInstrumentStoredEvidence? StoredEvidence = null);
+
+// Stored canonical rows only. This does not certify provider/session completeness or corrections.
+public sealed record FinanceStoredSourceRevision(string Provider, string Product, string Policy,
+    string RevisionId, int ObservationCount);
+
+public sealed record FinanceInstrumentStoredEvidence(DateOnly? CoverageFrom, DateOnly? CoverageTo,
+    int ObservationCount, DateTimeOffset? LastAcquiredAtUtc, string? LatestPriceRevisionId,
+    IReadOnlyList<FinanceStoredSourceRevision> Sources, string SessionCoverage,
+    int? GapCount, int? CorrectionCount, DateOnly ExpectedEodSession, string CalendarVersion);
 
 public sealed record FinanceChartPoint(DateTimeOffset ObservedAtUtc, decimal? Value, bool BeginsAfterGap);
 
@@ -77,7 +87,10 @@ public sealed record FinanceHistoricalMemorySummary(
     string Provider,
     string Product,
     string Policy,
-    string Provenance);
+    string Provenance,
+    IReadOnlyList<string>? SourceRevisionIds = null,
+    bool GapCountVerified = false,
+    bool CorrectionCountVerified = false);
 
 public sealed record FinanceObservationSnapshot(
     DateTimeOffset GeneratedAtUtc,

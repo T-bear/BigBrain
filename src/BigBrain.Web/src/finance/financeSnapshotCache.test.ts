@@ -98,4 +98,72 @@ describe('Finance last-known-good cache', () => {
     expect(writeFinanceSnapshotCache(oversized)).toBe(false)
     expect(localStorage.getItem(FINANCE_SNAPSHOT_CACHE_KEY)).toBeNull()
   })
+  test('keeps bounded stored source evidence and never turns legacy counters into verified evidence', () => {
+    const source = {
+      provider: 'WIKI',
+      product: 'archive',
+      policy: 'fixture',
+      revisionId: 'revision',
+      observationCount: 300,
+    }
+    const evidence = {
+      coverageFrom: '2025-01-02',
+      coverageTo: '2026-09-01',
+      observationCount: 300,
+      lastAcquiredAtUtc: '2026-09-02T00:00:00Z',
+      latestPriceRevisionId: 'revision',
+      sources: [source],
+      sessionCoverage: 'UNKNOWN',
+      gapCount: null,
+      correctionCount: null,
+      expectedEodSession: '2026-09-01',
+      calendarVersion: 'us-equities-ny-v1',
+    }
+    const current: FinanceObservationSnapshot = {
+      ...snapshot,
+      watchlist: [{ ...snapshot.watchlist[0], storedEvidence: evidence }],
+      historicalMemory: {
+        ...snapshot.historicalMemory,
+        sourceRevisionIds: ['revision'],
+        gapCountVerified: false,
+        correctionCountVerified: false,
+      },
+    }
+    expect(writeFinanceSnapshotCache(current)).toBe(true)
+    expect(readFinanceSnapshotCache()?.snapshot).toEqual(current)
+    const verified = {
+      ...current,
+      historicalMemory: {
+        ...current.historicalMemory,
+        gapCount: 2,
+        correctionCount: 3,
+        gapCountVerified: true,
+        correctionCountVerified: true,
+      },
+    }
+    expect(writeFinanceSnapshotCache(verified)).toBe(true)
+    expect(readFinanceSnapshotCache()?.snapshot.historicalMemory).toEqual(verified.historicalMemory)
+    expect(writeFinanceSnapshotCache(snapshot)).toBe(true)
+    expect(readFinanceSnapshotCache()?.snapshot.historicalMemory.gapCountVerified).toBeUndefined()
+    const unsafe = {
+      ...current,
+      watchlist: [
+        {
+          ...current.watchlist[0],
+          storedEvidence: {
+            ...evidence,
+            apiToken: 'must-not-persist',
+            sources: [{ ...source, password: 'must-not-persist' }],
+          },
+        },
+      ],
+    }
+    expect(writeFinanceSnapshotCache(unsafe)).toBe(true)
+    expect(localStorage.getItem(FINANCE_SNAPSHOT_CACHE_KEY)).not.toContain('must-not-persist')
+    const malformed = {
+      ...current,
+      watchlist: [{ ...current.watchlist[0], storedEvidence: { ...evidence, sources: [null] } }],
+    }
+    expect(writeFinanceSnapshotCache(malformed as unknown as FinanceObservationSnapshot)).toBe(false)
+  })
 })

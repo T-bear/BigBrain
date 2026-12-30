@@ -5,6 +5,8 @@ from unittest.mock import patch
 from test_finance_wiki_release import d, local_git
 
 CANDIDATE = 'a' * 40
+# Keep historical candidate inputs fixed when negative tests replace the verifier pins.
+CANDIDATE_BLOBS = d.SCHEMA_COMPAT_BLOBS
 
 
 def candidate_git(args, **kwargs):
@@ -13,7 +15,8 @@ def candidate_git(args, **kwargs):
     if args[:2] == ['git', 'diff'] and CANDIDATE in args:
         return ('\n'.join(d.SCHEMA_COMPAT_BLOBS) + '\n').encode()
     if args[:2] == ['git', 'show'] and args[2].startswith(CANDIDATE + ':'):
-        return (d.ROOT / args[2].split(':', 1)[1]).read_bytes()
+        path = args[2].split(':', 1)[1]
+        return local_git(['git', 'show', CANDIDATE_BLOBS[path]['afterBlob']], **kwargs)
     return local_git(args, **kwargs)
 
 
