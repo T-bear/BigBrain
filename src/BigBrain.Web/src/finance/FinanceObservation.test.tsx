@@ -540,7 +540,7 @@ describe('Finance read-only observation UI', () => {
     expect(screen.getByLabelText('Typ av resultat')).toBeVisible()
     expect(within(coverage).getByText(/0 av 1 konfigurerade instrument/)).toBeVisible()
     expect(within(coverage).getByText('Startdatum saknas – Slutdatum saknas')).toBeVisible()
-    expect(within(coverage).getByText('0 · fullständighet ej verifierad')).toBeVisible()
+    expect(within(coverage).getByText('Okänt · fullständighet ej verifierad')).toBeVisible()
     expect(within(coverage).getByRole('article', { name: 'Dataunderlag MSFT' })).toHaveTextContent(
       'Prisobservation saknas',
     )
@@ -572,6 +572,7 @@ describe('Finance read-only observation UI', () => {
         coverageFrom: '2026-08-01',
         coverageTo: '2026-08-10',
         gapCount: 2,
+        gapCountVerified: true,
       },
     }
     render(<FinanceObservation initialSnapshot={fixture} />)
@@ -590,6 +591,72 @@ describe('Finance read-only observation UI', () => {
     expect(missing).toHaveTextContent('Observationstid: Saknas')
     expect(within(coverage).getByText(/Datumintervallet gäller hela minnet, inte varje instrument/)).toBeVisible()
     expect(within(coverage).getByText(/Dagsdata stöder inte intradagsanalys/)).toBeVisible()
+  })
+
+  test('stored instrument evidence keeps source coverage and unknown counters distinct from chart length', () => {
+    const fixture: FinanceObservationSnapshot = {
+      ...empty,
+      watchlist: [
+        {
+          ...empty.watchlist[0],
+          price: 101,
+          storedEvidence: {
+            coverageFrom: '2025-01-02',
+            coverageTo: '2026-08-11',
+            observationCount: 300,
+            lastAcquiredAtUtc: '2026-08-11T22:00:00Z',
+            latestPriceRevisionId: 'native-price-revision',
+            sources: [
+              {
+                provider: 'WIKI',
+                product: 'qualified archive',
+                policy: 'retained',
+                revisionId: 'native-price-revision',
+                observationCount: 300,
+              },
+            ],
+            sessionCoverage: 'UNKNOWN',
+            gapCount: null,
+            correctionCount: null,
+            expectedEodSession: '2026-08-11',
+            calendarVersion: 'us-equities-ny-v1',
+          },
+        },
+      ],
+      historicalMemory: {
+        ...empty.historicalMemory,
+        gapCount: 0,
+        correctionCount: 0,
+        gapCountVerified: false,
+        correctionCountVerified: false,
+        sourceRevisionIds: ['native-price-revision'],
+      },
+    }
+    render(<FinanceObservation initialSnapshot={fixture} />)
+    const article = screen.getByRole('article', { name: 'Dataunderlag MSFT' })
+    expect(article).toHaveTextContent('300 lagrade datumrader / 0 diagramspunkter')
+    expect(article).toHaveTextContent('Källa / produkt: WIKI / qualified archive')
+    expect(article).toHaveTextContent('Senaste prisrevision: native-price-revision')
+    expect(article).toHaveTextContent('Sessionstäckning och korrigeringsantal: ej verifierat')
+    openResearchDetails()
+    expect(screen.getByText('Okänt / Okänt')).toBeVisible()
+    expect(screen.queryByText('0 / 0')).not.toBeInTheDocument()
+  })
+
+  test.each([undefined, false, true])('counter verification flag %s is preserved in the existing details', verified => {
+    const fixture: FinanceObservationSnapshot = {
+      ...empty,
+      historicalMemory: {
+        ...empty.historicalMemory,
+        gapCount: 2,
+        correctionCount: 3,
+        gapCountVerified: verified,
+        correctionCountVerified: verified,
+      },
+    }
+    render(<FinanceObservation initialSnapshot={fixture} />)
+    openResearchDetails()
+    expect(screen.getByText(verified === true ? '2 / 3' : 'Okänt / Okänt')).toBeVisible()
   })
 
   test('daily coverage does not invent a universe when the read model has no instruments', () => {

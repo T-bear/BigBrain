@@ -1,3 +1,4 @@
+using BigBrain.Modules.Finance;
 using System.Globalization;
 using Microsoft.Data.Sqlite;
 
@@ -16,13 +17,14 @@ internal sealed record FinanceOverviewResponse(DateTimeOffset GeneratedAtUtc, st
 
 internal sealed partial class EodhdMarketMemory
 {
-    internal FinanceOverviewResponse Overview(EodhdFinanceOptions provider, FinanceCadenceOptions cadence, bool clockIntegrity)
+    internal FinanceOverviewResponse Overview(EodhdFinanceOptions provider, FinanceCadenceOptions cadence, bool clockIntegrity,
+        DateTimeOffset? evaluatedAtUtc = null)
     {
-        var snapshot = Snapshot(provider.Enabled, !string.IsNullOrWhiteSpace(provider.ApiToken), provider.AccountActive);
+        var snapshot = Snapshot(provider.Enabled, !string.IsNullOrWhiteSpace(provider.ApiToken), provider.AccountActive, evaluatedAtUtc, cadence);
         var latestSession = snapshot.Watchlist.Where(x => x.ObservedAtUtc.HasValue).Select(x => (DateOnly?)DateOnly.FromDateTime(x.ObservedAtUtc!.Value.UtcDateTime)).Max();
         var available = snapshot.Watchlist.Where(x => x.Price.HasValue).ToArray(); var up = available.Count(x => x.DailyChangePercent > 0); var down = available.Count(x => x.DailyChangePercent < 0); var unchanged = available.Length - up - down;
         var summary = available.Length == 0 ? "Ingen aktuell marknadsobservation är tillgänglig." :
-            $"{up} av {available.Length} bevakade instrument steg under senaste tillgängliga marknadssessionen; {down} föll och {unchanged} var oförändrade.";
+            $"{up} av {available.Length} bevakade instrument steg i sin senast lagrade observation; {down} föll och {unchanged} var oförändrade.";
         var predictions = ShadowCatalog(null, null, null, null, null, 200).Predictions.Where(x => x.State != FinanceShadowState.Invalidated).ToArray();
         var latestPredictionSession = predictions.Select(x => (DateOnly?)x.SessionDate).Max();
         var latest = predictions.Where(x => x.SessionDate == latestPredictionSession).ToArray();
@@ -34,8 +36,13 @@ internal sealed partial class EodhdMarketMemory
             return new FinanceOverviewSignal(item.InstrumentId, item.Symbol, item.DisplayName, state, item.DailyChangePercent, positive, neutral, negative, values.Length, agreement, item.Freshness.ToString(), values.Select(x => x.PredictionId).Order(StringComparer.Ordinal).ToArray());
         }).ToArray();
         var prospective = ProspectiveOverview();
-        return new(DateTimeOffset.UtcNow, "RESEARCH", Provider, "CURRENT EOD / PROSPECTIVE EOD", latestSession,
-            snapshot.Watchlist.Any(x => x.Freshness.ToString() == "Stale") ? "STALE" : "CURRENT EOD", available.Length, up, down, unchanged, summary, signals, prospective,
+        var freshness = available.Length == 0 ? "UNAVAILABLE"
+            : available.Length != snapshot.Watchlist.Count || snapshot.Watchlist.Any(x => x.Freshness == ObservationFreshnessState.Unavailable) ? "PARTIAL"
+            : snapshot.Watchlist.Any(x => x.Freshness == ObservationFreshnessState.Stale) ? "STALE"
+            : snapshot.Watchlist.All(x => x.Freshness == ObservationFreshnessState.Current) ? "CURRENT EOD" : "DELAYED";
+        if (!clockIntegrity && available.Length > 0) freshness = "UNKNOWN";
+        return new(snapshot.GeneratedAtUtc, "RESEARCH", snapshot.HistoricalMemory.Provider, "STORED EOD / PROSPECTIVE EOD", latestSession,
+            freshness, available.Length, up, down, unchanged, summary, signals, prospective,
             CadenceSnapshot(provider.Enabled, clockIntegrity, cadence.ProviderWindowStartUtcHour, cadence.InternalCheckMinutes),
             "Research results — no money is traded. Signals are not recommendations.",
             "Prospective evidence records prior decisions; historical backtests remain separate and are not included.");

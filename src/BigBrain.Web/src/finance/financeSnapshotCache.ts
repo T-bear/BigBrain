@@ -1,4 +1,4 @@
-import type { FinanceObservationSnapshot } from '../types'
+import type { FinanceInstrumentStoredEvidence, FinanceObservationSnapshot } from '../types'
 
 export const FINANCE_SNAPSHOT_CACHE_KEY = 'bigbrain.finance.last-known-good.v1'
 export const FINANCE_SNAPSHOT_CACHE_VERSION = 1
@@ -70,6 +70,55 @@ export function writeFinanceSnapshotCache(
   }
 }
 
+function displaySafeStoredEvidence(value: FinanceInstrumentStoredEvidence): FinanceInstrumentStoredEvidence {
+  return {
+    coverageFrom: value.coverageFrom,
+    coverageTo: value.coverageTo,
+    observationCount: value.observationCount,
+    lastAcquiredAtUtc: value.lastAcquiredAtUtc,
+    latestPriceRevisionId: value.latestPriceRevisionId,
+    sources: value.sources.map(source => ({
+      provider: source.provider,
+      product: source.product,
+      policy: source.policy,
+      revisionId: source.revisionId,
+      observationCount: source.observationCount,
+    })),
+    sessionCoverage: value.sessionCoverage,
+    gapCount: value.gapCount,
+    correctionCount: value.correctionCount,
+    expectedEodSession: value.expectedEodSession,
+    calendarVersion: value.calendarVersion,
+  }
+}
+
+function isStoredEvidence(value: FinanceInstrumentStoredEvidence | null | undefined): boolean {
+  return (
+    value == null ||
+    (validNullableDate(value.coverageFrom) &&
+      validNullableDate(value.coverageTo) &&
+      validNumber(value.observationCount) &&
+      validNullableDate(value.lastAcquiredAtUtc) &&
+      validNullableString(value.latestPriceRevisionId) &&
+      Array.isArray(value.sources) &&
+      value.sources.every(
+        source =>
+          source != null &&
+          typeof source === 'object' &&
+          validString(source.provider) &&
+          validString(source.product) &&
+          validString(source.policy) &&
+          validString(source.revisionId) &&
+          validNumber(source.observationCount),
+      ) &&
+      validString(value.sessionCoverage) &&
+      validNullableNumber(value.gapCount) &&
+      validNullableNumber(value.correctionCount) &&
+      validDate(value.expectedEodSession) &&
+      validString(value.calendarVersion))
+  )
+}
+
 function displaySafeSnapshot(snapshot: FinanceObservationSnapshot): FinanceObservationSnapshot {
   return {
     generatedAtUtc: snapshot.generatedAtUtc,
@@ -103,6 +152,7 @@ function displaySafeSnapshot(snapshot: FinanceObservationSnapshot): FinanceObser
       session: item.session,
       quality: item.quality,
       dataKind: item.dataKind,
+      ...(item.storedEvidence ? { storedEvidence: displaySafeStoredEvidence(item.storedEvidence) } : {}),
       history: item.history.map(point => ({
         observedAtUtc: point.observedAtUtc,
         value: point.value,
@@ -123,6 +173,15 @@ function displaySafeSnapshot(snapshot: FinanceObservationSnapshot): FinanceObser
       product: snapshot.historicalMemory.product,
       policy: snapshot.historicalMemory.policy,
       provenance: snapshot.historicalMemory.provenance,
+      ...(snapshot.historicalMemory.sourceRevisionIds
+        ? { sourceRevisionIds: [...snapshot.historicalMemory.sourceRevisionIds] }
+        : {}),
+      ...(snapshot.historicalMemory.gapCountVerified !== undefined
+        ? { gapCountVerified: snapshot.historicalMemory.gapCountVerified }
+        : {}),
+      ...(snapshot.historicalMemory.correctionCountVerified !== undefined
+        ? { correctionCountVerified: snapshot.historicalMemory.correctionCountVerified }
+        : {}),
     },
     retention: snapshot.retention
       ? {
@@ -189,7 +248,14 @@ function isSnapshot(value: unknown): value is FinanceObservationSnapshot {
     !validString(item.historicalMemory.provider) ||
     !validString(item.historicalMemory.product) ||
     !validString(item.historicalMemory.policy) ||
-    !validString(item.historicalMemory.provenance)
+    !validString(item.historicalMemory.provenance) ||
+    (item.historicalMemory.sourceRevisionIds != null &&
+      (!Array.isArray(item.historicalMemory.sourceRevisionIds) ||
+        !item.historicalMemory.sourceRevisionIds.every(validString))) ||
+    (item.historicalMemory.gapCountVerified !== undefined &&
+      typeof item.historicalMemory.gapCountVerified !== 'boolean') ||
+    (item.historicalMemory.correctionCountVerified !== undefined &&
+      typeof item.historicalMemory.correctionCountVerified !== 'boolean')
   )
     return false
   if (
@@ -217,6 +283,7 @@ function isSnapshot(value: unknown): value is FinanceObservationSnapshot {
       validString(instrument.session) &&
       validString(instrument.quality) &&
       validString(instrument.dataKind) &&
+      isStoredEvidence(instrument.storedEvidence) &&
       Array.isArray(instrument.history) &&
       instrument.history.length <= MAX_HISTORY_POINTS &&
       instrument.history.every(

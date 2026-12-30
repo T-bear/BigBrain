@@ -281,16 +281,20 @@ internal sealed partial class EodhdMarketMemory
         return value is null || DateOnly.FromDateTime(DateTimeOffset.Parse(value, CultureInfo.InvariantCulture).UtcDateTime) < utcDate;
     }
 
-    internal FinanceObservationSnapshot Snapshot(bool enabled, bool configured, bool accountActive)
+    internal FinanceObservationSnapshot Snapshot(bool enabled, bool configured, bool accountActive,
+        DateTimeOffset? evaluatedAtUtc = null, FinanceCadenceOptions? cadence = null)
     {
         using var connection = new SqliteConnection(ConnectionString); connection.Open();
         using var transaction = connection.BeginTransaction(deferred: true);
         var retention = Retention(connection, accountActive);
-        var rows = new List<(string Instrument, string Symbol, DateOnly Date, decimal Close, DateTimeOffset Acquired, string Revision)>();
+        var now = (evaluatedAtUtc ?? DateTimeOffset.UtcNow).ToUniversalTime();
+        var expected = FinanceEodhdAcquisitionCycle.TargetSession(now, (cadence ?? new()).ProviderWindowStartUtcHour);
+        var rows = new List<(string Instrument, string Symbol, DateOnly Date, decimal Close,
+            DateTimeOffset Acquired, string Revision, string Provider, string Product, string Policy)>();
         using (var command = connection.CreateCommand())
         {
             command.CommandText = """
-                SELECT o.instrument_id,o.symbol,o.session_date,o.close,o.acquired_utc,o.revision_id
+                SELECT o.instrument_id,o.symbol,o.session_date,o.close,o.acquired_utc,o.revision_id,o.provider,o.product,o.policy
                 FROM (SELECT DISTINCT instrument_id,session_date FROM observations) AS keys
                 JOIN observations AS o ON o.rowid=(
                   SELECT latest.rowid FROM observations AS latest
@@ -300,7 +304,7 @@ internal sealed partial class EodhdMarketMemory
                 """;
             using var reader = command.ExecuteReader();
             while (reader.Read()) rows.Add((reader.GetString(0), reader.GetString(1), DateOnly.Parse(reader.GetString(2), CultureInfo.InvariantCulture),
-                decimal.Parse(reader.GetString(3), CultureInfo.InvariantCulture), DateTimeOffset.Parse(reader.GetString(4), CultureInfo.InvariantCulture), reader.GetString(5)));
+                decimal.Parse(reader.GetString(3), CultureInfo.InvariantCulture), DateTimeOffset.Parse(reader.GetString(4), CultureInfo.InvariantCulture), reader.GetString(5), reader.GetString(6), reader.GetString(7), reader.GetString(8)));
         }
         var canUse = enabled && configured && accountActive && retention.State == FinanceRetentionState.Active;
         var watchlist = EodhdCatalog.Watchlist.Select(instrument =>
@@ -308,25 +312,46 @@ internal sealed partial class EodhdMarketMemory
             var values = rows.Where(value => value.Instrument == instrument.InstrumentId).OrderBy(value => value.Date).ToArray();
             var last = values.LastOrDefault(); var previous = values.Length > 1 ? values[^2] : default;
             decimal? change = values.Length > 1 && previous.Close != 0 ? (last.Close - previous.Close) / previous.Close * 100 : null;
+            var freshness = values.Length == 0 || last.Acquired > now || !UsMarketCalendar.IsSession(last.Date)
+                || last.Date > DateOnly.FromDateTime(now.UtcDateTime) ? ObservationFreshnessState.Unavailable
+                : last.Date < expected ? ObservationFreshnessState.Stale
+                : last.Date == expected ? ObservationFreshnessState.Current : ObservationFreshnessState.Delayed;
+            var sources = values.GroupBy(value => (value.Provider, value.Product, value.Policy, value.Revision))
+                .OrderBy(group => group.Key.Provider, StringComparer.Ordinal).ThenBy(group => group.Key.Product, StringComparer.Ordinal)
+                .ThenBy(group => group.Key.Policy, StringComparer.Ordinal).ThenBy(group => group.Key.Revision, StringComparer.Ordinal)
+                .Select(group => new FinanceStoredSourceRevision(group.Key.Provider, group.Key.Product, group.Key.Policy,
+                    group.Key.Revision, group.Count())).ToArray();
+            var evidence = new FinanceInstrumentStoredEvidence(values.Length == 0 ? null : values[0].Date,
+                values.Length == 0 ? null : last.Date, values.Length,
+                values.Length == 0 ? null : values.Max(value => value.Acquired), values.Length == 0 ? null : last.Revision,
+                sources, "UNKNOWN", null, null, expected, UsMarketCalendar.Version);
             return new FinanceInstrumentObservation(instrument.InstrumentId, instrument.Symbol, instrument.Name,
                 values.Length == 0 ? null : last.Close, values.Length == 0 ? null : "USD", change,
                 values.Length == 0 ? null : new DateTimeOffset(last.Date.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero),
-                values.Length == 0 ? ObservationFreshnessState.Unavailable : ObservationFreshnessState.Delayed,
-                ObservationSessionState.Closed, values.Length == 0 ? ObservationQualityState.Unknown : ObservationQualityState.Good,
+                freshness, freshness == ObservationFreshnessState.Unavailable ? ObservationSessionState.Unknown : ObservationSessionState.Closed,
+                values.Length == 0 ? ObservationQualityState.Unknown
+                    : freshness == ObservationFreshnessState.Unavailable ? ObservationQualityState.Warning : ObservationQualityState.Good,
                 values.Length == 0 ? ObservationDataKind.None : ObservationDataKind.Real,
-                values.TakeLast(260).Select(value => new FinanceChartPoint(new DateTimeOffset(value.Date.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero), value.Close, false)).ToArray());
+                values.TakeLast(260).Select(value => new FinanceChartPoint(new DateTimeOffset(value.Date.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero), value.Close, false)).ToArray(), evidence);
         }).ToArray();
         var hasData = rows.Count > 0; var latest = rows.Count == 0 ? (DateTimeOffset?)null : rows.Max(value => value.Acquired);
-        var latestRevision = rows.LastOrDefault().Revision;
-        return new FinanceObservationSnapshot(DateTimeOffset.UtcNow,
+        var revisions = rows.Select(value => value.Revision).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
+        var providers = rows.Select(value => value.Provider).Distinct(StringComparer.Ordinal).ToArray();
+        var products = rows.Select(value => value.Product).Distinct(StringComparer.Ordinal).ToArray();
+        var policies = rows.Select(value => value.Policy).Distinct(StringComparer.Ordinal).ToArray();
+        return new FinanceObservationSnapshot(now,
             new(FinanceOperatingMode.Research, false, false, false, canUse, canUse),
             new(configured ? MarketDataProviderState.Authorized : MarketDataProviderState.Candidate, "EODHD Free",
-                _options.EntitlementEndsAtUtc is { } end && end <= DateTimeOffset.UtcNow ? EntitlementState.Expired : EntitlementState.Authorized,
+                _options.EntitlementEndsAtUtc is { } end && end <= now ? EntitlementState.Expired : EntitlementState.Authorized,
                 "EODHD FREE PERSONAL RESEARCH", configured ? "Credential configured; EOD-only read path." : "Free API key missing; provider disabled.",
                 "ownerAcceptedPersonalResearch"), latest, hasData ? ObservationDataKind.Real : ObservationDataKind.None, watchlist,
-            new(rows.Count, latestRevision, null, rows.Count == 0 ? null : rows.Min(value => value.Date), rows.Count == 0 ? null : rows.Max(value => value.Date), latest,
-                0, 0, hasData ? HistoricalPersistenceState.Durable : HistoricalPersistenceState.NotConfigured, Provider, Product, Policy,
-                "eodhd:eod-json;raw-ohlc;split-adjusted-volume"), retention);
+            new(rows.Count, revisions.Length == 1 ? revisions[0] : null, null, rows.Count == 0 ? null : rows.Min(value => value.Date), rows.Count == 0 ? null : rows.Max(value => value.Date), latest,
+                0, 0, hasData ? HistoricalPersistenceState.Durable : HistoricalPersistenceState.NotConfigured,
+                providers.Length == 0 ? Provider : providers.Length == 1 ? providers[0] : "Mixed",
+                products.Length == 0 ? Product : products.Length == 1 ? products[0] : "Mixed",
+                policies.Length == 0 ? Policy : policies.Length == 1 ? policies[0] : "Mixed",
+                "Stored canonical observations; per-instrument sources in storedEvidence; session coverage and corrections not verified.",
+                revisions), retention);
     }
 
     internal EodhdDeletionPreview PreviewDeletion()
@@ -470,9 +495,10 @@ internal sealed class EodhdAcquisitionWorker(EodhdFinanceOptions options, EodhdM
     }
 }
 
-internal sealed class EodhdFinanceObservationReader(EodhdFinanceOptions options, EodhdMarketMemory memory) : IFinanceObservationReader
+internal sealed class EodhdFinanceObservationReader(EodhdFinanceOptions options, EodhdMarketMemory memory,
+    FinanceCadenceOptions? cadence = null) : IFinanceObservationReader
 {
-    public FinanceObservationSnapshot GetSnapshot() => memory.Snapshot(options.Enabled, !string.IsNullOrWhiteSpace(options.ApiToken), options.AccountActive);
+    public FinanceObservationSnapshot GetSnapshot() => memory.Snapshot(options.Enabled, !string.IsNullOrWhiteSpace(options.ApiToken), options.AccountActive, cadence: cadence);
 }
 
 internal static class EodhdMaintenanceCommand

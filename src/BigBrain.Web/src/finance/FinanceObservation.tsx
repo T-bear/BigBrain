@@ -182,7 +182,7 @@ function FinanceDataCoverage({ snapshot, stale }: { snapshot: FinanceObservation
         </div>
         <div>
           <dt>Rapporterade gap i minnet</dt>
-          <dd>{memory.gapCount} · fullständighet ej verifierad</dd>
+          <dd>{memory.gapCountVerified === true ? memory.gapCount : 'Okänt'} · fullständighet ej verifierad</dd>
         </div>
       </dl>
       <p className="muted">
@@ -208,6 +208,24 @@ function FinanceDataCoverage({ snapshot, stale }: { snapshot: FinanceObservation
               <span>{item.price === null ? 'Prisobservation saknas' : 'Prisobservation finns'}</span>
               <small>Observationstid: {item.observedAtUtc ? formatTime(item.observedAtUtc) : 'Saknas'}</small>
               <small>Rapporterad aktualitet: {label(item.freshness)}</small>
+              {item.storedEvidence && (
+                <>
+                  <small>
+                    Lagrade datum: {item.storedEvidence.coverageFrom ?? 'Saknas'} –{' '}
+                    {item.storedEvidence.coverageTo ?? 'Saknas'}
+                    {' · '}
+                    {item.storedEvidence.observationCount} lagrade datumrader / {item.history.length} diagramspunkter
+                  </small>
+                  <small>
+                    Källa / produkt:{' '}
+                    {[
+                      ...new Set(item.storedEvidence.sources.map(source => `${source.provider} / ${source.product}`)),
+                    ].join(', ') || 'Saknas'}
+                  </small>
+                  <small>Senaste prisrevision: {item.storedEvidence.latestPriceRevisionId ?? 'Okänd'}</small>
+                  <small>Sessionstäckning och korrigeringsantal: ej verifierat</small>
+                </>
+              )}
               <small>
                 Session: {label(item.session)} · kvalitet: {label(item.quality)}
               </small>
@@ -1382,8 +1400,8 @@ export function FinanceObservation({
                 <dd>{memory.observationCount}</dd>
               </div>
               <div>
-                <dt>Aktiv revision</dt>
-                <dd>{memory.activeRevisionId ?? 'Ingen'}</dd>
+                <dt>Källrevisioner i lagrade rader</dt>
+                <dd>{memory.sourceRevisionIds?.join(', ') || memory.activeRevisionId || 'Okända'}</dd>
               </div>
               <div>
                 <dt>Täckning</dt>
@@ -1398,7 +1416,8 @@ export function FinanceObservation({
               <div>
                 <dt>Gap / korrigeringar</dt>
                 <dd>
-                  {memory.gapCount} / {memory.correctionCount}
+                  {memory.gapCountVerified === true ? memory.gapCount : 'Okänt'} /{' '}
+                  {memory.correctionCountVerified === true ? memory.correctionCount : 'Okänt'}
                 </dd>
               </div>
               <div>
