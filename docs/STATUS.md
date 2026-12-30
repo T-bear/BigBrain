@@ -10,45 +10,70 @@ Deployment och manuell acceptans kräver separat evidens. Följande ändrar inga
 [aktiv recovery](operations/codex-recovery.md) behåller sina respektive ansvar.
 Alla tidigare statusförlopp finns i [historikarkivet](history/status-before-doc-2a-20261024.md).
 
-## Finance — accepted maintenance boundary; production decision pending, 2026-12-28
+## Finance — #179/#177 verified; #178 merged, runtime pending
 
-PR #181 is independently architecture-approved for exact candidate
-5b9b240ddd1bdccad82ba2ad0d0d397561b84247 and tree
-848a8a1dd47894c55d8f36c29ab6506fccb65f43. It merged as main
-a7449e9c38b6820c8cbbd606c829df31511f5a29 with the same tree.
-Candidate CI 52294146251 and exact main CI 52297590463 passed;
-the deployment suite reports 443 PASS and three existing SKIP.
-Initial terminal absence rejects before mutations and leaves the incumbent running;
-terminal loss after verified stop leaves MANUAL_REVIEW_REQUIRED with no automatic
-restart of the old API or research. Receipt, history, lease and start-barrier
-conditions remain binding. This is accepted runner behavior, not a deployment.
+The owner-approved #179 maintenance is complete. Root closure receipt SHA-256
+6226118f5d04b4f13bddceea1c4f1bdb22fcce585f178401e119dad7dfc4ab81 verified
+native schema 99, unchanged 17-row research history, zero leases and empty native
+Ledger/finite/recurring authority. The FRED aggregate remained 58,268 rows across
+three revisions. Only the two temporary start controls and original enabled state
+were restored, with no service start. The earlier failed/no-job unit state and
+historical UNKNOWN remain; no boot-start test or new full FRED value-fingerprint
+comparison is claimed. [Maintenance evidence #180](https://github.com/T-bear/BigBrain/pull/180).
 
-[PR #180](https://github.com/T-bear/BigBrain/pull/180) holds the consolidated
-#179 production-window decision. The owner separately approved that bounded window
-on 2026-12-28, conditional on a named operator with a connected local terminal and
-working sudo before work begins. The actual operator prechecks and window evidence
-are recorded in #180; acceptance of this documentation does not satisfy those gates.
-Production services, lease and SQLite files were not changed during preparation. The proposed release remains bound to
-the accepted a7449e9 artifact; this documentation-only follow-up does not replace it.
-[Contract and operational limits](operations/deployment/README.md#finance-179--bounded-scientific-maintenance-checkpoint-2026-12-28).
+#177 is merged and delivered on application revision
+376d19ed51a1ae6a152ed5bf9bb5bfa35021b36e, tree
+ee672e728992bc5bcc8a75f24ebb94476fa044f2; exact main CI 52590408962 passed
+following independent exact-candidate review. Ordinary STANDARD returned PASS
+on 2026-12-29, preserving Web and scheduler. The healthy API image is
+sha256:95ba15ec3a0abde0ee63c62ceeae8b9594e92759663ba65834fc17491e87f56a;
+its compiled revision is 376d19e. Native identity was rechecked on 2026-12-30
+with the same image and start time.
 
-PR #177 candidate e1fc73d5120ee9cb5863755ebb12522b9871ff14,
-tree 44ce06eb3efd500b9ca35e23f277ceb88cbab5e6, passed exact CI 52343546948
-(all six jobs). Its source-only plan expects a7449e9 as predecessor; that
-predecessor is NOT_VERIFIED in service. #177 remains unmerged and held behind
-actual #179 runtime verification. #178 retains its own release dependencies.
+Seven pinned GovInfo inputs were admitted by the native importer with the same
+canonical identities as their qualified packages: summer/late 2014, Q1/mid/October
+2015, 2016 continuity and wiki 2015–2016. These packs contain 1,118 observation
+versions; no whole-database net-growth claim is made. Explicit runtime WIKI
+selections match the qualified classifications. The joined wiki 2015–2016 selector
+classifies 289 of 305 returns, retaining 16 UNKNOWN. Rates and curve remain UNKNOWN.
+The selector excludes held Google results; all 18 current source holds, saved
+checksums, FRED passivation, authentication denial and RESEARCH / 0 SEK / NONE were
+verified. The runtime proof is SHA-256
+37eb10caa77058b280922bcb9eb7aa1fcfd5b2d1649565f5d8568b0c32c09c0f.
+No catalog-wide runtime analysis, LIVE, PAPER, broker or Learning Ledger activation
+was performed. [Release evidence #177](https://github.com/T-bear/BigBrain/pull/177).
 
-PR #145 remains source-only at a242b9f; its existing full isolated recovery and
-same-store rollback proofs retain their exact-input scope. Bounded checks on the
-old qualified copy now cover 22 additional native relationships, feature-header
-source lists, risk/robustness lineage and catalog key coverage. Twenty-four
-retained shadow predictions lacking feature membership are already Invalidated;
-no relinking or deletion occurred. A native backtest-header scan hit its five-second
-budget and remains NOT_VERIFIED. Complete reference coverage, all-field parity,
-final stopped reconciliation and separately approved production cutover remain open.
-[Exact scope and limitations](operations/backup-restore/README.md#qualified-application-reference-evidence--2026-12-28).
-Finance remains RESEARCH / 0 SEK / NONE, all 34 requirements and eight Data Foundation
-DoD points preserved. Phase 3 remains open; no dependent phase or PAPER was activated.
+#178 is MERGED as main b7927246951b601221cdcc7b6fd98a7903f55ef7. Its single
+defensive API input is bound to the actual #177 application/GovInfo receipt chain
+and rejects journal paths inside configured backup/restore staging as well as
+existing Finance/lifecycle exclusions. Runtime settings remain empty. Deployment
+and runtime verification are still pending in this checkpoint; the observed API
+remains #177. Real protected-journal custody, complete restore-set exclusion and
+model timing remain separate activation checks. No journal, grant or learning mode
+is enabled by this source correction.
+
+#145 remains source-only at a242b9f. The existing full isolated schema-99 recovery,
+schema-100 migration/reopen, committed-WAL and same-store binary-rollback proofs
+retain their exact-input scope. Two bounded all-field comparisons now match 34
+small OLD-input tables (358 rows, 229 columns); the old isolated two-counter pair
+also matches. Earlier native-reference/header and catalog-key evidence remains
+credited. Twenty-four retained shadow predictions lacking feature membership are
+already Invalidated; none were relinked or deleted. The interrupted five-second
+native backtest-header scan remains NOT_VERIFIED. Complete all-table/JSON lineage,
+large result archives, current deltas and final stopped reconciliation remain open.
+[Exact input/evidence scope](operations/backup-restore/README.md#qualified-old-input-field-and-counter-comparisons--2026-12-29).
+
+The final qualified projection must include all seven admitted #177 vintages,
+including Q1 revision bls-govinfo-170137cc481dd9ab. Its older fixture-specific
+exclusion applies only to the old reconstruction. The mixed original, passivated
+FRED and PR139 originals remain in place. The approved narrow BB-090 exception is
+preserved; #145 production cutover, Learning Ledger activation, Google removal and
+PAPER retain their separate owner decisions. All 34 product requirements and all
+eight original Data Foundation DoD points are unchanged. Their
+[original wording and bounded evidence assessment](operations/backup-restore/README.md#original-data-foundation-dod--owner-order-2026-12-03)
+are preserved; the criteria apply to this data-foundation delivery, not all of
+Finance. Phase 3 remains open; no dependent phase is closed or activated by these
+deliveries.
 
 ## Finance — Data Foundation verification, 2026-12-16
 

@@ -705,3 +705,243 @@ STANDARD backup excludes the Finance volume and rejects a production schema
 change. The source-only plan in #145 therefore remains ineligible for
 production execution. Preserve the existing recovery evidence and keep
 both live operations open until each has a permitted, verified recovery path.
+
+### GovInfo BLS summer and early autumn 2014 vintages
+
+The explicit `summer-2014` pack adds 104 observations in the seasonally
+adjusted all-items CPI-U and all civilian workers' unemployment rate. PDF
+layout and coordinate extraction independently matched each value. The
+full-document PDF digests match GovInfo PREMIS. The contemporaneous
+ingestion date also matches MODS. PREMIS records an October 2022 access
+reprocessing event for these issues, as it does for the previously
+admitted May issue. The current PDF fixity and the archive ingestion dates
+are recorded separately. [BLS rights](https://www.bls.gov/bls/linksite.htm)
+· [GovInfo rights](https://www.govinfo.gov/about/policies)
+
+| Issue | Data as of | PREMIS ingestion | First eligible boundary UTC | PDF SHA-256 |
+| --- | --- | --- | --- | --- |
+| [June](https://www.govinfo.gov/metadata/pkg/ECONI-2014-06/premis.xml) | 2014-07-03 | 2014-07-10 | 2014-07-11 04:00 | `22ad1fbfcbfa1f4b898737e0e2aaa2eb636f2c84e14a6c88a76561473d192ad3` |
+| [July](https://www.govinfo.gov/metadata/pkg/ECONI-2014-07/premis.xml) | 2014-08-05 | 2014-08-08 | 2014-08-09 04:00 | `e8c96a8e318708a9f663a937f9a6925821b02647ffb3197ef3a461c2b47ee3de` |
+| [August](https://www.govinfo.gov/metadata/pkg/ECONI-2014-08/premis.xml) | 2014-09-05 | 2014-09-11 | 2014-09-12 04:00 | `212055efa1bad14de8c8f2db153e223f2839cb1ccd74e23ed2c0cc7b0c33c3da` |
+| [September](https://www.govinfo.gov/metadata/pkg/ECONI-2014-09/premis.xml) | 2014-10-03 | 2014-10-09 | 2014-10-10 04:00 | `1c5e5c985228a8ac329d29baef612d51e4cb8ccdb51ab17723b4775029e74f76` |
+
+The normalized digest is
+`54c8b9ff451adf0be5f6656df304a67217a796f110423e30d2c6b14eb6f0e9bb`.
+Each session uses the one-month freshness limit of its latest eligible issue.
+The first boundary, gaps between issues and cutoff after the last eligible
+issue keep their unknown classifications. The three earlier pack selectors
+and their existing persisted identities retain their separate scope.
+
+### Bounded late-2014 BLS archive evidence — 2026-12-26
+
+The explicit `late-2014` pack adds 78 observations from the seasonally adjusted
+all-items CPI-U and all civilian workers' unemployment tables. PDF layout and
+coordinate extraction independently matched all values. Full-document SHA-256
+matches GovInfo PREMIS. The contemporaneous ingestion date matches MODS.
+PREMIS separately records an October 2022 access reprocessing event for
+each issue. The January 2015 boundary protects the published December
+unemployment revisions. [BLS rights](https://www.bls.gov/bls/linksite.htm)
+· [GovInfo rights](https://www.govinfo.gov/about/policies)
+
+| Issue | Data as of | PREMIS ingestion | First eligible boundary UTC | PDF SHA-256 |
+| --- | --- | --- | --- | --- |
+| [October](https://www.govinfo.gov/metadata/pkg/ECONI-2014-10/premis.xml) | 2014-11-07 | 2014-11-14 | 2014-11-15 05:00 | `bb212cebf1f8b02c4c69bc20ed2c1bae52b8fe3a5fb7e492ed3f070b302aaee1` |
+| [November](https://www.govinfo.gov/metadata/pkg/ECONI-2014-11/premis.xml) | 2014-12-05 | 2014-12-10 | 2014-12-11 05:00 | `cf3745702576dc1bcfe2de3c7d67f87a45bf1b3415def002bbce7fb302a48994` |
+| [December](https://www.govinfo.gov/metadata/pkg/ECONI-2014-12/premis.xml) | 2015-01-09 | 2015-01-14 | 2015-01-15 05:00 | `af9ddf172a773ae74fbde4e664e315241da7940f084251d6f38b0ab31be86fd8` |
+
+The normalized digest is
+`d01a63cb890bb03e7a50bc92adce26c14b80c4d239a3fcf099afd18fc942acb3`.
+Two isolated imports returned `bls-govinfo-d43ccc82e300220a` with 78 rows
+and preserved the original acquisition time. The owner-only recovery
+package `bls-govinfo-late-2014-d01a63cb890bb03e` passed isolated SQLite
+schema 99 restoration and exact row comparison. The authenticated read
+classified 58 of 377 returns in WIKI `backtest-f2afb968f911583a` as low
+inflation and improving labor. The other 319 kept unknown inflation and
+labor, and rates and yield curve were unknown throughout. The original
+backtest checksum matched and the archive was unchanged. Each issue starts
+after its own ingestion with the same one-month freshness bound. Existing
+pack identities remain independent and FRED remains passivated.
+
+### Bounded first-quarter 2015 BLS archive evidence — 2026-12-26
+
+The explicit `q1-2015` pack adds 78 seasonal CPI-U and all civilian
+workers' unemployment observations. Full-document SHA-256 matched the
+GovInfo PREMIS records and the ingestion dates matched MODS. PDF layout
+and coordinate extraction independently matched every selected value.
+The first eligible cutoff is the next New York midnight after ingestion.
+
+| Issue | Data as of | PREMIS ingestion | First eligible boundary UTC | PDF SHA-256 |
+| --- | --- | --- | --- | --- |
+| [January](https://www.govinfo.gov/metadata/pkg/ECONI-2015-01/premis.xml) | 2015-02-06 | 2015-02-13 | 2015-02-14 05:00 | `44d407d9f4ac9828903c65407e326319c6e8060480f13b08aa1a9364a328322d` |
+| [February](https://www.govinfo.gov/metadata/pkg/ECONI-2015-02/premis.xml) | 2015-03-06 | 2015-03-11 | 2015-03-12 04:00 | `9efdc2db9e1a21a58b20365ad4d50620afbe225ad16321f3f1d1728db07bfcca` |
+| [March](https://www.govinfo.gov/metadata/pkg/ECONI-2015-03/premis.xml) | 2015-04-03 | 2015-04-09 | 2015-04-10 04:00 | `e125f5e9a34641d70d2c143e692a06959daf8f8fb862e2e847aa47ec5b44c6ba` |
+
+The normalized digest is
+`1aa58c3b87f73d32b33b5ce80ce2ab5d3cd8c82ba8f9e6b4c946bba86d32443e`.
+Two isolated imports returned `bls-govinfo-170137cc481dd9ab` with the original
+acquisition time. The owner-only recovery package
+`bls-govinfo-q1-2015-1aa58c3b87f73d32` passed exact row readback from
+schema 99. The authenticated WIKI analysis preserved the original backtest
+checksum. Of 377 returns, 20 were low inflation and improving labor,
+38 low inflation and stable labor, and 319 stayed unknown. Rates and curve
+remained unknown. The other archive selectors retain their prior identities.
+
+
+### Bounded mid-2015 BLS archive evidence — 2026-12-26
+
+The explicit `mid-2015` pack adds 156 CPI-U and all civilian workers'
+unemployment observations. The PDF SHA-256 matched PREMIS, original
+ingestion dates matched MODS, and PDF layout and coordinates matched all
+selected seasonal observations. The archive cutoff remains the next New
+York midnight after ingestion, with the established one-month freshness
+limit and no fallback when an issue is unavailable.
+
+| Issue | Data as of | PREMIS ingestion | First eligible boundary UTC | PDF SHA-256 |
+| --- | --- | --- | --- | --- |
+| [ECONI-2015-04](https://www.govinfo.gov/metadata/pkg/ECONI-2015-04/premis.xml) | 2015-05-08 | 2015-05-13 | 2015-05-14T04:00:00+00:00 | `6d64ce73f787303291ebe7bf39c424c9b949bf19c8dd198a20455a50e8fc3990` |
+| [ECONI-2015-05](https://www.govinfo.gov/metadata/pkg/ECONI-2015-05/premis.xml) | 2015-06-05 | 2015-06-11 | 2015-06-12T04:00:00+00:00 | `9698368b5417546396356389dba3cd2e4a0a5d271c764f4e66a50e8024914abb` |
+| [ECONI-2015-06](https://www.govinfo.gov/metadata/pkg/ECONI-2015-06/premis.xml) | 2015-07-02 | 2015-07-09 | 2015-07-10T04:00:00+00:00 | `d854bfb9d4fe81b64857f8ab7ff78f7f424e7d497fe2fe5cad45d7f3f331b9bf` |
+| [ECONI-2015-07](https://www.govinfo.gov/metadata/pkg/ECONI-2015-07/premis.xml) | 2015-08-07 | 2015-08-13 | 2015-08-14T04:00:00+00:00 | `efc06f5af10c89ada94472e3c4f237ea5549e4de99b9b4bc6b1461552bdfad94` |
+| [ECONI-2015-08](https://www.govinfo.gov/metadata/pkg/ECONI-2015-08/premis.xml) | 2015-09-04 | 2015-09-14 | 2015-09-15T04:00:00+00:00 | `90125747b53ea66a5646c8526f5d4d9dacecb851da8e9a462b09d07f9b055181` |
+| [ECONI-2015-09](https://www.govinfo.gov/metadata/pkg/ECONI-2015-09/premis.xml) | 2015-10-02 | 2015-10-08 | 2015-10-09T04:00:00+00:00 | `bbe0e9966c41b251b5db5a038effcf4fa716d14ea32fc29a5467b16c3d112436` |
+
+The normalized digest is
+`9f939e0ed732a80c33f4bbdf061a4252fcb38202683f5fca430385149ffba6fd`.
+Exact isolated import and restart readback preserved revision
+`bls-govinfo-3cfd3eac49e5b976` and the original acquisition time.
+Owner-only package `bls-govinfo-mid-2015-9f939e0ed732a80c` passed
+isolated schema 99 recovery. Authenticated WIKI readback kept the
+original result checksum. The selected pack classified 55 returns as
+low inflation and improving labor and 40 as low inflation and stable
+labor. 282 stayed unknown and rate and curve classifications remained
+unknown. Existing packs retain their original identities.
+
+### Bounded October 2015 BLS archive evidence — 2026-12-26
+
+The explicit `oct-2015` pack adds 26 seasonal CPI-U and all civilian
+workers' unemployment observations. ECONI-2015-10 includes data available
+as of 2015-11-06. GovInfo PREMIS ingestion and MODS record creation both
+date to 2015-11-12. The first eligible boundary is 2015-11-13 05:00 UTC.
+PDF layout and coordinates matched all 26 values. Its SHA-256
+`301000f241435f303b8922aef371af52e307115ff8cf0d0a6dc7b3141ebf5324`
+matched the recorded full-document PREMIS checksum.
+[October PREMIS](https://www.govinfo.gov/metadata/pkg/ECONI-2015-10/premis.xml)
+
+The normalized digest is
+`16428ed0ee57df3e8d1f5595cedf84e30269e68dec1c58daf9cda3adac61a44a`.
+The native import preserved the original acquisition on repeat and
+returned `bls-govinfo-e7115146328f2567`. Protected package
+`bls-govinfo-oct-2015-16428ed0ee57df3e` passed isolated schema 99
+readback. The authenticated WIKI analysis for `backtest-b8b6e17b485cf703`
+kept its original checksum. Of 305 returns, 20 were low inflation and
+improving labor while 285 remained unknown. Rate and curve classifications
+remained unknown. The existing per-issue cutoff and freshness cap preserve
+unknown states outside the approved window.
+
+
+### Bounded March–December 2016 BLS archive evidence — 2026-12-26
+
+The explicit `2016-continuity` pack adds 260 CPI-U and all civilian
+workers' unemployment observations. Full-document SHA-256 matched PREMIS,
+ingestion dates matched MODS, and PDF layout and coordinates matched every
+selected seasonal observation. Each issue's exact identity, source URL and
+publication boundary are pinned in the normalized artifact. The one-month
+freshness rule keeps the archive's publication gaps visible.
+
+| Issue | Data as of | PREMIS ingestion | First eligible boundary UTC | PDF SHA-256 |
+| --- | --- | --- | --- | --- |
+| [ECONI-2016-02](https://www.govinfo.gov/metadata/pkg/ECONI-2016-02/premis.xml) | 2016-03-04 | 2016-03-10 | 2016-03-11T05:00:00+00:00 | `e6162eec80f9432ac06a3679050515e9da8d8f7dca4cc94ecd45d9af75816185` |
+| [ECONI-2016-03](https://www.govinfo.gov/metadata/pkg/ECONI-2016-03/premis.xml) | 2016-04-04 | 2016-04-07 | 2016-04-08T04:00:00+00:00 | `9848dea895d8d66fa02c1ccf655ddf489a050e3c6954f6f73d55a1a38e051f6f` |
+| [ECONI-2016-04](https://www.govinfo.gov/metadata/pkg/ECONI-2016-04/premis.xml) | 2016-05-06 | 2016-05-11 | 2016-05-12T04:00:00+00:00 | `6ea9516b7eac275a1c9b03e6db1d255b7b87deefb8b5f581366e4de42f0dd112` |
+| [ECONI-2016-05](https://www.govinfo.gov/metadata/pkg/ECONI-2016-05/premis.xml) | 2016-06-03 | 2016-06-08 | 2016-06-09T04:00:00+00:00 | `74e690daa12e45e6df0ff8188cf2c4f3cb07fa664766b859efd95f7e69e6c123` |
+| [ECONI-2016-06](https://www.govinfo.gov/metadata/pkg/ECONI-2016-06/premis.xml) | 2016-07-08 | 2016-07-13 | 2016-07-14T04:00:00+00:00 | `764cb9e75726f6cbbad2aef5a76f03f71fe1ad5861fbb8633471711b8674bcbd` |
+| [ECONI-2016-07](https://www.govinfo.gov/metadata/pkg/ECONI-2016-07/premis.xml) | 2016-08-05 | 2016-08-11 | 2016-08-12T04:00:00+00:00 | `3eedc8f4a478a91820333feb9a958ac661a5453c5ef0be8d392a1b4a84602d27` |
+| [ECONI-2016-08](https://www.govinfo.gov/metadata/pkg/ECONI-2016-08/premis.xml) | 2016-09-02 | 2016-09-12 | 2016-09-13T04:00:00+00:00 | `309946fa23c1ccc419d69ecf858737389cf502ff7f86b1a02779182833ccc5ce` |
+| [ECONI-2016-09](https://www.govinfo.gov/metadata/pkg/ECONI-2016-09/premis.xml) | 2016-10-07 | 2016-10-14 | 2016-10-15T04:00:00+00:00 | `7cae4515ca6344ab859904a96ab3bb417b69fe0d896e31b69d39b952b6cd0ef1` |
+| [ECONI-2016-10](https://www.govinfo.gov/metadata/pkg/ECONI-2016-10/premis.xml) | 2016-11-04 | 2016-11-09 | 2016-11-10T05:00:00+00:00 | `51f5bc36bfe3ab55e0760d012656531f874143ed8f2044353db5f8a943be6d01` |
+| [ECONI-2016-11](https://www.govinfo.gov/metadata/pkg/ECONI-2016-11/premis.xml) | 2016-12-06 | 2016-12-12 | 2016-12-13T05:00:00+00:00 | `f828e7dab32637a8cb1b12aa0ec8219fb8f7e45e06df9be33dc9b1135f94f142` |
+
+The normalized digest is
+`4550765521483bc138cc2fb62d083b5a4dad60edb98bf7792dc9b28e97b3e2f2`.
+The native import preserved acquisition time on repeat and returned
+`bls-govinfo-da2d1234d0eb8b68`. Package
+`bls-govinfo-2016-continuity-4550765521483bc1` passed exact isolated
+schema 99 restoration. The authenticated WIKI replay
+`backtest-b8b6e17b485cf703` retained its checksum. The selected pack
+classified 189 of 305 returns with low inflation and improving (26),
+stable (140) or deteriorating (23) labor. The other 116 remained unknown.
+Rates and yield curve were unknown throughout.
+
+Across the existing and candidate selectors, a read-only date comparison
+found archival availability windows for 356 of 378 sessions in the
+earlier WIKI replay and 295 of 306 in the later replay. The remaining
+eleven later sessions fall before the November 2015 archive boundary or
+inside documented 2016 publication gaps. This measures source coverage
+across distinct selectors. Each authenticated classification still
+selects a single vintage pack.
+
+### Explicit GovInfo selection for the 306-session WIKI replay
+
+The optional `wiki-2015-2016` pack combines the 16 already qualified
+August 2015 through November 2016 issues from `mid-2015`,
+`oct-2015`, `2015-2016` and `2016-continuity`. Its normalized SHA-256 is
+`90593749ec29b86558a718de7bcb64907ad5b2f5d095146cdeb371d2a7c48c5d`.
+Every source issue retains its published values, PDF checksum, original
+archive date and conservative publication boundary. This selection uses
+per-vintage freshness, including within the legacy default's winter
+interval. Earlier selectors and revisions remain available unchanged.
+
+Repeat import returned native revision `bls-govinfo-9b69f0737976c8ae`
+with the same acquisition time. Protected archive
+`bls-govinfo-wiki-2015-2016-90593749ec29b865` passed isolated schema-99
+readback, schema-100 migration and two starts with #145 candidate
+`aed9274`, and independent schema-99 restoration. All 416 observations
+and the native candidate and revision matched.
+
+The authenticated isolated regime analysis preserved
+`backtest-b8b6e17b485cf703` and its saved checksum. It classified 289 of
+305 returns as low inflation and improving (69), stable (197) or
+deteriorating (23) labor. The other 16 remained unknown. Rates and yield
+curve remained unknown throughout. FRED was passivated, unauthenticated
+access returned 401, and no strategy decision or production state changed.
+
+### Summer GovInfo — accepted #179 source binding, 2026-12-29
+
+The existing #177 checkpoint incorporates accepted recovery-code main
+0ec55fd11611a4d7ea445994c4290598f5f0a310, tree
+231d34a1d1258635bdb85006bf562f813eb1cc40, by a normal merge preserving history.
+The expected application predecessor remains a7449e9c38b6820c8cbbd606c829df31511f5a29
+(the accepted #179 composition with exact main CI 52297590463 PASS), because
+recovery reuses that qualified application image. The recovery-code revision is
+not a newly deployed application identity. The two API blobs are byte-identical
+to e1fc73d and published 7404f4a; existing archive, fixture and replay evidence
+remains credited to its exact scope. Google-hold source is unchanged and
+runtimeSettings remains empty. Git-only probes accept the composed source and
+reject the old candidate, a bare predecessor and new EODHD enablement.
+
+The owner-approved #179 maintenance is complete. STANDARD recovered the accepted
+application a7449e9 using recovery code0ec55fd with exact main CI52543652457 PASS.
+The healthy native compiled identity, Google direct exclusion, all18 catalog source
+holds, WIKI305-session prior checksum, saved-result preservation, FRED passivation
+and RESEARCH/0SEK/NONE are verified in service. Root closure verified native schema99,
+history17 unchanged, empty Learning Ledger/finite/recurring authority and zero lease
+rows, then restored only the original start controls without a service start.
+[Decision/evidence packet #180](https://github.com/T-bear/BigBrain/pull/180) retains
+exact receipts and abort history; historical UNKNOWN is not rewritten.
+
+#177 is delivered as actual application376d19ed51a1ae6a152ed5bf9bb5bfa35021b36e,
+with exact main CI52590408962 and STANDARD PASS. The image/native compiled
+identity match. Seven exact pinned inputs were imported with their qualified
+native identities, covering1,118 observation versions in those packs. Their
+retained schema99 package artifacts and checksums match; no new restore/copy was
+needed. Explicit runtime WIKI selectors matched the isolated classifications,
+including289 known and16 UNKNOWN returns on the305-return joined selector.
+Rates/curve remain UNKNOWN. Google direct exclusion/18source flags, saved
+checksums, FRED passivation, auth401 and RESEARCH/0SEK/NONE remain verified.
+Runtime proof SHA37eb10caa77058b280922bcb9eb7aa1fcfd5b2d1649565f5d8568b0c32c09c0f.
+
+This actual application is #178's predecessor. Its source-only defensive
+journal-path correction does not activate a journal, grant, model or PAPER.
+#145's final current projection must retain all seven admitted vintages and
+actual metadata; its old isolated Q1-fixture exclusion cannot be generalized to
+production. Older qualified snapshots and scoped restore proofs stay unchanged.

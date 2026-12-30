@@ -268,7 +268,9 @@ steps, **not authorization to execute them during implementation**:
    `cap_drop: [ALL]`, `security_opt: [no-new-privileges:true]`, existing nonroot API user and appropriate
    journal group. Set `Finance__RecurringAuthority__JournalPath`, `__EnrollmentChecksum` (sha256: prefix)
    and `__RestoreBoundaryDecision` under the same prefix. The decision attests the actual root custody
-   and restore exclusions, not just a path. Configuration alone cannot establish those facts.
+   and restore exclusions, not just a path. Configuration rejects journal paths inside the Finance
+   or lifecycle database directories and the configured backup and restore staging directories.
+   Verify the actual host mount sources and restore exclusions separately.
    The private override also passes the existing `Finance__RecurringLocalReasoner__Profile__...`
    fields/WorkerArguments indexes and scheduler options; no values/universe/grants are shipped as defaults.
 7. Under the exact deployed API UID/capabilities/mounts, with all gates still disabled and maintenance

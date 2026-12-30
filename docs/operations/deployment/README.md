@@ -1481,8 +1481,10 @@ som separat nivå-3-checkpoint innan `--execute` får användas.
 
 ## Finance #179 — bounded scientific maintenance checkpoint, 2026-12-28
 
-**IMPLEMENTED / ISOLATED VERIFICATION; independent exact-candidate review pending.**
-This implements only the missing STANDARD stop boundary specified in
+**ACCEPTED #181 APPLICATION BOUNDARY; explicit recovery checkpoint below remains under review.**
+The original boundary is accepted as main a7449e9c38b6820c8cbbd606c829df31511f5a29,
+with independently reviewed tree 848a8a1dd47894c55d8f36c29ab6506fccb65f43 and passing
+exact main CI 52297590463. This implements only the missing STANDARD stop boundary specified in
 [decision packet #180](https://github.com/T-bear/BigBrain/pull/180).
 Baseline main is `4b1a36350d3c5e27805dd37fb47a032796dd40af`.
 No production, privilege, database, source hold or service configuration was changed.
@@ -1621,3 +1623,104 @@ the terminal only after PID zero and the AWAITING boundary; the original API
 stays stopped under MANUAL_REVIEW_REQUIRED and the normal retry guard blocks.
 Both outcomes and the other 19 focused cases pass (21 total). The post-stop
 terminal check and all receipt, history, lease and production conditions remain.
+
+
+### Explicit recovery of the stopped #181 run — review checkpoint, 2026-12-28
+
+**IMPLEMENTED / ISOLATED TESTS ONLY.** The actual accepted application run reached
+its clean API stop and wrote its nonce-bound request, then entered
+MANUAL_REVIEW_REQUIRED with operation maintenance.api and a sanitized OSError.
+The original log cannot distinguish operator input failure from receipt-open
+failure; the cause remains UNKNOWN. The new ordinary boundary records separate
+operator-input and receipt operations for future diagnosis. No inferred terminal
+cause or unobserved repair is part of this checkpoint.
+
+The incumbent is stopped and may not be restarted merely to satisfy healthy
+preflight. The ordinary STANDARD path and its healthy-baseline rules remain
+unchanged. The new explicit recovery command is only for the recorded accepted
+#181 application revision a7449e9 and that exact stopped API/request:
+
+```sh
+python3 scripts/deploy-standard.py --revision ACCEPTED_RECOVERY_MAIN_SHA --finance-latency-release --finance-scientific-maintenance --resume-scientific-maintenance-run PRIVATE_RUN_NAME --execute
+```
+
+This is not authorized by publishing the command. Before production use, the
+exact recovery-code SHA/tree must pass CI and the required independent review,
+be merged, and pass exact main CI. The separately approved #179 operator window
+and all root-audit/receipt requirements still apply. The connected operator runs
+recovery only after the complete root receipt already exists; no input wait,
+polling, automatic retry or missing-receipt placeholder is used on this path.
+
+The explicit recovery argument combination is checked immediately after CLI
+argument parsing, before state or Docker access. The imported backup-helper
+entrypoint remains independent of CLI arguments. Direct synthetic helper tests
+cover both data verification and the real generic backup/manifest verification;
+separate CLI tests reject conflicting recovery flags before any state access.
+
+The recovery-code revision must be current remote main and the clean checkout.
+The application image remains the already built and qualified a7449e9 image.
+Both source revisions require their exact CI, ancestry is checked, and differences
+from a7449e9 are restricted to this deployer, its maintenance/recovery tests,
+STATUS and this runbook. The complete application composition plans must match.
+No runtime/build input, settings, API capability, provider or migration delta is
+admitted. This explicit code/application distinction does not relax git_guard
+for any ordinary release mode. Keep unrelated merges, including #183, outside
+this recovery window; they would change the guarded execution source.
+
+Recovery requires the preserved private request hash from AWAITING to match its
+file and a final MANUAL_REVIEW_REQUIRED/OSError at that exact old operation. It
+requires the same API ID/image/config/start/finish identity, PID zero and clean
+exit, the same Finance volume/device and root marker. The recorded Web and every
+other service must still match. Any other pending run blocks, except the exact
+historical manual run covered by the already accepted forward-only reconciliation.
+The correction checkpoint reuses normal STANDARD's inherited reference and
+validate_reconciliation, binding its file hash, retained original evidence,
+recorded baseline/provenance and NOT_VERIFIABLE/UNKNOWN historical status.
+It neither creates a new forward decision nor modifies an old journal. The
+current recovery run must independently pass its request/phase/stopped checks;
+a reconciliation cannot substitute for them. Pending runs and the inherited
+reconciliation are rechecked before candidate start. Any additional manual or
+in-progress run, missing reference, changed hash/evidence or misbound baseline
+blocks without automatic API/research restart. Stable regular
+single-link private metadata is read without following symlinks; duplicate JSON
+properties and changing evidence are rejected.
+
+The original source archive, Dockerfile, build/runtime receipts, configuration,
+composition/provenance, actual backup manifest/payloads and two-start candidate
+and predecessor proof must match. The existing immutable images, backups and
+restore/restart proofs are reused. There is no new build, provider call, full
+Finance copy, restore, schema change, retrospective PASS or historical-gap waiver.
+Only the original owned, stopped, isolated probes/helpers may be excluded from
+the other-service comparison; their identity, image, isolation and mounts are
+rechecked. Unknown or active consumers block.
+
+A stopped API cannot execute the existing container-user time-bind stat. The
+bounded replacement is a fresh stat-only process in the same qualified candidate
+image, as UID 1654, with no network, ports, added capabilities or production-data
+mount. It has a read-only root filesystem, no-new-privileges, bounded resources
+and only the existing read-only /run/systemd/timesync bind. Wrong user, entrypoint,
+mount or privileges reject before start. It never runs the API, a model or old
+research. Its observed device/inode must match the host; the newly started API
+must subsequently pass the normal container-user time identity and health checks.
+
+A single exclusive scientific-maintenance-resume.json records the accepted
+execution/application revisions, original journal digest and evidence/receipt
+hashes. The old failed journal prefix, request and frozen receipts remain intact;
+new recovery phases are appended. Any interrupted or failed recovery intent
+blocks another attempt pending review. Shared receipt, stopped-state, source,
+other-service and data guards precede the sole candidate compose-up. Failure
+leaves MANUAL_REVIEW_REQUIRED; only a positively identified failed new candidate
+may be cleanly stopped. No old API/research restart or database restore occurs.
+
+The actual operator's read-only post-stop evidence is maintained in
+[decision packet #180](https://github.com/T-bear/BigBrain/pull/180): original API
+process/cgroup gone, unchanged boot/Docker identity, warning-free empty lsof/fuser,
+schema 99, no pending/running research or finite/recurring authority, a verified
+native empty Learning Ledger and unchanged identity of 17 native research-history
+rows. One lease row remains; its native schema has no trigger or incoming foreign
+key. This is not a deletion or complete release receipt. Exact approved orphan
+handling, final file/authority/history checks and the root receipt still precede
+recovery. Original mixed database, FRED material and PR139 originals stay in place.
+#145 cutover, Learning Ledger, Google deletion and PAPER remain separately excluded.
+All 34 requirements and eight Data Foundation DoD points are retained; phase 3
+remains open. RESEARCH / 0 SEK / NONE.
