@@ -23,7 +23,71 @@ and exposes the retained results as historical evidence through the Learning API
 The release settings permit one previously exposed replay per store. Acquisition, a local
 reasoner, protected holdout and prospective admission use their own contracts.
 
-## Finance schema-100 rollback compatibility
+## Finance #145 cutover preparation — current b792 baseline, 2026-12-30
+
+The running API is `b7927246951b601221cdcc7b6fd98a7903f55ef7`, image
+`sha256:8c7cf40b28d1cc351e44b13d4a414e365fbb0ebe41cc4243d7725ebe07879d35`.
+The current #145 source plan resolves that exact predecessor composition and retains
+#177's qualified GovInfo/use-hold paths and #178's recurring-authority guard.
+The four schema/action application blobs remain pinned. Main integration was independently
+checked at `ed3cd49ee93f67e2fe0158b92fa5bc7e46d17c44`; this is not approval of a
+future cutover executor. Twenty-two focused source/recovery-plan tests pass.
+
+The existing full isolated schema-99 restore, 99-to-100 migration and reopen proofs
+remain valid for their sealed 2026-12-26 input. The plan explicitly labels this historical
+scope: it does not certify current production reconciliation. The original WAL/action
+rollback proofs used the then-current 4b1a363 binary. The present b792 binary must be
+qualified against the existing isolated schema-100 copy; another full restore is not
+required merely because the application version changed.
+
+The minimal cutover uses the existing Finance volume and a new qualified filename selected
+by `Finance__Eodhd__DatabasePath`. Preserve the mixed original, its SQLite files, FRED
+material and PR139 original in place. Candidate and binary rollback must both use the same
+new active schema-100 file, retaining later writes and WAL; the old DatabasePath is not a
+rollback destination. All other environment, mounts, Web and the six-household-database
+backup contract remain unchanged. Bind the accepted API image and selected path in the
+actual Compose inputs consumed by the installed systemd unit as well as STANDARD's private
+release/rollback snapshots. Render and compare those mappings; a new whole-host reboot
+or exhaustive research-graph exercise is not an added delivery criterion.
+
+Before the separately approved window, complete the reviewed executable path, current
+b792 rollback qualification and qualified-copy reconciliation. After explicit owner approval:
+verify the named operator's connected terminal/sudo; inhibit the applicable start paths;
+stop affected writers; verify process/file coverage and final reconciliation; publish the
+qualified file exclusively; migrate and verify that file; then start and verify the accepted
+API and persistent mapping. Missing evidence after the stop means `MANUAL_REVIEW_REQUIRED`,
+without automatic restart. The closed #179 window/receipt gives no new #145 authority.
+**Current status: preparation, execute remains disabled.** Source-plan PASS is not a
+production command or a completed operational review.
+
+All seven actual GovInfo imports (1,118 versioned observations in total) must be reconciled
+with full native candidate/revision/observation fields, including actual acquisition times:
+
+| Package | Native revision | Observations |
+| --- | --- | --- |
+| summer-2014 | `bls-govinfo-fd626f68750e716e` | 104 |
+| late-2014 | `bls-govinfo-d43ccc82e300220a` | 78 |
+| q1-2015 | `bls-govinfo-170137cc481dd9ab` | 78 |
+| mid-2015 | `bls-govinfo-3cfd3eac49e5b976` | 156 |
+| oct-2015 | `bls-govinfo-e7115146328f2567` | 26 |
+| 2016-continuity | `bls-govinfo-da2d1234d0eb8b68` | 260 |
+| wiki-2015-2016 | `bls-govinfo-9b69f0737976c8ae` | 416 |
+
+Native imports and runtime selection are verified; complete current metadata parity with
+the qualified copy is still **UNKNOWN**. Preserve legitimate Q1 rows: the old reconstruction's
+Q1 rehearsal exclusion is historical and cannot be carried into this reconciliation.
+Equal normalized import checksums do not prove equal native acquisition metadata.
+Use a bounded read-only transaction respecting committed WAL, not immutable access to the
+active database. Reconcile only the required native rows before updating a separate qualified
+copy; preserve the sealed old proof. Other final deltas still need stopped-state reconciliation.
+
+For Google retirement, replace only the actual uses required by the approved delivery.
+Neither the eighteen existing holds nor the #145 cutover require eighteen one-for-one
+replacement series. Physical Google deletion, Learning Ledger and PAPER activation retain
+their separate owner decisions. The original 34 requirements and eight Data Foundation
+DoD points remain unchanged.
+
+## Finance schema-100 rollback compatibility — historical preparation
 
 Corporate-action preparation (2026-12-04) is Git-only. On 2026-12-10 the source proof
 was extended from the original PR146 checkpoint to the exact deployed WIKI successor
