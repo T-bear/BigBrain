@@ -1418,7 +1418,9 @@ DAILY_EVIDENCE_MODE = 'finance-daily-evidence-api-web'
 DAILY_EVIDENCE_BLOBS = {'src/BigBrain.Api/Finance/EodhdFinanceMarketData.cs': {'afterBlob': 'a3d3121a46667e60abcaddce57cc8625842ec8ed',
                                                         'beforeBlob': '345263d6dfbaad440a3fb8ff0d98301153d786c6'},
  'src/BigBrain.Api/Finance/FinanceOverview.cs': {'afterBlob': 'c8417aa7b7b3388f6dfa40b7a13c5732cc406fad',
-                                                 'beforeBlob': '30764a073626a316267dd6b486bee2c78252bcdf'},
+                                                 'beforeBlob': '30764a073626a316267dd6b486bee2c78252bcdf',
+                                                 'runtimeAfterBlob': '98d9926557c6cc7c64a6b7882345052f88a0ba99',
+                                                 'runtimeBeforeBlob': 'a0c0bea31d99470477390a627b897ba717ade4bb'},
  'src/BigBrain.Modules/Finance/MarketObservationReadModel.cs': {'afterBlob': 'ff0be8bfdd55fd83c744d24571991a74312c70e4',
                                                                 'beforeBlob': '41ea47956040927ba7d467f1d7cb8bfbe725b002'},
  'src/BigBrain.Web/src/finance/FinanceObservation.test.tsx': {'afterBlob': '5a2fbeb2679b0ca06d19ecba4fcf8d6ee3ed232e',
@@ -1433,6 +1435,22 @@ DAILY_EVIDENCE_BLOBS = {'src/BigBrain.Api/Finance/EodhdFinanceMarketData.cs': {'
                                    'beforeBlob': 'c1e1519a5bab4fd6adf2692fe3102e95851b5cd7'}}
 
 
+def daily_overview_runtime_change(before, git_before, accepted):
+    # The deployed composition retains PR129's prospective counters. BB165 changes
+    # stored evidence/freshness only; do not activate an unrelated Git-only counter change.
+    spec = DAILY_EVIDENCE_BLOBS['src/BigBrain.Api/Finance/FinanceOverview.cs']
+    need(blob_id(before) == spec['runtimeBeforeBlob']
+         and blob_id(git_before) == spec['beforeBlob']
+         and blob_id(accepted) == spec['afterBlob'], 'DailyEvidenceRuntimeBaselineChanged')
+    marker = b'    private FinanceOverviewProspective ProspectiveOverview()'
+    need(all(body.count(marker) == 1 for body in (before, git_before, accepted))
+         and accepted.split(marker, 1)[1] == git_before.split(marker, 1)[1],
+         'DailyEvidenceProspectiveChanged')
+    after = accepted.split(marker, 1)[0] + marker + before.split(marker, 1)[1]
+    need(blob_id(after) == spec['runtimeAfterBlob'], 'DailyEvidenceRuntimeBlobChanged')
+    return before, after
+
+
 def daily_evidence_source_plan(revision):
     command(['git', 'merge-base', '--is-ancestor', DAILY_EVIDENCE_BASE, revision])
     prior = authority_recovery_source_plan(DAILY_EVIDENCE_BASE)
@@ -1442,6 +1460,9 @@ def daily_evidence_source_plan(revision):
     for path, spec in DAILY_EVIDENCE_BLOBS.items():
         need(blob_id(git_file(DAILY_EVIDENCE_BASE, path)) == spec['beforeBlob'], 'DailyEvidenceBaselineChanged')
         need(blob_id(git_file(revision, path)) == spec['afterBlob'], 'DailyEvidenceBlobChanged')
+        if path == 'src/BigBrain.Api/Finance/FinanceOverview.cs':
+            daily_overview_runtime_change(git_file(PR129_BASE, path),
+                                          git_file(DAILY_EVIDENCE_BASE, path), git_file(revision, path))
     need(not command(['git', 'diff', '--name-only', OPERATIONAL_RUNTIME, DAILY_EVIDENCE_BASE,
                       '--', 'src/BigBrain.Web/']).strip(), 'DailyEvidenceWebBaselineChanged')
     return {'mode': DAILY_EVIDENCE_MODE, 'priorRevision': DAILY_EVIDENCE_BASE,
@@ -1597,6 +1618,8 @@ def latency_release_changes(revision, contract):
         for path, spec in contract['changes'].items():
             before = None if spec['beforeBlob'] is None else git_file(prior, path)
             after = git_file(revision, path)
+            if prior == DAILY_EVIDENCE_BASE and path == 'src/BigBrain.Api/Finance/FinanceOverview.cs':
+                before, after = daily_overview_runtime_change(git_file(PR129_BASE, path), before, after)
             if prior == ETF_SCHEDULER_BASE and path == ETF_REGIME_PATH:
                 # The composed predecessor differs from its Git tree. Bind its exact bytes
                 # and install the accepted endpoint with the HTTP research execution denial.
@@ -1852,6 +1875,9 @@ def latency_prior_provenance(originals, revision):
         return lineage_provenance(originals, revision)
     if revision == LINEAGE_BASE:
         return lineage_provenance(originals)
+    if revision not in (LATENCY_RUNTIME, LINEAGE_BASE):
+        need(originals['api']['Config']['Labels'].get('org.opencontainers.image.revision') == revision,
+             'LatencyPriorRevisionChanged')
     if revision not in (LATENCY_RUNTIME, LINEAGE_BASE) and command(
             ['git', 'merge-base', DAILY_EVIDENCE_BASE, revision]).decode().strip() == DAILY_EVIDENCE_BASE and command(
             ['git', 'diff', '--name-only', DAILY_EVIDENCE_BASE, revision, '--', *DAILY_EVIDENCE_BLOBS]).strip():
@@ -3337,7 +3363,7 @@ class Deployment:
         need(re.fullmatch(r'10\.0\.3[0-9]{2}', SDK_VERSION), 'IncompatibleBuildSdk')
         sdk_ref = SDK_REPOSITORY + ':' + SDK_VERSION
         bases = {}
-        build_bases = self.provenance['bases']
+        build_bases = self.provenance['bases'] if (self.finance_pr129_release or self.finance_overview_release or self.finance_operational_release) else {}
         if self.paired_finance_release:
             build_bases = {**build_bases, **paired_web_bases(self.state, self.provenance, self.originals['web']['Image'])}
         runtime = None

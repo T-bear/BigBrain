@@ -107,8 +107,11 @@ The focused application checks passed: 52 API cases, 57 Web/cache cases and Web
 build. The earlier empty/current and old/delayed defects were reproduced first.
 The actual stored instrument/source metadata and UNKNOWN coverage semantics do not
 alter scientific data, schema, retention or authority. The bounded API/Web STANDARD
-extension is not yet a merge candidate: paired-path checks, independent exact-code
-review and CI remain pending. Runtime remains the delivered #178 API and unchanged
+extension passed 20 isolated paired-path checks and an exact composed-source offline
+build. The complete deployment suite passed 499 cases with three existing explicit
+skips (502 total). Independent exact-code review and corrected candidate CI are
+still pending; [#186](https://github.com/T-bear/BigBrain/pull/186)
+remains a review checkpoint. Runtime remains the delivered #178 API and unchanged
 Web. All 34 requirements/eight original DoD and separate owner decisions remain.
 [Implementation/release scope](operations/deployment/README.md#bb-165-paired-evidence-release--implementation-checkpoint-2026-12-30).
 

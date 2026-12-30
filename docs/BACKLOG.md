@@ -153,7 +153,7 @@ bevisad och inga runtimeinställningar ändrades. [Mätningar, begränsningar oc
 
 ### BB-165 — Daily research overview evidence specificity
 
-- **Status:** IMPLEMENTERAD I CHECKPOINT 2026-12-30; merge, parade releasetester, granskning och driftverifiering återstår. Ursprungligt P2-fynd 2026-11-30 bevaras nedan.
+- **Status:** IMPLEMENTERAD I CHECKPOINT 2026-12-30; merge, exakt kandidat-CI, oberoende granskning och driftverifiering återstår. De 20 parade releasetesterna samt hela deployment-sviten är verifierade (499 PASS, tre befintliga SKIP). Ursprungligt P2-fynd 2026-11-30 bevaras nedan.
 - **Beroenden:** BB-045/073 och befintlig observation/overview-läsmodell; ingen ny provider eller tjänst.
 - **Verifierad begränsning:** `EodhdMarketMemory.Snapshot` ger Delayed för varje icke-tomt instrument,
   noll gap/correction och en global datumrange/revisionsreferens; `Overview` kan samtidigt ange

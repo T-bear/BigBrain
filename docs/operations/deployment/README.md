@@ -9,7 +9,10 @@ and bounded stop without embedding secrets. External media and `/mnt/media` are 
 The existing `--finance-latency-release` mode has a bounded BB-165 source plan above
 accepted application b792724. It pins exactly eight source inputs: three API/readmodel
 files and five Web files, including their source-local tests. Only this plan selects
-both API and Web. Earlier plans remain API-only. Runtime settings stay empty; schema,
+both API and Web. Earlier plans remain API-only. The Overview binding names both
+Git blobs (30764a0 to c8417aa) and actual composed runtime blobs (a0c0bea to
+98d9926). Its previously deployed private ProspectiveOverview method stays
+byte-identical; only the stored-evidence/freshness prefix changes. Runtime settings stay empty; schema,
 mounts, keys, provider authority and scheduler configuration do not change.
 
 The application correction exposes each instrument's actual stored date range,
@@ -28,9 +31,14 @@ both image bindings and permit subsequent API-only provenance verification witho
 waiving Web-drift checks. No new release flag or maintenance operation is introduced.
 
 This is not a deployment result. The application passed its focused API/Web/cache
-checks and Web build. The existing 67 latency/maintenance/recovery checks passed;
-new paired-path tests, exact candidate CI and independent privileged-code review
-remain required before merge. Exact accepted-main CI and ordinary STANDARD/runtime
+checks and Web build. Twenty new paired-path checks passed, and the exact composed
+API restored/built offline on SDK 10.0.302 with zero warnings/errors. The initial
+published checkpoint CI exposed a generic-builder regression; its correction and
+the complete deployment suite passed: 502 cases, 499 PASS and three existing
+explicit SKIP (OS backing seal, separate UID and Docker opt-in remain unverified).
+Historical schema fixtures now read their original pinned Git blobs; their negative
+controls remain intact. Exact corrected-candidate CI and independent privileged-code
+review remain required before merge. Exact accepted-main CI and ordinary STANDARD/runtime
 checks follow before delivery. No #145 cutover, Google deletion, Learning Ledger or
 PAPER activation is granted or performed. RESEARCH / 0 SEK / NONE.
 
