@@ -71,7 +71,13 @@ not a claim of uninterrupted collection, complete archive coverage or zero gaps.
 No collection job or provider request was started by the read. Response proof
 SHA-256: 02fbee5122bf1adc28b09f1d037887da536cede66dd8621a51c2129853829b8a.
 
-#145 remains source-only at a242b9f. The existing full isolated schema-99 recovery,
+#145 preparation now binds the actual b792724 predecessor (source checkpoint c1f3041),
+with main integrated and the later #177/#178/#179 protections preserved. Twenty-two
+focused source/recovery-plan cases pass; execution remains disabled while the bounded
+cutover path is prepared. The native seven-pack export and closed-copy all-field
+comparison have 29 isolated cases PASS; actual current metadata comparison is not yet
+performed. [Current cutover scope](operations/deployment/README.md#finance-145-cutover-preparation--current-b792-baseline-2026-12-30).
+The existing full isolated schema-99 recovery,
 schema-100 migration/reopen, committed-WAL and same-store binary-rollback proofs
 retain their exact-input scope. Two bounded all-field comparisons now match 34
 small OLD-input tables (358 rows, 229 columns); the old isolated two-counter pair
@@ -83,8 +89,10 @@ check stopped after 494 classified headers at an unclassified feature reference.
 A separate one-header context identifies an IWM native ETF route that derives its
 feature in memory without a stored feature_revisions row; absence from that table
 is not automatically an orphan. Exact row-lineage checksum binding and complete
-header coverage remain unverified. Complete all-table/JSON lineage, large result
-archives, current deltas and final stopped reconciliation remain open.
+header coverage remain unverified. Exhaustive all-table/JSON lineage and large-result coverage remain unverified, not
+new delivery criteria. The retained native ETF proof binds the selected run/feature
+checksum tuple; its actual stored row body has not been read. Current required deltas
+and final stopped reconciliation remain operational cutover conditions.
 [Exact input/evidence scope](operations/backup-restore/README.md#qualified-old-input-field-and-counter-comparisons--2026-12-29).
 
 The final qualified projection must include all seven admitted #177 vintages,
