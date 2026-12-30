@@ -70,6 +70,75 @@ class SourceTests(unittest.TestCase):
             with self.assertRaisesRegex(d.Blocked, 'LatencySourceChanged'): d.latency_source_contract(REV)
 
 
+class AuthorityRecoverySourceTests(unittest.TestCase):
+    # Synthetic candidate; real accepted GovInfo parent and pinned public Git blobs.
+    def setUp(self):
+        self.delta = d.AUTHORITY_RECOVERY_PATH.encode()
+        self.after = git('cat-file', 'blob', d.AUTHORITY_RECOVERY_BLOBS[d.AUTHORITY_RECOVERY_PATH]['afterBlob'])
+        self.bad_before = False
+        self.paths = set(git('diff', '--name-only', d.LATENCY_RUNTIME, d.AUTHORITY_RECOVERY_BASE,
+                             '--', *d.MEDIA_INPUTS, 'infrastructure/', 'compose.test.yaml').decode().splitlines())
+        self.paths.add(d.AUTHORITY_RECOVERY_PATH)
+
+    def command(self, args, **kwargs):
+        if args[:2] == ['git', 'ls-remote']: return (REV + '\trefs/heads/main\n').encode()
+        if args == ['git', 'rev-parse', 'HEAD']: return REV.encode()
+        if args[:2] == ['git', 'status']: return b''
+        if args[:3] == ['git', 'merge-base', '--is-ancestor'] and args[-1] == REV: return b''
+        if args == ['git', 'merge-base', d.AUTHORITY_RECOVERY_BASE, REV]: return d.AUTHORITY_RECOVERY_BASE.encode()
+        if args[:3] == ['git', 'diff', '--name-only'] and args[3:5] == [d.LATENCY_RUNTIME, REV]:
+            return '\n'.join(sorted(self.paths)).encode()
+        if args[:3] == ['git', 'diff', '--name-only'] and args[3:5] == [d.AUTHORITY_RECOVERY_BASE, REV]:
+            return self.delta
+        if args[:2] == ['git', 'show'] and args[2] == REV + ':' + d.AUTHORITY_RECOVERY_PATH:
+            return self.after
+        if self.bad_before and args[:2] == ['git', 'show'] and args[2] == d.AUTHORITY_RECOVERY_BASE + ':' + d.AUTHORITY_RECOVERY_PATH:
+            return b'changed baseline'
+        return git(*args[1:])
+
+    def test_exact_authority_plan_preserves_deployed_govinfo_and_google_hold(self):
+        with patch.object(d, 'command', side_effect=self.command):
+            plan = d.latency_source_contract(REV)
+            self.assertEqual(plan['mode'], 'finance-authority-recovery-api')
+            self.assertEqual(plan['priorRevision'], d.AUTHORITY_RECOVERY_BASE)
+            self.assertEqual(plan['roles'], ['api']); self.assertEqual(plan['runtimeSettings'], {})
+            self.assertEqual(plan['priorSourcePlan']['mode'], 'finance-summer-govinfo-api')
+            flattened = {path: after for path, before, after in d.latency_release_changes(REV, plan)}
+            for path in (*d.SUMMER_GOVINFO_BLOBS, 'src/BigBrain.Api/Finance/FinanceResearchDatasets.cs'):
+                self.assertEqual(d.blob_id(flattened[path]), d.blob_id(git('show', d.AUTHORITY_RECOVERY_BASE + ':' + path)))
+            self.assertEqual(d.blob_id(flattened[d.AUTHORITY_RECOVERY_PATH]), d.blob_id(self.after))
+
+    def test_extra_application_source_is_rejected(self):
+        self.delta += b'\nsrc/BigBrain.Api/Program.cs'
+        with patch.object(d, 'command', side_effect=self.command):
+            with self.assertRaisesRegex(d.Blocked, 'AuthorityRecoverySourceChanged'):
+                d.latency_source_contract(REV)
+
+    def test_wrong_candidate_and_baseline_blobs_are_rejected(self):
+        with patch.object(d, 'command', side_effect=self.command):
+            original = self.after; self.after = b'changed candidate'
+            with self.assertRaisesRegex(d.Blocked, 'AuthorityRecoveryBlobChanged'):
+                d.latency_source_contract(REV)
+            self.after = original; self.bad_before = True
+            with self.assertRaisesRegex(d.Blocked, 'AuthorityRecoveryBaselineChanged'):
+                d.latency_source_contract(REV)
+
+    def test_new_provider_setting_is_rejected(self):
+        with patch.object(d, 'command', side_effect=self.command):
+            plan = d.latency_source_contract(REV)
+            with self.assertRaisesRegex(d.Blocked, 'AuthorityRecoverySettingsChanged'):
+                d.require_preserved_eodhd_setting(plan, True)
+
+    def test_old_application_predecessors_fail_before_runtime_or_private_io(self):
+        with patch.object(d, 'command', side_effect=self.command), patch.object(d, 'ci_green'), \
+             patch.object(d, 'image_info') as image, patch.object(d, 'private_release_file') as private:
+            for predecessor in (d.SUMMER_GOVINFO_BASE, d.REGIME_SOURCE_HOLD_BASE):
+                originals = {'api': {'Config': {'Labels': {'org.opencontainers.image.revision': predecessor}}}, 'web': {}}
+                with self.subTest(predecessor=predecessor), self.assertRaisesRegex(d.Blocked, 'LatencyRuntimeChanged'):
+                    d.git_guard(REV, originals, finance_latency_release=True)
+            image.assert_not_called(); private.assert_not_called()
+
+
 class EnvironmentTests(unittest.TestCase):
     def setUp(self):
         self.env = {**d.DETERMINISTIC_SCHEDULER, 'finance__eodhd__enabled': 'false',

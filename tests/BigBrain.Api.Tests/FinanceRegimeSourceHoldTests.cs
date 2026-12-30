@@ -7,9 +7,11 @@ namespace BigBrain.Api.Tests;
 public sealed class FinanceRegimeSourceHoldTests
 {
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void RegimeAnalysisSkipsHeldReplayAndPreservesSavedResults(bool saveHeldSourceInRun)
+    [InlineData(true, GovInfoMacroArchive.DefaultPack, "govinfo-bls-2015-2016.json")]
+    [InlineData(false, GovInfoMacroArchive.DefaultPack, "govinfo-bls-2015-2016.json")]
+    [InlineData(true, GovInfoMacroArchive.Wiki20152016Pack, "govinfo-bls-wiki-2015-2016.json")]
+    [InlineData(false, GovInfoMacroArchive.Wiki20152016Pack, "govinfo-bls-wiki-2015-2016.json")]
+    public void RegimeAnalysisSkipsHeldReplayAndPreservesSavedResults(bool saveHeldSourceInRun, string pack, string artifact)
     {
         using var fixture = new FinanceResearchDatasetTests.Fixture();
         const string heldSource = " Google Finance / GOOGLEFINANCE ";
@@ -23,7 +25,7 @@ public sealed class FinanceRegimeSourceHoldTests
         {
             QuarantineDirectory = Path.Combine(fixture.Options.QuarantineDirectory, "macro")
         });
-        var macroArtifact = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "govinfo-bls-2015-2016.json"));
+        var macroArtifact = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", artifact));
         macro.StageAndPromoteGovInfo(macroArtifact, new DateTimeOffset(2026, 12, 27, 0, 0, 0, TimeSpan.Zero));
 
         var held = CreateReplay(saveHeldSourceInRun ? "generated-held-by-claim" : heldRevision.RevisionId,
@@ -51,7 +53,7 @@ public sealed class FinanceRegimeSourceHoldTests
 
         FinanceRegimeAnalysis Analyze(string? runId = null) =>
             macro.Analyze(market, MacroEvidenceClass.PointInTimeCausal, runId,
-                GovInfoMacroArchive.Provider, GovInfoMacroArchive.DefaultPack);
+                GovInfoMacroArchive.Provider, pack);
     }
 
     private static BacktestResult CreateReplay(string revision, string? source)
