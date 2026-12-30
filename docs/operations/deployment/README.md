@@ -4,6 +4,36 @@ Appliance boot/shutdown uses the [lifecycle runbook](../runbooks/bigbrain-applia
 Docker and `bigbrain.service` must be enabled. The unit performs Compose preflight/readiness
 and bounded stop without embedding secrets. External media and `/mnt/media` are noncritical.
 
+## BB-165 paired evidence release — implementation checkpoint, 2026-12-30
+
+The existing `--finance-latency-release` mode has a bounded BB-165 source plan above
+accepted application b792724. It pins exactly eight source inputs: three API/readmodel
+files and five Web files, including their source-local tests. Only this plan selects
+both API and Web. Earlier plans remain API-only. Runtime settings stay empty; schema,
+mounts, keys, provider authority and scheduler configuration do not change.
+
+The application correction exposes each instrument's actual stored date range,
+canonical source/revision groups and acquisition time independently of its 260-point
+chart. Session/correction completeness remains UNKNOWN; unverified counts display
+as Okänt, including older cached snapshots. Empty, stale, partial or unreliable-clock
+overviews cannot fall back to CURRENT EOD. Existing results and scientific authority
+are retained.
+
+The paired STANDARD path reuses its existing source composition, backups, two-start
+probes, image/configuration checks, API-before-Web replacement and rollback. API base
+pins come from the verified b792724 predecessor. Node/nginx pins are read from its
+already authenticated operational Web receipt and must match the existing pinned
+Web bases. The PR108 readable-dist fix is retained. The paired receipt must preserve
+both image bindings and permit subsequent API-only provenance verification without
+waiving Web-drift checks. No new release flag or maintenance operation is introduced.
+
+This is not a deployment result. The application passed its focused API/Web/cache
+checks and Web build. The existing 67 latency/maintenance/recovery checks passed;
+new paired-path tests, exact candidate CI and independent privileged-code review
+remain required before merge. Exact accepted-main CI and ordinary STANDARD/runtime
+checks follow before delivery. No #145 cutover, Google deletion, Learning Ledger or
+PAPER activation is granted or performed. RESEARCH / 0 SEK / NONE.
+
 ## Finance Alpaca historical ETF research
 
 The STANDARD API-only composition pins the six Alpaca research-intake files against the

@@ -99,6 +99,19 @@ are preserved; the criteria apply to this data-foundation delivery, not all of
 Finance. Phase 3 remains open; no dependent phase is closed or activated by these
 deliveries.
 
+## Finance — BB-165 implementation checkpoint, 2026-12-30
+
+BB-165 is implemented on checkpoint/finance-daily-overview-bb165, with source
+baseline b792724 and accepted documentation main63b0c25 incorporated by normal merge.
+The focused application checks passed: 52 API cases, 57 Web/cache cases and Web
+build. The earlier empty/current and old/delayed defects were reproduced first.
+The actual stored instrument/source metadata and UNKNOWN coverage semantics do not
+alter scientific data, schema, retention or authority. The bounded API/Web STANDARD
+extension is not yet a merge candidate: paired-path checks, independent exact-code
+review and CI remain pending. Runtime remains the delivered #178 API and unchanged
+Web. All 34 requirements/eight original DoD and separate owner decisions remain.
+[Implementation/release scope](operations/deployment/README.md#bb-165-paired-evidence-release--implementation-checkpoint-2026-12-30).
+
 ## Finance — Data Foundation verification, 2026-12-16
 
 - PR #162 passed candidate checks and exact main CI 49710022005. STANDARD deployed

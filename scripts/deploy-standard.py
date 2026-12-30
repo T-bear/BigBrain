@@ -1413,11 +1413,68 @@ def authority_recovery_source_plan(revision):
             'runtimeSettings': {}, 'priorSourcePlan': prior}
 
 
+DAILY_EVIDENCE_BASE = 'b7927246951b601221cdcc7b6fd98a7903f55ef7'
+DAILY_EVIDENCE_MODE = 'finance-daily-evidence-api-web'
+DAILY_EVIDENCE_BLOBS = {'src/BigBrain.Api/Finance/EodhdFinanceMarketData.cs': {'afterBlob': 'a3d3121a46667e60abcaddce57cc8625842ec8ed',
+                                                        'beforeBlob': '345263d6dfbaad440a3fb8ff0d98301153d786c6'},
+ 'src/BigBrain.Api/Finance/FinanceOverview.cs': {'afterBlob': 'c8417aa7b7b3388f6dfa40b7a13c5732cc406fad',
+                                                 'beforeBlob': '30764a073626a316267dd6b486bee2c78252bcdf'},
+ 'src/BigBrain.Modules/Finance/MarketObservationReadModel.cs': {'afterBlob': 'ff0be8bfdd55fd83c744d24571991a74312c70e4',
+                                                                'beforeBlob': '41ea47956040927ba7d467f1d7cb8bfbe725b002'},
+ 'src/BigBrain.Web/src/finance/FinanceObservation.test.tsx': {'afterBlob': '5a2fbeb2679b0ca06d19ecba4fcf8d6ee3ed232e',
+                                                              'beforeBlob': '86e4f632f5c3456ca9ba1ac91e2fe799950a302d'},
+ 'src/BigBrain.Web/src/finance/FinanceObservation.tsx': {'afterBlob': '42bb44bfe4195539b5bc71bd5947219e56ee8355',
+                                                         'beforeBlob': '5e24e5cb30d0815fbc0b989a5a2ed694b9cb4c64'},
+ 'src/BigBrain.Web/src/finance/financeSnapshotCache.test.ts': {'afterBlob': '587645d75ac36b5fd1abea0017e42344d4367522',
+                                                               'beforeBlob': 'fe231a6c4886cd2925aa889718bdd0be1e0b0132'},
+ 'src/BigBrain.Web/src/finance/financeSnapshotCache.ts': {'afterBlob': '451c2cb826d1cd1ab8a3f04bf833504e4d08b503',
+                                                          'beforeBlob': '48ef0fd42d93631840ce692feb2734cf8b877e6c'},
+ 'src/BigBrain.Web/src/types.ts': {'afterBlob': 'cf88b72186d964e9d130c9ad20b96c22c8afb316',
+                                   'beforeBlob': 'c1e1519a5bab4fd6adf2692fe3102e95851b5cd7'}}
+
+
+def daily_evidence_source_plan(revision):
+    command(['git', 'merge-base', '--is-ancestor', DAILY_EVIDENCE_BASE, revision])
+    prior = authority_recovery_source_plan(DAILY_EVIDENCE_BASE)
+    changed = set(command(['git', 'diff', '--name-only', DAILY_EVIDENCE_BASE, revision, '--',
+                           *MEDIA_INPUTS, 'infrastructure/', 'compose.test.yaml']).decode().splitlines())
+    need(changed == DAILY_EVIDENCE_BLOBS.keys(), 'DailyEvidenceSourceChanged')
+    for path, spec in DAILY_EVIDENCE_BLOBS.items():
+        need(blob_id(git_file(DAILY_EVIDENCE_BASE, path)) == spec['beforeBlob'], 'DailyEvidenceBaselineChanged')
+        need(blob_id(git_file(revision, path)) == spec['afterBlob'], 'DailyEvidenceBlobChanged')
+    need(not command(['git', 'diff', '--name-only', OPERATIONAL_RUNTIME, DAILY_EVIDENCE_BASE,
+                      '--', 'src/BigBrain.Web/']).strip(), 'DailyEvidenceWebBaselineChanged')
+    return {'mode': DAILY_EVIDENCE_MODE, 'priorRevision': DAILY_EVIDENCE_BASE,
+            'changes': copy.deepcopy(DAILY_EVIDENCE_BLOBS), 'roles': list(ROLES),
+            'runtimeSettings': {}, 'priorSourcePlan': prior}
+
+
+def paired_web_bases(state, prior, expected_image):
+    # The API predecessor proof authenticates this retained operational receipt.
+    name = prior.get('operationalPriorRun', '')
+    need(re.fullmatch(r'run-[0-9a-f]{32}', name), 'DailyEvidenceWebReceiptMissing')
+    folder = state / name
+    def read(name):
+        return json.loads(private_release_file(folder / name).read_text())
+    build, receipt = read('build.json'), read('receipt.json')
+    rows = private_release_file(folder / 'journal.jsonl').read_text().splitlines()
+    need(rows and json.loads(rows[-1]).get('phase') == 'PASS'
+         and build.get('revision') == receipt.get('revision') == OPERATIONAL_RUNTIME
+         and build.get('images') == receipt.get('images')
+         and receipt['images']['web'] == expected_image, 'DailyEvidenceWebReceiptChanged')
+    pins = {ref: build.get('bases', {}).get(ref) for ref in OVERVIEW_BASES}
+    need(pins == OVERVIEW_BASES, 'DailyEvidenceWebBasesChanged')
+    return pins
+
+
 def latency_source_contract(revision):
     need(re.fullmatch(SHA, revision), 'InvalidRevision')
     command(['git', 'merge-base', '--is-ancestor', LATENCY_RUNTIME, revision])
     paths = set(command(['git', 'diff', '--name-only', LATENCY_RUNTIME, revision, '--',
                          *MEDIA_INPUTS, 'infrastructure/', 'compose.test.yaml']).decode().splitlines())
+    if DAILY_EVIDENCE_BLOBS.keys() <= paths and command(['git', 'merge-base', DAILY_EVIDENCE_BASE, revision]).decode().strip() == DAILY_EVIDENCE_BASE and command(
+            ['git', 'diff', '--name-only', DAILY_EVIDENCE_BASE, revision, '--', *DAILY_EVIDENCE_BLOBS]).strip():
+        return daily_evidence_source_plan(revision)
     if AUTHORITY_RECOVERY_PATH in paths and command(
             ['git', 'merge-base', AUTHORITY_RECOVERY_BASE, revision]).decode().strip() == AUTHORITY_RECOVERY_BASE:
         return authority_recovery_source_plan(revision)
@@ -1531,7 +1588,7 @@ def latency_source_contract(revision):
 
 def latency_release_changes(revision, contract):
     prior = contract['priorRevision']
-    if prior in (WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE, GBP_FX_BASE, WIKI_GOOG_BASE, DIVIDEND_SETTLEMENT_BASE, WIKI_GOOG_SUCCESSOR_BASE, AAPL_SPLIT_BASE, JNJ_DIVIDEND_BASE, JPM_XOM_DIVIDEND_BASE, ALPACA_INDEX_PROXY_BASE, GOVINFO_MACRO_BASE, GOVINFO_2020_BASE, AAPL_ACTIONS_BASE, TREASURY_MACRO_BASE, ALPACA_ALPHABET_BASE, EARLY_GOVINFO_BASE, GOVINFO_COMPAT_BASE, BOARD_H15_BASE, FRED_PASSIVATION_BASE, ACTIVE_RECOVERY_BASE, REGIME_SOURCE_HOLD_BASE, SUMMER_GOVINFO_BASE, AUTHORITY_RECOVERY_BASE):
+    if prior in (DAILY_EVIDENCE_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE, GBP_FX_BASE, WIKI_GOOG_BASE, DIVIDEND_SETTLEMENT_BASE, WIKI_GOOG_SUCCESSOR_BASE, AAPL_SPLIT_BASE, JNJ_DIVIDEND_BASE, JPM_XOM_DIVIDEND_BASE, ALPACA_INDEX_PROXY_BASE, GOVINFO_MACRO_BASE, GOVINFO_2020_BASE, AAPL_ACTIONS_BASE, TREASURY_MACRO_BASE, ALPACA_ALPHABET_BASE, EARLY_GOVINFO_BASE, GOVINFO_COMPAT_BASE, BOARD_H15_BASE, FRED_PASSIVATION_BASE, ACTIVE_RECOVERY_BASE, REGIME_SOURCE_HOLD_BASE, SUMMER_GOVINFO_BASE, AUTHORITY_RECOVERY_BASE):
         regime_runtime = None
         for path, before, after in latency_release_changes(prior, contract['priorSourcePlan']):
             if prior == ETF_SCHEDULER_BASE and path == ETF_REGIME_PATH:
@@ -1558,6 +1615,7 @@ def latency_release_changes(revision, contract):
 
 
 def require_preserved_eodhd_setting(plan, enable):
+    need(not (plan.get('mode') == DAILY_EVIDENCE_MODE and enable), 'DailyEvidenceSettingsChanged')
     if enable:
         need(plan['priorRevision'] != WIKI_BASE, 'WikiSettingsChanged')
         need(plan['priorRevision'] != SCHEMA_COMPAT_BASE, 'SchemaCompatibilitySettingsChanged')
@@ -1675,9 +1733,11 @@ def latency_provenance(originals):
             'operationalPriorRun': previous.name}
 
 
-def lineage_provenance(originals, revision=LINEAGE_BASE):
-    # Reuse the same receipt validation for the one additional, fixed PR143 hop.
-    need(revision in (LINEAGE_BASE, WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE, GBP_FX_BASE, WIKI_GOOG_BASE, DIVIDEND_SETTLEMENT_BASE, WIKI_GOOG_SUCCESSOR_BASE, AAPL_SPLIT_BASE, JNJ_DIVIDEND_BASE, JPM_XOM_DIVIDEND_BASE, ALPACA_INDEX_PROXY_BASE, GOVINFO_MACRO_BASE, GOVINFO_2020_BASE, AAPL_ACTIONS_BASE, TREASURY_MACRO_BASE, ALPACA_ALPHABET_BASE, EARLY_GOVINFO_BASE, GOVINFO_COMPAT_BASE, BOARD_H15_BASE, FRED_PASSIVATION_BASE, ACTIVE_RECOVERY_BASE, REGIME_SOURCE_HOLD_BASE, SUMMER_GOVINFO_BASE, AUTHORITY_RECOVERY_BASE), 'LatencyPriorRevisionChanged')
+def lineage_provenance(originals, revision=LINEAGE_BASE, paired=False):
+    # Reuse the historical receipt chain; paired=True additionally proves the exact BB165 contract.
+    if paired:
+        need(daily_evidence_source_plan(revision)['roles'] == list(ROLES), 'DailyEvidenceRolesChanged')
+    need(revision in (LINEAGE_BASE, WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE, GBP_FX_BASE, WIKI_GOOG_BASE, DIVIDEND_SETTLEMENT_BASE, WIKI_GOOG_SUCCESSOR_BASE, AAPL_SPLIT_BASE, JNJ_DIVIDEND_BASE, JPM_XOM_DIVIDEND_BASE, ALPACA_INDEX_PROXY_BASE, GOVINFO_MACRO_BASE, GOVINFO_2020_BASE, AAPL_ACTIONS_BASE, TREASURY_MACRO_BASE, ALPACA_ALPHABET_BASE, EARLY_GOVINFO_BASE, GOVINFO_COMPAT_BASE, BOARD_H15_BASE, FRED_PASSIVATION_BASE, ACTIVE_RECOVERY_BASE, REGIME_SOURCE_HOLD_BASE, SUMMER_GOVINFO_BASE, AUTHORITY_RECOVERY_BASE, DAILY_EVIDENCE_BASE) or paired, 'LatencyPriorRevisionChanged')
     api = originals['api']
     need(api['Config']['Labels'].get('org.opencontainers.image.revision') == revision, 'LatencyRuntimeChanged')
     if revision != LINEAGE_BASE:
@@ -1702,7 +1762,24 @@ def lineage_provenance(originals, revision=LINEAGE_BASE):
     old_api['Image'] = previous_receipt['images']['api']
     old_api['Config']['Labels'] = dict(image_info(old_api['Image'])['Config']['Labels'])
     old_api['Config']['Labels']['com.docker.compose.project.config_files'] = str(previous / 'release.json')
-    predecessor = {LINEAGE_BASE: LATENCY_RUNTIME, WIKI_BASE: LINEAGE_BASE,
+    if paired:
+        baseline_web = read('runtime-baseline.json')['originals']['web']
+        need(baseline_web['image'] == previous_receipt['images']['web'], 'DailyEvidenceWebBaselineChanged')
+        old_web = old['web']
+        old_web['Id'], old_web['Image'] = baseline_web['id'], baseline_web['image']
+        old_web['State']['StartedAt'] = baseline_web['startedAt']
+        web_image = image_info(old_web['Image'])
+        current_web_image = image_info(originals['web']['Image'])
+        need(all(current_web_image['Config'].get(k) == web_image['Config'].get(k)
+                 for k in IMAGE_FIELDS), 'DailyEvidenceWebRuntimeChanged')
+        name = prior.get('operationalPriorRun', '')
+        need(re.fullmatch(r'run-[0-9a-f]{32}', name), 'DailyEvidenceWebReceiptMissing')
+        web_source = folder.parent / name / 'release.json'
+        private_release_file(web_source)
+        old_web['Config']['Labels'] = dict(web_image['Config']['Labels'])
+        old_web['Config']['Labels']['com.docker.compose.project.config_files'] = str(web_source)
+        need(runtime_baseline(old, {})['originals']['web'] == baseline_web, 'DailyEvidenceWebBaselineChanged')
+    predecessor = DAILY_EVIDENCE_BASE if paired else {LINEAGE_BASE: LATENCY_RUNTIME, WIKI_BASE: LINEAGE_BASE,
                    SCHEMA_COMPAT_BASE: WIKI_BASE, WIKI_SCHEDULER_BASE: SCHEMA_COMPAT_BASE,
                    ALPACA_HISTORICAL_BASE: WIKI_SCHEDULER_BASE,
                    ALPACA_EQUITY_BASE: ALPACA_HISTORICAL_BASE,
@@ -1725,9 +1802,11 @@ def lineage_provenance(originals, revision=LINEAGE_BASE):
                    ACTIVE_RECOVERY_BASE: FRED_PASSIVATION_BASE,
                    REGIME_SOURCE_HOLD_BASE: ACTIVE_RECOVERY_BASE,
                    SUMMER_GOVINFO_BASE: REGIME_SOURCE_HOLD_BASE,
-                   AUTHORITY_RECOVERY_BASE: SUMMER_GOVINFO_BASE}[revision]
+                   AUTHORITY_RECOVERY_BASE: SUMMER_GOVINFO_BASE,
+                   DAILY_EVIDENCE_BASE: AUTHORITY_RECOVERY_BASE}[revision]
     previous_proof = latency_prior_provenance(old, predecessor)
     need(previous_proof == prior, 'LatencyPriorProvenanceChanged')
+    expected_bases = {**prior['bases'], **paired_web_bases(folder.parent, prior, previous_receipt['images']['web'])} if paired else prior['bases']
     expected = {**latency_source_contract(revision), 'acceptedMain': revision,
                 'priorComposition': prior['priorComposition'],
                 'priorBuildReceiptSha256': prior['buildReceiptSha256'],
@@ -1745,30 +1824,38 @@ def lineage_provenance(originals, revision=LINEAGE_BASE):
          and receipt.get('previous') == previous_receipt['images']
          and (type(receipt.get('eodhdEnabledOptIn')) is bool if revision == WIKI_BASE
               else receipt.get('eodhdEnabledOptIn') is (revision == LINEAGE_BASE))
-         and build.get('bases') == prior['bases'], 'LatencyBuildChanged')
+         and build.get('bases') == expected_bases, 'LatencyBuildChanged')
     runtime = build.get('runtime', {})
     need(runtime.get('image') == images['api'] and runtime.get('revision') == revision
          and runtime.get('base') == build['bases'][RUNTIME_REPOSITORY + ':10.0']
          and runtime.get('dockerfileSha256') == backup.digest(private_release_file(folder / 'api.Dockerfile'))
          and build.get('sdk', {}).get('version') == SDK_VERSION
          and build['sdk'].get('image') == build['bases'][SDK_REPOSITORY + ':' + SDK_VERSION], 'LatencyBuildChanged')
-    need(images['web'] == receipt['previous']['web']
-         and read('runtime-baseline.json')['originals']['web'] == runtime_baseline(originals, {})['originals']['web'],
-         'LatencyWebChanged')
-    image = image_info(images['api'])
-    need((image.get('Os'), image.get('Architecture')) == ('linux', 'amd64'), 'LatencyRuntimeChanged')
-    for key, value in (('org.opencontainers.image.revision', revision), (MEDIA_COMPOSITE_LABEL, digest)):
-        need(api['Config']['Labels'].get(key) == image['Config'].get('Labels', {}).get(key) == value, 'LatencyRuntimeChanged')
+    if paired:
+        need(originals['web']['Config']['Labels'].get('com.docker.compose.project.config_files') == source, 'DailyEvidenceWebRuntimeChanged')
+    else:
+        need(images['web'] == receipt['previous']['web']
+             and read('runtime-baseline.json')['originals']['web'] == runtime_baseline(originals, {})['originals']['web'],
+             'LatencyWebChanged')
+    for role in ROLES if paired else ('api',):
+        image = image_info(images[role])
+        need((image.get('Os'), image.get('Architecture')) == ('linux', 'amd64'), 'LatencyRuntimeChanged')
+        for key, value in (('org.opencontainers.image.revision', revision), (MEDIA_COMPOSITE_LABEL, digest)):
+            need(originals[role]['Config']['Labels'].get(key) == image['Config'].get('Labels', {}).get(key) == value, 'LatencyRuntimeChanged')
     return {**prior, 'priorRun': folder.name, 'priorComposition': digest,
             'buildReceiptSha256': backup.digest(folder / 'build.json'),
             'overviewReceiptSha256': backup.digest(folder / 'receipt.json')}
 
 
 def latency_prior_provenance(originals, revision):
-    if revision in (WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE, GBP_FX_BASE, WIKI_GOOG_BASE, DIVIDEND_SETTLEMENT_BASE, WIKI_GOOG_SUCCESSOR_BASE, AAPL_SPLIT_BASE, JNJ_DIVIDEND_BASE, JPM_XOM_DIVIDEND_BASE, ALPACA_INDEX_PROXY_BASE, GOVINFO_MACRO_BASE, GOVINFO_2020_BASE, AAPL_ACTIONS_BASE, TREASURY_MACRO_BASE, ALPACA_ALPHABET_BASE, EARLY_GOVINFO_BASE, GOVINFO_COMPAT_BASE, BOARD_H15_BASE, FRED_PASSIVATION_BASE, ACTIVE_RECOVERY_BASE, REGIME_SOURCE_HOLD_BASE, SUMMER_GOVINFO_BASE, AUTHORITY_RECOVERY_BASE):
+    if revision in (WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE, GBP_FX_BASE, WIKI_GOOG_BASE, DIVIDEND_SETTLEMENT_BASE, WIKI_GOOG_SUCCESSOR_BASE, AAPL_SPLIT_BASE, JNJ_DIVIDEND_BASE, JPM_XOM_DIVIDEND_BASE, ALPACA_INDEX_PROXY_BASE, GOVINFO_MACRO_BASE, GOVINFO_2020_BASE, AAPL_ACTIONS_BASE, TREASURY_MACRO_BASE, ALPACA_ALPHABET_BASE, EARLY_GOVINFO_BASE, GOVINFO_COMPAT_BASE, BOARD_H15_BASE, FRED_PASSIVATION_BASE, ACTIVE_RECOVERY_BASE, REGIME_SOURCE_HOLD_BASE, SUMMER_GOVINFO_BASE, AUTHORITY_RECOVERY_BASE, DAILY_EVIDENCE_BASE):
         return lineage_provenance(originals, revision)
     if revision == LINEAGE_BASE:
         return lineage_provenance(originals)
+    if revision not in (LATENCY_RUNTIME, LINEAGE_BASE) and command(
+            ['git', 'merge-base', DAILY_EVIDENCE_BASE, revision]).decode().strip() == DAILY_EVIDENCE_BASE and command(
+            ['git', 'diff', '--name-only', DAILY_EVIDENCE_BASE, revision, '--', *DAILY_EVIDENCE_BLOBS]).strip():
+        return lineage_provenance(originals, revision, paired=True)
     need(revision == LATENCY_RUNTIME, 'LatencyPriorRevisionChanged')
     return latency_provenance(originals)
 
@@ -2587,6 +2674,7 @@ class Deployment:
         self.overview_digest = None
         self.finance_pr129_release = finance_pr129_release
         self.release_roles = ('api',) if (finance_pr129_release or self.finance_operational_release) else ROLES
+        self.paired_finance_release = False
         self.pr129_digest = None
         self.finance_ingress_token = None
         self.originals = {}
@@ -2811,6 +2899,11 @@ class Deployment:
         if self.finance_latency_release:
             plan = latency_source_contract(self.revision)
             require_preserved_eodhd_setting(plan, self.enable_eodhd)
+            self.paired_finance_release = plan.get('mode') == DAILY_EVIDENCE_MODE
+            self.release_roles = ROLES if self.paired_finance_release else ('api',)
+            if self.paired_finance_release:
+                need(plan['roles'] == list(ROLES) and plan['runtimeSettings'] == {}, 'DailyEvidenceRolesChanged')
+                need(not self.finance_scientific_maintenance, 'ScientificMaintenanceScopeInvalid')
             self.enable_wiki_scheduler = plan['priorRevision'] == WIKI_SCHEDULER_BASE
             self.enable_etf_scheduler = plan['priorRevision'] == ETF_SCHEDULER_BASE
         originals = {r: self.current(r) for r in ROLES}
@@ -2830,7 +2923,7 @@ class Deployment:
                                   and old['Image'] == OVERVIEW_API_IMAGE)
             allowed = allowed or (self.finance_operational_release
                                   and prior['Config'].get('Labels', {}).get('org.opencontainers.image.revision') in (
-                                      (LATENCY_RUNTIME, LINEAGE_BASE, WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE, GBP_FX_BASE, WIKI_GOOG_BASE, DIVIDEND_SETTLEMENT_BASE, WIKI_GOOG_SUCCESSOR_BASE, AAPL_SPLIT_BASE, JNJ_DIVIDEND_BASE, JPM_XOM_DIVIDEND_BASE, ALPACA_INDEX_PROXY_BASE, GOVINFO_MACRO_BASE, GOVINFO_2020_BASE, AAPL_ACTIONS_BASE, TREASURY_MACRO_BASE, ALPACA_ALPHABET_BASE, EARLY_GOVINFO_BASE, GOVINFO_COMPAT_BASE, BOARD_H15_BASE, FRED_PASSIVATION_BASE, ACTIVE_RECOVERY_BASE, REGIME_SOURCE_HOLD_BASE, SUMMER_GOVINFO_BASE, AUTHORITY_RECOVERY_BASE) if self.finance_latency_release and role == 'api'
+                                      (LATENCY_RUNTIME, LINEAGE_BASE, WIKI_BASE, SCHEMA_COMPAT_BASE, WIKI_SCHEDULER_BASE, ALPACA_HISTORICAL_BASE, ALPACA_EQUITY_BASE, MSFT_DIVIDEND_BASE, ETF_SCHEDULER_BASE, GBP_FX_BASE, WIKI_GOOG_BASE, DIVIDEND_SETTLEMENT_BASE, WIKI_GOOG_SUCCESSOR_BASE, AAPL_SPLIT_BASE, JNJ_DIVIDEND_BASE, JPM_XOM_DIVIDEND_BASE, ALPACA_INDEX_PROXY_BASE, GOVINFO_MACRO_BASE, GOVINFO_2020_BASE, AAPL_ACTIONS_BASE, TREASURY_MACRO_BASE, ALPACA_ALPHABET_BASE, EARLY_GOVINFO_BASE, GOVINFO_COMPAT_BASE, BOARD_H15_BASE, FRED_PASSIVATION_BASE, ACTIVE_RECOVERY_BASE, REGIME_SOURCE_HOLD_BASE, SUMMER_GOVINFO_BASE, AUTHORITY_RECOVERY_BASE, DAILY_EVIDENCE_BASE) if self.finance_latency_release and role == 'api'
                                       else (OPERATIONAL_RUNTIME,))
                                   and label == old['Config']['Labels'].get(MEDIA_COMPOSITE_LABEL))
             need(allowed or not label, 'CompositeRuntimeRequiresReview')
@@ -3085,7 +3178,7 @@ class Deployment:
 
     def bind_images(self):
         contract = None
-        if self.finance_pr129_release or self.finance_operational_release:
+        if (self.finance_pr129_release or self.finance_operational_release) and not self.paired_finance_release:
             need(self.images.get('web') == self.originals['web']['Image'], 'PR129WebImageChanged')
         for role in self.release_roles:
             old = self.originals[role]
@@ -3244,12 +3337,15 @@ class Deployment:
         need(re.fullmatch(r'10\.0\.3[0-9]{2}', SDK_VERSION), 'IncompatibleBuildSdk')
         sdk_ref = SDK_REPOSITORY + ':' + SDK_VERSION
         bases = {}
+        build_bases = self.provenance['bases']
+        if self.paired_finance_release:
+            build_bases = {**build_bases, **paired_web_bases(self.state, self.provenance, self.originals['web']['Image'])}
         runtime = None
         self.runtime_build = None
         for role in self.release_roles:
             original = source / ('src/BigBrain.' + ('Api' if role == 'api' else 'Web') + '/Dockerfile')
             lines = original.read_text().splitlines()
-            if self.finance_overview_release and role == 'web':
+            if (self.finance_overview_release or self.paired_finance_release) and role == 'web':
                 # Preserve the accepted PR108 readable-dist fix under private build umask.
                 lines[lines.index('RUN npm run build')] += '\nRUN chmod -R a+rX /app/dist'
                 line = 'COPY src/BigBrain.Web/nginx.conf /etc/nginx/conf.d/default.conf'
@@ -3270,7 +3366,7 @@ class Deployment:
                 ref = fields[1]
                 need(re.fullmatch(r'[a-z0-9./_-]+:[A-Za-z0-9._-]+', ref), 'UnsupportedBuildBase')
                 if ref not in bases:
-                    pull_ref = self.provenance['bases'][ref] if (self.finance_pr129_release or self.finance_overview_release or self.finance_operational_release) else ref
+                    pull_ref = build_bases[ref] if (self.finance_pr129_release or self.finance_overview_release or self.finance_operational_release) else ref
                     docker('pull', pull_ref, timeout=600, mutation=True)
                     info = json.loads(docker('image', 'inspect', pull_ref))[0]
                     repo = ref.rsplit(':', 1)[0]
@@ -4104,7 +4200,7 @@ def main():
             print('FORWARD BASELINE RECORDED: ' + path.name + '; historical run remains NOT_VERIFIABLE / MANUAL_REVIEW_REQUIRED')
             return
         deployment.execute()
-    print('PASS: corrected Finance API replaced; Web and scheduler unchanged' if args.finance_latency_release else ('PASS: PR139 API replaced; Web unchanged; ' + ('deterministic scheduler enabled' if args.enable_deterministic_scheduler else 'scheduler configuration unchanged')) if args.finance_operational_release else
+    print('PASS: corrected Finance API and Web replaced; scheduler unchanged' if args.finance_latency_release and deployment.paired_finance_release else 'PASS: corrected Finance API replaced; Web and scheduler unchanged' if args.finance_latency_release else ('PASS: PR139 API replaced; Web unchanged; ' + ('deterministic scheduler enabled' if args.enable_deterministic_scheduler else 'scheduler configuration unchanged')) if args.finance_operational_release else
           'PASS: PR129 API replaced; Web unchanged' if args.finance_pr129_release else 'PASS: API+Web replaced; ' +
           ('Media iPhone/PWA acceptance PENDING' if deployment.media_release
            else 'Finance overview iPhone/PWA acceptance PENDING' if args.finance_overview_release

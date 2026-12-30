@@ -153,7 +153,7 @@ bevisad och inga runtimeinställningar ändrades. [Mätningar, begränsningar oc
 
 ### BB-165 — Daily research overview evidence specificity
 
-- **Status:** ÖPPEN, P2; identifierad i källkod 2026-11-30, ingen runtime-/dataåtkomst.
+- **Status:** IMPLEMENTERAD I CHECKPOINT 2026-12-30; merge, parade releasetester, granskning och driftverifiering återstår. Ursprungligt P2-fynd 2026-11-30 bevaras nedan.
 - **Beroenden:** BB-045/073 och befintlig observation/overview-läsmodell; ingen ny provider eller tjänst.
 - **Verifierad begränsning:** `EodhdMarketMemory.Snapshot` ger Delayed för varje icke-tomt instrument,
   noll gap/correction och en global datumrange/revisionsreferens; `Overview` kan samtidigt ange
@@ -162,6 +162,7 @@ bevisad och inga runtimeinställningar ändrades. [Mätningar, begränsningar oc
 - **Leveransriktning:** exakt käll-/revisionskoppling per instrument, explicit okänd eller verifierad
   sessionstäckning/gap och tidsmedveten aktualitet. Syntetiska tester ska skilja tomt, gammalt,
   partiellt och korrigerat underlag utan att skapa data eller nya rättigheter.
+- **Aktuell checkpoint:** egen lagrad käll-/revisionskoppling och täckning per instrument; tidsmedveten aktualitet; uttrycklig UNKNOWN för obestyrkta gap/korrektioner även i äldre Web-cache. Fokusverifiering: 52 API-fall och 57 Web/cache-fall PASS, Web-build PASS. API/Web måste driftsättas som det avgränsade paret; de ursprungliga begränsningarna är inte driftmässigt stängda. [Releaseunderlag](operations/deployment/README.md#bb-165-paired-evidence-release--implementation-checkpoint-2026-12-30).
 - **Lokal lindring för review:** huvudvyn visar befintligt underlag och begränsningar; ingen CURRENT EOD-
   fallback eller uppgift om senaste avslutade session utan evidens. API-semantiken är oförändrad.
   [Fasevidens, kriteriegap och nästa beroende](architecture/finance/master-roadmap.md#daily-overview-bounded-release-20261130).
