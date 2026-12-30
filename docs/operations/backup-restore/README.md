@@ -286,3 +286,238 @@ its full-field identity remain unchanged. Thirteen focused preparation tests
 and four existing diagnostic regressions pass (17 total). Earlier qualified
 observations used fresh connections without temporary objects; this fix changes
 no recovery file or previously observed main-table content.
+
+
+### Qualified application-reference evidence — 2026-12-28
+
+[PR #145](https://github.com/T-bear/BigBrain/pull/145) records the relationship
+worksheet and bounded results for the existing sealed schema-99 input, previously
+qualified SHA-256 5bf19006fbb9bac3fc4432d61c4e2209898dca3671d03a82c4b814fc5d67f15b.
+No full input rehash, new recovery copy or production read was performed.
+
+| Qualified scope on that old input | Observed result |
+| --- | --- |
+| Ten research/experiment/hypothesis/robustness key relationships | Zero missing parents; optional native run reference respected |
+| Four intake/capability/canonical-macro key relationships | Zero missing non-NULL parents; one optional macro reference NULL |
+| All 59 feature source-revision header lists | 9,924 references resolve to canonical revisions; valid nonempty string arrays |
+| Eight schedule/incident/catalog/shadow/risk-to-shadow relationships | Zero missing non-NULL parents; 55 of 72 schedule run references NULL |
+| Catalog run-key coverage | All 2,343 runs projected; zero pending, missing or overlapping keys |
+| Shadow feature-source membership | 24 absent/Invalidated; 1,290 member/Pending; no other persisted-state combination |
+| Risk source and feature references | All 1,266 of each resolve to the respective stored parents |
+| Robustness feature and market headers | 91 stored feature references and 18,301 canonical market references resolve; no malformed/empty list |
+
+These are 22 additional native key relationships plus separately scoped header
+checks, not a complete graph. Their fresh mode=ro/immutable=1/query_only read
+transactions used five-second SQLite progress budgets and authorizers restricted
+to selected main-schema key/state/source-list fields. Every completed check
+preserved file device/inode/size/mtime and absent-sidecar state. No raw private ID,
+normalized price or result body was emitted. The earlier ten/four batches took
+355.1/93.5 ms; the later eight-relationship batch took 447.6 ms, its concrete shadow
+membership/state follow-up 9.4 ms, and risk/robustness-only headers 79.0 ms.
+
+The 24 absent shadow memberships are exactly the 24 already Invalidated records.
+[FinanceShadowResearch](../../../src/BigBrain.Api/Finance/FinanceShadowResearch.cs)
+and its effective-state contract preserve invalidated history; existing shadow
+research/causality tests cover exclusion and retained outcomes. Persisted Pending
+is not an assertion about the API's effective state when an outcome exists.
+Historical cause is UNKNOWN. Do not repair, relink, delete or reclassify this history.
+
+A combined attempt including native backtest_runs.feature_revision_id and
+market_revisions_json was interrupted by its five-second SQLite budget before
+complete output (process exit 1 after 6.53 seconds). That native-header check is
+NOT_VERIFIED; it was not retried and the budget was not increased. No latency cause
+is asserted. Python streaming alone does not establish bounded SQLite physical I/O
+on the large archived tables. The successful smaller header/projection checks do
+not replace native backtest-header, large child-table or embedded-JSON coverage.
+Preserve the native research-no-features-v1 marker and separate canonical/research
+revision namespaces when resolving those remaining dependencies.
+
+completeLogicalReferenceCoverageVerified=false and writerStopVerified=false remain
+explicit. Full all-field comparison, current committed deltas and final protected
+input reconciliation still require their approved stopped boundary. #145 stays
+source-only; its unpublished original worktree, mixed original, passivated FRED and
+PR139 originals are preserved. Reuse the valid full isolated recovery/rollback
+proofs. This read-only preparation itself granted no production authority. The
+separately approved #179 maintenance has since completed, as recorded below;
+#145 cutover, Learning Ledger and PAPER activation remain separate owner decisions.
+RESEARCH / 0 SEK / NONE.
+
+
+### Qualified old-input field and counter comparisons — 2026-12-29
+
+Two later bounded, typed and primary-key-ordered comparisons matched every stored
+field in 34 small tables between the existing qualified schema-100 source and its
+existing schema-99 reconstruction: 358 rows and 229 columns. The nine research/
+authority tables matched 115 rows/43 columns (370.4 ms); the other 25 small metadata
+tables matched 243 rows/186 columns (614.3 ms). This includes the full 91-row
+robustness_evaluations payloads, 59 feature revisions, 13 dataset candidates and
+12 research dataset revisions. The paired reports are SHA-256
+a01fa57d777cd01dbda113d87506173a30689315e998246e10a5343054c7fa82 and
+895370885c3ecae9d0e437cf5b7eb9f8908801abd56b25e53e392feb388723bf.
+
+Each comparison used the accepted table_identity reader, explicit read-only/
+query_only transactions, a five-second SQLite budget and admission of at most
+100 rows/2 MB per table before materialization. The schema-100 source's nonempty
+WAL was respected with ordinary mode=ro. Immutable was used only for the already
+qualified closed schema-99 target with no sidecars. Database identities remained
+unchanged. No copy, DML, checkpoint, vacuum, migration or manual cleanup occurred.
+
+A separate 2.618 ms comparison using the accepted sequence_identity reader matched
+both complete OLD-input counter rows: SHA-256
+632c32e62b8906d664826cb393cb9b7be76a62ebd2ff85f2a08a01b04335a808 on each side.
+Report SHA-256: 55792ff2913f38fcef7d5eab11939f8f6edefbd7864ac4bb56a620534cc7292b.
+The source WAL and closed target were treated as above, with unchanged database
+identities. This closes the isolated source-to-reconstruction counter question;
+the earlier dated live/copy incident-counter difference still requires the actual
+final stopped source. Never substitute MAX(id) for historical counter state.
+
+The 34-table comparison leaves 24 of the 58 user tables outside that OLD-input
+all-field report. Six have explicit reconstruction dispositions: acquisitions
+projects the schema-99 columns without endpoint; finance_schema_migrations comes
+from the native schema-99 reference; the three macro tables exclude the one old
+78-observation fixture revision; research_schedule_opportunities adds the one
+previously protected terminal row. The other 18 include result/child archives,
+feature values, canonical/research observations, payload/revision metadata and
+remaining risk/shadow/robustness relations. sqlite_sequence is separate from the
+58 user tables and has the paired proof above. These scopes are not a production
+completion percentage or 24 newly imposed tests. Existing count, reference,
+pre-stop field, artifact and recovery receipts remain valid within their scopes.
+Full application/JSON reference coverage and final current-input parity remain
+unverified; no broad archive scan was repeated or budget increased.
+
+
+### Targeted native backtest-header question — 2026-12-30
+
+The earlier interrupted broad header read was not retried. Schema/EXPLAIN showed
+that run_id lookups use the existing native primary-key index and that the
+feature_revision_id/market_revisions_json columns precede result_json. Catalog
+keys came from its covering primary-key index. A new bounded attempt selected at
+most 100 admitted IDs per batch, with a 2 MB header-byte admission, five-second SQL
+budget per batch, 30-second total budget and an authorizer denying all result-body
+and non-selected column reads. It opened only the already qualified closed
+schema-99 input with mode=ro/immutable=1/query_only; no sidecar or database identity
+changed.
+
+That attempt stopped after 494 classified headers in 7,632.237 ms: 490 stored-feature
+headers with 88,341 canonical market references and four native no-feature research
+headers with four research references. An additional feature reference did not
+match either admitted case. Four complete batches and part of the fifth were
+classified; no full 2,343-header result is claimed. Private report SHA-256:
+f900124a260330b05c8b026a6f4e592df31a5cc2da25643b26747454916c4eb6.
+This was an unresolved namespace, not a budget timeout or proven orphan.
+
+A separate concrete question captured one unresolved header only from that fifth
+100-key set, using native run/feature PK joins and the same two-column admission:
+100 admitted headers total 445,741 bytes, 4.806 ms, unchanged input/no sidecars.
+The old batch query had no explicit row ORDER BY, so an exact historical failure
+ordinal was not inferred. Context report SHA-256:
+e011545ed7876cfb00d15740d226e7f959696ea7925ab6055ea3651fabc01878.
+No private run/feature/market identifier or result body is published.
+
+The selected market reference exactly matches the native IWM research pin.
+[FinanceEtfHistoricalResearch](../../../src/BigBrain.Api/Finance/FinanceEtfHistoricalResearch.cs)
+derives `feature-<checksum-prefix>` in memory and persists the BacktestResult,
+without inserting a feature_revisions row. The native ETF scheduler binds that
+feature ID to HistoricalLineage.FeatureChecksum and the exact research market pin.
+This is a supported derived-feature namespace, separate from both stored canonical
+features and research-no-features-v1. Source-disposition report SHA-256:
+6dd0535acdf3b3d919b88050c2d55b1c98d123444f33bcbbdbe8fe1c81e550df.
+The particular row's lineage/checksum binding has not been read or verified.
+The inspected native schema has no separate configuration/HistoricalLineage column;
+that binding is retained only inside result_json, which was not opened. A separate
+retained proof or applicable bounded reader would be needed for that exact binding.
+Complete native-header and logical-reference coverage remain UNKNOWN. No row was
+excluded, repaired or materialized, and no further batch or result-body read ran.
+
+### Current qualified-input change after #177
+
+[The delivered #177](https://github.com/T-bear/BigBrain/pull/177) admitted seven
+qualified native GovInfo vintage packs, containing 1,118 observation versions,
+on application 376d19ed51a1ae6a152ed5bf9bb5bfa35021b36e. Runtime proof SHA-256
+37eb10caa77058b280922bcb9eb7aa1fcfd5b2d1649565f5d8568b0c32c09c0f binds the
+native import log and all seven selected canonical revisions. This is coverage
+of those packs, not a measured whole-database net addition.
+
+Q1-2015's native production revision bls-govinfo-170137cc481dd9ab is exactly the
+ID excluded by the old reconstruct.py as its isolated test_revision. That script
+and its SHA-256 85f8e5ad31a792fe84d809452c778aba88136003b8a77e68315a22b75a834642
+remain unchanged. The old exclusion is valid for that old fixture input only.
+The final qualified activation input must reconcile and include all seven admitted
+vintages with their actual canonical metadata and artifact lineage; carrying the
+old fixture-specific exclusion forward would omit now-admitted Q1 evidence.
+The old sealed input and its successful recovery/migration/rollback proofs stay
+intact. #145 is source-only; no production cutover defect is asserted or executed.
+
+The owner-approved narrow BB-090 exception permits the named fully reconciled,
+independently recoverable qualified schema-99 activation input in place of a new
+physical copy of the mixed incumbent. All applicable writer-stop, protected
+custody, evidence comparison, isolated migration/restart and same-active-store
+binary rollback requirements remain. Original mixed database, FRED material and
+PR139 originals stay at their existing paths/custody. Before a separately approved
+#145 switch, bind the actual then-deployed predecessor and complete the final
+stopped, WAL-visible eligible field/artifact/reference reconciliation and exact
+protected-input recovery evidence. The completed #179 maintenance is evidence for
+its own window; it does not approve or certify the future #145 writer boundary.
+
+[The phase-3 criteria](../../architecture/finance/master-roadmap.md#approved-ten-phase-waterfall-and-measurable-completion-criteria)
+remain open: purpose-qualified coverage and retained history, identity/action/
+basis/session/quality and causal lineage, plus measured applicable persistence/
+backup/restore/retention. The next concrete recovery dependency is the final
+current qualified projection above. Existing corporate-action, identity/quality and coverage limits retain their declared
+scope and disposition. The original eight criteria govern this delivery, rather
+than all broader Finance backlog work. No original DoD or product requirement is
+replaced, and no new gate is introduced.
+
+
+
+### #178 delivered and bounded acquisition readback — 2026-12-30
+
+Main/application b7927246951b601221cdcc7b6fd98a7903f55ef7 passed exact main CI
+52675834379 (five required jobs PASS, optional package SKIP), ordinary STANDARD
+and native/runtime verification. Its release receipt SHA-256 is
+1341bb4b13878ce93bbe6328fd80ceba035390da4ced428cb828ae4d29fd18d6;
+runtime proof SHA-256 is
+db135dad419518beed55d951e1e01840c914a9d8b4324fbb1f86f1c8ea86eac0.
+Saved checksums, 18 Google holds/exclusion, bounded WIKI macro classifications,
+FRED passivation, authentication denial, empty native Ledger and RESEARCH / 0 SEK /
+NONE remained verified; Web and scheduler were unchanged. The journal-path guard
+changes no runtime setting, provisions no journal and activates no learning.
+
+The bounded existing read path observed enabled/Healthy cadence, reliable clock,
+last successful collection 2026-12-30T00:08:22.3785824Z and latest canonical session
+2026-12-29. All eight watchlist instruments reported that latest session and
+260 chart points. Response proof SHA-256:
+02fbee5122bf1adc28b09f1d037887da536cede66dd8621a51c2129853829b8a.
+This credits actual current collection state for DoD 2 without claiming continuous
+soak, complete per-instrument archived history or verified zero gaps/corrections.
+No provider/acquisition operation was requested by the readback. The existing
+BB-165 read-model limitation remains separately visible; it is not a new DoD.
+
+### Original Data Foundation DoD — owner order 2026-12-03
+
+The owner order at 2026-12-03T10:36:20Z, section 14, defines the following eight
+criteria for this data-foundation delivery. They are retained here in their
+original wording; existing broader Finance backlog items do not replace them.
+The assessment credits the dated evidence above and the delivered #179/#177/#178,
+including the bounded current-cadence observation. It does not declare all eight
+criteria complete.
+
+| Original approved criterion | Current bounded evidence and explicit remainder |
+| --- | --- |
+| 1. Befintliga historiska dataset inventeras, valideras och nyttjas där lämpliga. | Existing WIKI, Alpaca, EODHD and permitted macro inventories, source checks, replay and #177 runtime use are credited. Google remains held and Yahoo quarantined. The exact final #145 activation input is not yet reconciled. |
+| 2. Finance får längre historik, bredare instrumentunderlag och fungerande kontinuerlig datainsamling. | Delivered WIKI/Alpaca historical breadth and existing EODHD acquisition evidence remain valid for their declared scopes. #177 adds qualified macro-vintage coverage. The #178 bounded readback found enabled/Healthy cadence and the latest session on all eight instruments; it does not certify uninterrupted collection or universal universe/horizon completeness. |
+| 3. Yahoo Finance omprövas och EODHD, Alpaca samt relevanta kostnadsfria bibliotek utvärderas och nyttjas där konkret värde tillförs. | Existing provider decisions and bounded EODHD/Alpaca use are reused. Yahoo remains explicitly unqualified; no restriction is bypassed. A new library/provider is not introduced merely to add a check. |
+| 4. Historiska priser, utdelningar, aktiesplittar, valutor och makrodata hanteras korrekt utifrån tillgängligt underlag. | Existing price/FX and bounded issuer/action proofs are credited; seven #177 vintages are verified in runtime. Unknown rates/curve and unsupported uses remain explicit. #145/schema-100 action integration and final qualified recovery admission remain pending. Missing source evidence is not inferred. |
+| 5. Analys- och forskningsmotorerna kan faktiskt använda kvalificerade historiska data. | Delivered qualified historical replays and #177 WIKI regime selections show actual bounded use. Saved positive/negative history is retained. This does not claim or activate unrestricted local-model learning. |
+| 6. Befintlig arkitektur, forskningshistorik, samtliga 19 produktkrav och alla 15 Snowball- och portföljkrav bevaras. | All 34 requirements and architecture remain unchanged; #179 closure verified the same 17 research-history rows, and #177 verified saved checksums. Original mixed database, FRED and PR139 custody are preserved. This checkpoint changes only the two canonical documentation files against accepted main. |
+| 7. Relevanta tester, CI, merge, driftsättning och faktisk driftverifiering genomförs inom befintliga mandat. | #179, #177 and #178 have completed release/runtime evidence. #145 is source-only with credited isolated proofs; applicable final reconciliation, release and separately approved cutover remain. |
+| 8. Ingen ny kostnad, onödig komplexitet, omskrivning eller administrativ grind införs. | RESEARCH / 0 SEK / NONE, existing readers/manifests/runbooks and prior valid proofs are retained. No new dependency, provider call, database scan/copy, replacement implementation or additional acceptance gate was introduced by this checkpoint. |
+
+> DoD avser den aktuella datagrundsleveransen, inte fullständig implementation av hela Finance. Redovisa uttryckligen kriterier som inte kan uppfyllas. Begränsningar får inte döljas genom omdefinition av DoD.
+
+The complete eight-criterion delivery is not declared PASS here. The concrete
+remaining phase-3 recovery work is the current eligible projection and final
+#145 reconciliation/release described above, together with the declared existing
+identity/action/quality and coverage dispositions. Existing unsupported identity/action/quality and coverage limitations
+must keep their declared scope and disposition. No dependent phase is closed or
+activated by a green documentation check.
