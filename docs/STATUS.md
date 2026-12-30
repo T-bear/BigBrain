@@ -10,7 +10,7 @@ Deployment och manuell acceptans kräver separat evidens. Följande ändrar inga
 [aktiv recovery](operations/codex-recovery.md) behåller sina respektive ansvar.
 Alla tidigare statusförlopp finns i [historikarkivet](history/status-before-doc-2a-20261024.md).
 
-## Finance — #179/#177 verified; #178 merged, runtime pending
+## Finance — #179/#177/#178 delivered; bounded phase-3 evidence
 
 The owner-approved #179 maintenance is complete. Root closure receipt SHA-256
 6226118f5d04b4f13bddceea1c4f1bdb22fcce585f178401e119dad7dfc4ab81 verified
@@ -25,7 +25,7 @@ comparison is claimed. [Maintenance evidence #180](https://github.com/T-bear/Big
 376d19ed51a1ae6a152ed5bf9bb5bfa35021b36e, tree
 ee672e728992bc5bcc8a75f24ebb94476fa044f2; exact main CI 52590408962 passed
 following independent exact-candidate review. Ordinary STANDARD returned PASS
-on 2026-12-29, preserving Web and scheduler. The healthy API image is
+on 2026-12-29, preserving Web and scheduler. That #177 release used image
 sha256:95ba15ec3a0abde0ee63c62ceeae8b9594e92759663ba65834fc17491e87f56a;
 its compiled revision is 376d19e. Native identity was rechecked on 2026-12-30
 with the same image and start time.
@@ -43,14 +43,33 @@ verified. The runtime proof is SHA-256
 No catalog-wide runtime analysis, LIVE, PAPER, broker or Learning Ledger activation
 was performed. [Release evidence #177](https://github.com/T-bear/BigBrain/pull/177).
 
-#178 is MERGED as main b7927246951b601221cdcc7b6fd98a7903f55ef7. Its single
-defensive API input is bound to the actual #177 application/GovInfo receipt chain
-and rejects journal paths inside configured backup/restore staging as well as
-existing Finance/lifecycle exclusions. Runtime settings remain empty. Deployment
-and runtime verification are still pending in this checkpoint; the observed API
-remains #177. Real protected-journal custody, complete restore-set exclusion and
-model timing remain separate activation checks. No journal, grant or learning mode
-is enabled by this source correction.
+#178 is now delivered on main/application
+b7927246951b601221cdcc7b6fd98a7903f55ef7, tree
+86925c74757ed7a3780d5b4887db03013b8f5925. Exact main CI 52675834379 passed
+all five required jobs; the optional package was SKIP. Ordinary STANDARD returned
+PASS on 2026-12-30T04:14:21Z. Current image is
+sha256:8c7cf40b28d1cc351e44b13d4a414e365fbb0ebe41cc4243d7725ebe07879d35;
+the native compiled revision matches b792724. Release receipt SHA-256:
+1341bb4b13878ce93bbe6328fd80ceba035390da4ced428cb828ae4d29fd18d6.
+
+The bounded #178 runtime check retained three saved checksums, all 18 Google holds
+and exclusion of the held result under the joined selector. Qualified WIKI analysis
+retained 305 returns: 289 classified and 16 UNKNOWN; rates/curve remain UNKNOWN.
+FRED stayed passivated, unauthenticated access returned 401, and Web/scheduler were
+unchanged. Ledger remained Uninitialized with zero sessions; RESEARCH / 0 SEK / NONE
+and no LIVE/PAPER/broker authority were verified. Runtime proof SHA-256:
+db135dad419518beed55d951e1e01840c914a9d8b4324fbb1f86f1c8ea86eac0.
+The defensive journal-path correction enables no journal, grant or learning mode;
+protected-journal custody, restore exclusions and model timing remain separate
+activation checks.
+
+The same bounded readback found cadence enabled/Healthy and clock reliable, last
+successful collection 2026-12-30T00:08:22.3785824Z, latest canonical session
+2026-12-29 and that latest session for all eight watchlist instruments. Each chart
+returned 260 points. This verifies the observed current acquisition state; it is
+not a claim of uninterrupted collection, complete archive coverage or zero gaps.
+No collection job or provider request was started by the read. Response proof
+SHA-256: 02fbee5122bf1adc28b09f1d037887da536cede66dd8621a51c2129853829b8a.
 
 #145 remains source-only at a242b9f. The existing full isolated schema-99 recovery,
 schema-100 migration/reopen, committed-WAL and same-store binary-rollback proofs
@@ -59,8 +78,13 @@ small OLD-input tables (358 rows, 229 columns); the old isolated two-counter pai
 also matches. Earlier native-reference/header and catalog-key evidence remains
 credited. Twenty-four retained shadow predictions lacking feature membership are
 already Invalidated; none were relinked or deleted. The interrupted five-second
-native backtest-header scan remains NOT_VERIFIED. Complete all-table/JSON lineage,
-large result archives, current deltas and final stopped reconciliation remain open.
+native backtest-header scan remains NOT_VERIFIED. A subsequent PK-batched header
+check stopped after 494 classified headers at an unclassified feature reference.
+A separate one-header context identifies an IWM native ETF route that derives its
+feature in memory without a stored feature_revisions row; absence from that table
+is not automatically an orphan. Exact row-lineage checksum binding and complete
+header coverage remain unverified. Complete all-table/JSON lineage, large result
+archives, current deltas and final stopped reconciliation remain open.
 [Exact input/evidence scope](operations/backup-restore/README.md#qualified-old-input-field-and-counter-comparisons--2026-12-29).
 
 The final qualified projection must include all seven admitted #177 vintages,
