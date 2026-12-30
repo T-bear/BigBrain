@@ -198,6 +198,240 @@ public sealed class FinanceGovInfoMacroTests : IDisposable
     }
 
     [Fact]
+    public void Summer2014VintageKeepsPublicationGapsAndSourceLineage()
+    {
+        var memory = Memory();
+        var artifact = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "govinfo-bls-summer-2014.json"));
+        var revision = memory.StageAndPromoteGovInfo(artifact, Acquired, out var count);
+        Assert.Equal(104, count);
+        Assert.Equal(revision, memory.StageAndPromoteGovInfo(artifact, Acquired.AddDays(1)));
+        Assert.Null(memory.SelectAnalysisSnapshot(MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider).Status.LatestRevision);
+        var pack = GovInfoMacroArchive.Summer2014Pack;
+        var selected = memory.SelectAnalysisSnapshot(MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider, pack);
+        Assert.Equal(revision, selected.Status.LatestRevision);
+        Assert.Equal(104, selected.Observations.Count);
+        Assert.All(selected.Observations, row => Assert.Equal(Acquired, row.AcquiredAtUtc));
+        string[] expectedBoundaries =
+        [
+            "2014-07-11T04:00:00.0000000+00:00", "2014-08-09T04:00:00.0000000+00:00",
+            "2014-09-12T04:00:00.0000000+00:00", "2014-10-10T04:00:00.0000000+00:00"
+        ];
+        Assert.Equal(expectedBoundaries, selected.Observations.Select(row => row.KnowledgeTimeUtc).Distinct().Order().Select(at => at.ToString("O", CultureInfo.InvariantCulture)));
+        var source = Assert.IsType<string>(Scalar("SELECT source_url FROM macro_candidates WHERE canonical_revision_id IS NOT NULL"));
+        const string archive = "https://www.govinfo.gov/app/details/ECONI-2014-";
+        Assert.Equal(archive + "06;" + archive + "07;" + archive + "08;" + archive + "09", source);
+
+        MarketRegime Classify(int month, int day) =>
+            FinanceMacroMemory.RegimeForHistoricalSession(new(2014, month, day), Acquired,
+                selected.Observations, revision, MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider, pack);
+
+        Assert.Equal("UNKNOWN", Classify(7, 10).Labor);
+        Assert.NotEqual("UNKNOWN", Classify(7, 11).Labor);
+        Assert.Equal("UNKNOWN", Classify(9, 10).Inflation);
+        Assert.NotEqual("UNKNOWN", Classify(9, 12).Inflation);
+        Assert.Equal("UNKNOWN", Classify(11, 12).Labor);
+        Assert.Empty(memory.Snapshot().Observations);
+        Assert.Throws<ArgumentException>(() => memory.SelectAnalysisSnapshot(MacroEvidenceClass.RevisedHistoryExploratory, GovInfoMacroArchive.Provider, pack));
+    }
+
+    [Fact]
+    public void Late2014VintageKeepsDecemberRevisionsBehindTheirJanuaryBoundary()
+    {
+        var memory = Memory();
+        var artifact = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "govinfo-bls-late-2014.json"));
+        var revision = memory.StageAndPromoteGovInfo(artifact, Acquired, out var count);
+        Assert.Equal(78, count);
+        Assert.Equal(revision, memory.StageAndPromoteGovInfo(artifact, Acquired.AddDays(1)));
+        var pack = GovInfoMacroArchive.Late2014Pack;
+        var selected = memory.SelectAnalysisSnapshot(MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider, pack);
+        Assert.Equal(revision, selected.Status.LatestRevision);
+        Assert.Equal(78, selected.Observations.Count);
+        Assert.All(selected.Observations, row => Assert.Equal(Acquired, row.AcquiredAtUtc));
+        Assert.Null(memory.SelectAnalysisSnapshot(MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider).Status.LatestRevision);
+
+        var cutoffs = new DateTimeOffset[]
+        {
+            new(2014, 11, 15, 5, 0, 0, TimeSpan.Zero),
+            new(2014, 12, 11, 5, 0, 0, TimeSpan.Zero),
+            new(2015, 1, 15, 5, 0, 0, TimeSpan.Zero)
+        };
+        Assert.Equal(cutoffs, selected.Observations.Select(row => row.KnowledgeTimeUtc).Distinct().Order());
+        var octoberLaborVintages = selected.Observations.Where(row => row.SeriesId == "UNRATE" && row.ReferencePeriod == new DateOnly(2014, 10, 1))
+            .OrderBy(row => row.KnowledgeTimeUtc);
+        Assert.Equal(new decimal?[] { 5.8m, 5.8m, 5.7m }, octoberLaborVintages.Select(row => row.Value));
+
+        MarketRegime Classify(DateOnly session) =>
+            FinanceMacroMemory.RegimeForHistoricalSession(session, Acquired, selected.Observations,
+                revision, MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider, pack);
+
+        Assert.Equal("UNKNOWN", Classify(new(2014, 11, 14)).Labor);
+        Assert.NotEqual("UNKNOWN", Classify(new(2014, 11, 17)).Labor);
+        Assert.Equal("UNKNOWN", Classify(new(2015, 1, 14)).Inflation);
+        Assert.NotEqual("UNKNOWN", Classify(new(2015, 1, 15)).Inflation);
+        Assert.Equal("UNKNOWN", Classify(new(2015, 2, 17)).Labor);
+    }
+
+    [Fact]
+    public void FirstQuarter2015UsesVerifiedArchiveBoundariesAcrossDaylightSaving()
+    {
+        var memory = Memory();
+        var artifact = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "govinfo-bls-q1-2015.json"));
+        var revision = memory.StageAndPromoteGovInfo(artifact, Acquired, out var count);
+        Assert.Equal(78, count);
+        Assert.Equal(revision, memory.StageAndPromoteGovInfo(artifact, Acquired.AddDays(1)));
+        var pack = GovInfoMacroArchive.Q12015Pack;
+        var selected = memory.SelectAnalysisSnapshot(MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider, pack);
+        Assert.Equal(revision, selected.Status.LatestRevision);
+        Assert.Equal(78, selected.Observations.Count);
+        Assert.All(selected.Observations, row => Assert.Equal(Acquired, row.AcquiredAtUtc));
+        Assert.Null(memory.SelectAnalysisSnapshot(MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider).Status.LatestRevision);
+        var cutoffs = new DateTimeOffset[]
+        {
+            new(2015, 2, 14, 5, 0, 0, TimeSpan.Zero),
+            new(2015, 3, 12, 4, 0, 0, TimeSpan.Zero),
+            new(2015, 4, 10, 4, 0, 0, TimeSpan.Zero)
+        };
+        Assert.Equal(cutoffs, selected.Observations.Select(row => row.KnowledgeTimeUtc).Distinct().Order());
+
+        MarketRegime Classify(DateOnly session) =>
+            FinanceMacroMemory.RegimeForHistoricalSession(session, Acquired, selected.Observations,
+                revision, MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider, pack);
+
+        Assert.Equal("UNKNOWN", Classify(new(2015, 2, 13)).Labor);
+        Assert.NotEqual("UNKNOWN", Classify(new(2015, 2, 17)).Labor);
+        Assert.NotEqual("UNKNOWN", Classify(new(2015, 4, 10)).Inflation);
+        Assert.Equal("UNKNOWN", Classify(new(2015, 5, 11)).Inflation);
+    }
+
+    [Fact]
+    public void Mid2015VintagePreservesSummerPublicationGaps()
+    {
+        var memory = Memory();
+        var artifact = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "govinfo-bls-mid-2015.json"));
+        var revision = memory.StageAndPromoteGovInfo(artifact, Acquired, out var count);
+        Assert.Equal(156, count);
+        Assert.Equal(revision, memory.StageAndPromoteGovInfo(artifact, Acquired.AddDays(1)));
+        var pack = GovInfoMacroArchive.Mid2015Pack;
+        var selected = memory.SelectAnalysisSnapshot(MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider, pack);
+        Assert.Equal(revision, selected.Status.LatestRevision);
+        Assert.Equal(156, selected.Observations.Count);
+        Assert.All(selected.Observations, row => Assert.Equal(Acquired, row.AcquiredAtUtc));
+        Assert.Null(memory.SelectAnalysisSnapshot(MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider).Status.LatestRevision);
+
+        DateTimeOffset Boundary(int month, int day) => new(2015, month, day, 4, 0, 0, TimeSpan.Zero);
+        DateTimeOffset[] cutoffs = [Boundary(5, 14), Boundary(6, 12), Boundary(7, 10), Boundary(8, 14), Boundary(9, 15), Boundary(10, 9)];
+        Assert.Equal(cutoffs, selected.Observations.Select(row => row.KnowledgeTimeUtc).Distinct().Order());
+
+        MarketRegime Classify(int month, int day) =>
+            FinanceMacroMemory.RegimeForHistoricalSession(new(2015, month, day), Acquired, selected.Observations,
+                revision, MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider, pack);
+
+        Assert.Equal("UNKNOWN", Classify(5, 13).Labor);
+        Assert.NotEqual("UNKNOWN", Classify(5, 14).Labor);
+        Assert.Equal("UNKNOWN", Classify(8, 12).Inflation);
+        Assert.NotEqual("UNKNOWN", Classify(8, 14).Inflation);
+        Assert.NotEqual("UNKNOWN", Classify(9, 15).Labor);
+    }
+
+    [Fact]
+    public void October2015VintageIsCausalAndIndependentOfTheDefaultPack()
+    {
+        var memory = Memory();
+        var artifact = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "govinfo-bls-oct-2015.json"));
+        var revision = memory.StageAndPromoteGovInfo(artifact, Acquired, out var count);
+        Assert.Equal(26, count);
+        Assert.Equal(revision, memory.StageAndPromoteGovInfo(artifact, Acquired.AddDays(1)));
+        var pack = GovInfoMacroArchive.October2015Pack;
+        var selected = memory.SelectAnalysisSnapshot(MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider, pack);
+        Assert.Equal(revision, selected.Status.LatestRevision);
+        Assert.Equal(26, selected.Observations.Count);
+        var cutoff = new DateTimeOffset(2015, 11, 13, 5, 0, 0, TimeSpan.Zero);
+        Assert.All(selected.Observations, row =>
+        {
+            Assert.Equal(Acquired, row.AcquiredAtUtc);
+            Assert.Equal(cutoff, row.KnowledgeTimeUtc);
+        });
+        Assert.Null(memory.SelectAnalysisSnapshot(MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider).Status.LatestRevision);
+
+        MarketRegime Classify(DateOnly session) =>
+            FinanceMacroMemory.RegimeForHistoricalSession(session, Acquired, selected.Observations,
+                revision, MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider, pack);
+
+        Assert.Equal("UNKNOWN", Classify(new(2015, 11, 12)).Labor);
+        Assert.NotEqual("UNKNOWN", Classify(new(2015, 11, 13)).Labor);
+        Assert.Equal("UNKNOWN", Classify(new(2015, 12, 14)).Labor);
+    }
+
+    [Fact]
+    public void Continuity2016VintageKeepsActualPublicationAndFreshnessBoundaries()
+    {
+        var memory = Memory();
+        var artifact = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "govinfo-bls-2016-continuity.json"));
+        var revision = memory.StageAndPromoteGovInfo(artifact, Acquired, out var count);
+        Assert.Equal(260, count);
+        Assert.Equal(revision, memory.StageAndPromoteGovInfo(artifact, Acquired.AddDays(1)));
+        var pack = GovInfoMacroArchive.Continuity2016Pack;
+        var selected = memory.SelectAnalysisSnapshot(MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider, pack);
+        Assert.Equal(revision, selected.Status.LatestRevision);
+        Assert.Equal(260, selected.Observations.Count);
+        Assert.All(selected.Observations, row => Assert.Equal(Acquired, row.AcquiredAtUtc));
+        Assert.Null(memory.SelectAnalysisSnapshot(MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider).Status.LatestRevision);
+
+        DateTimeOffset Boundary(int month, int day, int hour = 4) => new(2016, month, day, hour, 0, 0, TimeSpan.Zero);
+        DateTimeOffset[] cutoffs =
+        [
+            Boundary(3, 11, 5), Boundary(4, 8), Boundary(5, 12), Boundary(6, 9), Boundary(7, 14),
+            Boundary(8, 12), Boundary(9, 13), Boundary(10, 15), Boundary(11, 10, 5), Boundary(12, 13, 5)
+        ];
+        Assert.Equal(cutoffs, selected.Observations.Select(row => row.KnowledgeTimeUtc).Distinct().Order());
+
+        MarketRegime Classify(int month, int day) =>
+            FinanceMacroMemory.RegimeForHistoricalSession(new(2016, month, day), Acquired, selected.Observations,
+                revision, MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider, pack);
+
+        Assert.Equal("UNKNOWN", Classify(3, 10).Labor);
+        Assert.NotEqual("UNKNOWN", Classify(3, 11).Labor);
+        Assert.Equal("UNKNOWN", Classify(7, 11).Inflation);
+        Assert.NotEqual("UNKNOWN", Classify(7, 14).Inflation);
+        Assert.Equal("UNKNOWN", Classify(12, 12).Labor);
+        Assert.NotEqual("UNKNOWN", Classify(12, 13).Labor);
+    }
+
+    [Fact]
+    public void Wiki20152016PackKeepsOriginalIssueBoundariesAndNeverFillsGapsWithLaterVintages()
+    {
+        var memory = Memory();
+        var originalRevision = memory.StageAndPromoteGovInfo(Artifact(), Acquired);
+        var pack = GovInfoMacroArchive.Wiki20152016Pack;
+        var artifact = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "govinfo-bls-wiki-2015-2016.json"));
+        var revision = memory.StageAndPromoteGovInfo(artifact, Acquired, out var count);
+        Assert.Equal(416, count);
+        Assert.NotEqual(originalRevision, revision);
+        Assert.Equal(revision, memory.StageAndPromoteGovInfo(artifact, Acquired.AddDays(1)));
+        Assert.Equal(originalRevision, memory.SelectAnalysisSnapshot(MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider).Status.LatestRevision);
+
+        var snapshot = memory.SelectAnalysisSnapshot(MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider, pack);
+        Assert.Equal(revision, snapshot.Status.LatestRevision);
+        Assert.Equal(416, snapshot.Observations.Count);
+        Assert.Equal(16, snapshot.Observations.Select(row => row.ArtifactHash).Distinct().Count());
+        Assert.All(snapshot.Observations, row => Assert.Equal(Acquired, row.AcquiredAtUtc));
+
+        MarketRegime Classify(DateOnly session) =>
+            FinanceMacroMemory.RegimeForHistoricalSession(session, Acquired, snapshot.Observations,
+                revision, MacroEvidenceClass.PointInTimeCausal, GovInfoMacroArchive.Provider, pack);
+
+        Assert.NotEqual("UNKNOWN", Classify(new(2015, 10, 8)).Inflation);
+        Assert.Equal("UNKNOWN", Classify(new(2015, 9, 14)).Inflation);
+        Assert.NotEqual("UNKNOWN", Classify(new(2015, 10, 9)).Inflation);
+        Assert.Equal("UNKNOWN", Classify(new(2015, 11, 12)).Labor);
+        Assert.NotEqual("UNKNOWN", Classify(new(2015, 11, 13)).Labor);
+        Assert.Equal("UNKNOWN", Classify(new(2016, 7, 13)).Inflation);
+        Assert.NotEqual("UNKNOWN", Classify(new(2016, 7, 14)).Inflation);
+        Assert.Equal("UNKNOWN", Classify(new(2016, 12, 12)).Labor);
+        Assert.NotEqual("UNKNOWN", Classify(new(2016, 12, 13)).Labor);
+    }
+
+    [Fact]
     public void PandemicPackIsAnIndependentVintageWithNoDefaultFallback()
     {
         var memory = Memory();
