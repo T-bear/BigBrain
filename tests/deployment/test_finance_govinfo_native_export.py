@@ -4,6 +4,8 @@ import importlib.util
 import json
 from pathlib import Path
 import sqlite3
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -216,6 +218,15 @@ class NativeExportTests(unittest.TestCase):
             sidecar.unlink()
         finally:
             moved.rename(sidecar)
+
+    def test_stdout_cli_emits_only_bounded_package_without_output_file(self):
+        result = subprocess.run([sys.executable, '-I', '-B', str(ROOT / 'scripts/diagnostics/finance-govinfo-native-export.py'),
+                                 '--database', str(self.path), '--stdout'], check=True,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=10)
+        self.assertLessEqual(len(result.stdout), exporter.MAX_BYTES)
+        self.assertEqual(exporter.export_bytes(self.path), result.stdout)
+        self.assertEqual(b'', result.stderr)
+        self.assertEqual([], list(self.root.glob('export*')))
 
     def test_native_cell_coding_retains_all_sqlite_types(self):
         self.assertEqual([['null'], ['integer', '42'], ['real', (1.25).hex()], ['text', 'å'], ['blob', '00ff']],

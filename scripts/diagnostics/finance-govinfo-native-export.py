@@ -14,6 +14,7 @@ import re
 from pathlib import Path
 import sqlite3
 import stat
+import sys
 import tempfile
 import time
 
@@ -240,14 +241,21 @@ def save_exclusive(output, body):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--database', required=True)
-    parser.add_argument('--output', required=True)
+    target = parser.add_mutually_exclusive_group(required=True)
+    target.add_argument('--output')
+    target.add_argument('--stdout', action='store_true', help='emit only the bounded private package; capture it privately')
     args = parser.parse_args()
     try:
         body = export_bytes(args.database)
-        save_exclusive(args.output, body)
+        if args.stdout:
+            sys.stdout.buffer.write(body)
+            sys.stdout.buffer.flush()
+        else:
+            save_exclusive(args.output, body)
     except Exception:
         raise SystemExit('NATIVE_EXPORT_INCOMPLETE: inspect private output; no release authority')
-    print('NATIVE_EXPORT_COMPLETE: seven packs; qualified-copy comparison still required')
+    if not args.stdout:
+        print('NATIVE_EXPORT_COMPLETE: seven packs; qualified-copy comparison still required')
 
 
 if __name__ == '__main__':
