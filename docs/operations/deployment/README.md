@@ -85,14 +85,30 @@ with full native candidate/revision/observation fields, including actual acquisi
 | 2016-continuity | `bls-govinfo-da2d1234d0eb8b68` | 260 |
 | wiki-2015-2016 | `bls-govinfo-9b69f0737976c8ae` | 416 |
 
-Native imports and runtime selection are verified; complete current metadata parity with
-the qualified copy is still **UNKNOWN**. Read-only export/transport review round2 approved
-bd730d2; the identical integrated code at 862499d passed all six CI52905373340 jobs and
-61 focused export/transport/comparison cases. The first actual export on 2026-12-31 did
-not complete: API/volume/isolation checks passed, but the readonly helper exited1 without
-OOM and is retained stopped. No package or comparison was published. The exact native
-failure is UNKNOWN because that attempt retained no diagnostic stderr; no automatic retry
-occurred. A bounded diagnostic step must identify the failed invariant before resuming. Preserve legitimate Q1 rows: the old reconstruction's
+Native imports, runtime selection and the complete seven-pack native export are verified.
+The readonly transport/native-contract fix is independently approved and its identical
+integrated checkpoint b74d80d passed all six CI52967926648 jobs. Actual export captured
+7 candidates, 7 revisions and 1,118 observations with all native fields; package SHA-256
+`5e492ff7163f2bb1bed0ff36336f484e1efa63fe21f8812bccfe2a37cb1518ad`,
+transport receipt `295406aa5f77b023c4624f3c2c7ee5f695d549236826c7aa0eafdd29eef39640`.
+The completed field comparison against the protected old schema-99 input found all
+7/7/1,118 rows missing, not matching metadata. Comparison SHA-256:
+`b1a1d68f4b85e288ef34bf93213f0fc992aa53aa3d82ad90bd96ac9c59ab1513`.
+This is a current readonly snapshot, not writer-stop or final production reconciliation.
+A separate qualified working copy must receive these exact fields while the sealed old
+input and its successful recovery proofs remain intact. Preparation capacity was observed
+as 267,441,061,888 available bytes versus 108,384,141,312 for two additional full copies;
+capacity must be rechecked before copying and before the separately approved cutover.
+
+The first export and diagnostic are retained. The diagnostic identified a reader contract
+error at the observation predicate: the old synthetic fixture and reader incorrectly used
+whole-package SHA for each observation. The accepted native parser uses the individual
+release's artifact SHA. The corrected reader binds all 43 accepted release boundaries,
+hashes, intervals and counts; candidate whole-package and normalized revision hashes
+remain separate. All actual acquisition/created fields, NULLs and typed values are retained.
+No database field was rewritten to make the old assertion pass. The first helper remains
+stopped, and no retry ran before the concrete defect was identified, fixed, tested and reviewed.
+ Preserve legitimate Q1 rows: the old reconstruction's
 Q1 rehearsal exclusion is historical and cannot be carried into this reconciliation.
 Equal normalized import checksums do not prove equal native acquisition metadata.
 Use a bounded read-only transaction respecting committed WAL, not immutable access to the

@@ -77,11 +77,16 @@ focused source/recovery-plan cases pass; execution remains disabled while the bo
 cutover path is prepared. The native seven-pack export and closed-copy all-field
 comparison have 29 isolated cases PASS; actual current metadata comparison is not yet
 performed. [Current cutover scope](operations/deployment/README.md#finance-145-cutover-preparation--current-b792-baseline-2026-12-30).
-The identical integrated transport at 862499d passed all six CI52905373340 jobs and
-61 focused tests after independent round2 approval. Its first actual readonly export
-on 2026-12-31 ended with helper exit1 (no OOM), after API/volume/isolation checks passed;
-no package or comparison was published. The stopped helper and intent remain retained;
-the exact native error is UNKNOWN pending bounded diagnostics, without automatic retry.
+The native-contract fix at integrated b74d80d passed all six CI52967926648 jobs and
+independent review. Actual readonly export now captured all seven imports: 7 candidate
+rows, 7 revision rows and 1,118 observations, full native metadata preserved. Package
+SHA-256: 5e492ff7163f2bb1bed0ff36336f484e1efa63fe21f8812bccfe2a37cb1518ad.
+Complete comparison found all these rows missing from the protected old qualified input;
+no metadata parity or final production reconciliation is claimed. A separate working-copy
+update is in preparation, preserving the old sealed input and its valid full recovery proofs.
+The first stopped helper and diagnostic are retained. Their concrete reader/fixture error
+confused per-release observation hash with whole-package hash; the corrected 43 release
+bindings were checked against accepted artifacts and actual native C# code.
 The b792 binary step separately passed two starts each against existing small schema-100
 GovInfo/action fixtures with twelve selected tables' typed identities and source hashes
 preserved. Binary proof SHA-256: f5c246db078c2b544ecdd556c6336d334db1e87779e688761dcb1ce61fe5869f.
