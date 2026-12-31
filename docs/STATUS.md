@@ -77,6 +77,15 @@ focused source/recovery-plan cases pass; execution remains disabled while the bo
 cutover path is prepared. The native seven-pack export and closed-copy all-field
 comparison have 29 isolated cases PASS; actual current metadata comparison is not yet
 performed. [Current cutover scope](operations/deployment/README.md#finance-145-cutover-preparation--current-b792-baseline-2026-12-30).
+The identical integrated transport at 862499d passed all six CI52905373340 jobs and
+61 focused tests after independent round2 approval. Its first actual readonly export
+on 2026-12-31 ended with helper exit1 (no OOM), after API/volume/isolation checks passed;
+no package or comparison was published. The stopped helper and intent remain retained;
+the exact native error is UNKNOWN pending bounded diagnostics, without automatic retry.
+The b792 binary step separately passed two starts each against existing small schema-100
+GovInfo/action fixtures with twelve selected tables' typed identities and source hashes
+preserved. Binary proof SHA-256: f5c246db078c2b544ecdd556c6336d334db1e87779e688761dcb1ce61fe5869f.
+This is not final production reconciliation or a new full restore.
 The existing full isolated schema-99 recovery,
 schema-100 migration/reopen, committed-WAL and same-store binary-rollback proofs
 retain their exact-input scope. Two bounded all-field comparisons now match 34

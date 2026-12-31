@@ -40,6 +40,16 @@ rollback proofs used the then-current 4b1a363 binary. The present b792 binary mu
 qualified against the existing isolated schema-100 copy; another full restore is not
 required merely because the application version changed.
 
+The b792 binary step is now verified in a bounded isolated drill: two starts each
+on existing small schema-100 GovInfo (156 rows) and action fixtures (two revisions,
+two event versions, 18 acquisitions including two action acquisitions). Native schema
+readback, authentication and twelve selected tables' full typed identities passed after
+each stop; both fixture sources' DB hashes stayed unchanged. No new full recovery copy
+or production access was involved. Binary proof SHA-256:
+`f5c246db078c2b544ecdd556c6336d334db1e87779e688761dcb1ce61fe5869f`.
+This extends the binary qualification, not the old full-input scope or current seven-pack
+reconciliation. Earlier incomplete attempts and cleanup timeout remain retained.
+
 The minimal cutover uses the existing Finance volume and a new qualified filename selected
 by `Finance__Eodhd__DatabasePath`. Preserve the mixed original, its SQLite files, FRED
 material and PR139 original in place. Candidate and binary rollback must both use the same
@@ -76,7 +86,13 @@ with full native candidate/revision/observation fields, including actual acquisi
 | wiki-2015-2016 | `bls-govinfo-9b69f0737976c8ae` | 416 |
 
 Native imports and runtime selection are verified; complete current metadata parity with
-the qualified copy is still **UNKNOWN**. Preserve legitimate Q1 rows: the old reconstruction's
+the qualified copy is still **UNKNOWN**. Read-only export/transport review round2 approved
+bd730d2; the identical integrated code at 862499d passed all six CI52905373340 jobs and
+61 focused export/transport/comparison cases. The first actual export on 2026-12-31 did
+not complete: API/volume/isolation checks passed, but the readonly helper exited1 without
+OOM and is retained stopped. No package or comparison was published. The exact native
+failure is UNKNOWN because that attempt retained no diagnostic stderr; no automatic retry
+occurred. A bounded diagnostic step must identify the failed invariant before resuming. Preserve legitimate Q1 rows: the old reconstruction's
 Q1 rehearsal exclusion is historical and cannot be carried into this reconciliation.
 Equal normalized import checksums do not prove equal native acquisition metadata.
 Use a bounded read-only transaction respecting committed WAL, not immutable access to the
