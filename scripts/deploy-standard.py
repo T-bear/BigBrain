@@ -704,6 +704,7 @@ CORPORATE_ACTION_ALPHABET_BASE = '1aaada09aa620f70cacb2db8c47ea4543a43da71'
 CORPORATE_ACTION_H15_BASE = '3dd24f16b662c9585382f5630fd9567d46f8cc73'
 CORPORATE_ACTION_ACTIVE_RECOVERY_BASE = '75bdd78d0373c057ff5f4efc4cd80c0faabc5491'
 CORPORATE_ACTION_REGIME_HOLD_BASE = '4b1a36350d3c5e27805dd37fb47a032796dd40af'
+CORPORATE_ACTION_AUTHORITY_BASE = 'b7927246951b601221cdcc7b6fd98a7903f55ef7'
 CORPORATE_ACTION_RELEASED_BASE = '19c3f772adc6ab15062ffcebad1977aaca2fb735'
 CORPORATE_ACTION_GOVINFO_BASE = 'a5bc629e6eeb0baea76007e17fc1bf838d3590e3'
 CORPORATE_ACTION_ALPACA_PROXY_BASE = 'e6efca192f6a63813e1470173da36af045599c7a'
@@ -736,7 +737,9 @@ def corporate_action_source_plan(revision):
     with_alpaca = 'src/BigBrain.Api/Finance/FinanceAlpacaHistoricalResearchCommand.cs' in paths
     with_equity = 'src/BigBrain.Api/Finance/AlpacaHistoricalResearchScope.cs' in paths
     newer_base = CORPORATE_ACTION_REGIME_HOLD_BASE
-    if command(['git', 'merge-base', newer_base, revision]).decode().strip() == newer_base:
+    if command(['git', 'merge-base', CORPORATE_ACTION_AUTHORITY_BASE, revision]).decode().strip() == CORPORATE_ACTION_AUTHORITY_BASE:
+        base = CORPORATE_ACTION_AUTHORITY_BASE
+    elif command(['git', 'merge-base', newer_base, revision]).decode().strip() == newer_base:
         base = newer_base
     elif command(['git', 'merge-base', CORPORATE_ACTION_ACTIVE_RECOVERY_BASE, revision]).decode().strip() == CORPORATE_ACTION_ACTIVE_RECOVERY_BASE:
         base = CORPORATE_ACTION_ACTIVE_RECOVERY_BASE
@@ -796,8 +799,10 @@ CORPORATE_ACTION_RECOVERY_SHA256 = '5bf19006fbb9bac3fc4432d61c4e2209898dca3671d0
 def qualified_corporate_action_plan(revision, recovery):
     """Bind the existing isolated PR145 proof without opening a deployment path."""
     plan = corporate_action_source_plan(revision)
-    need(plan['priorRevision'] == CORPORATE_ACTION_REGIME_HOLD_BASE
-         and plan['priorSourcePlan']['mode'] == 'finance-regime-source-hold-api',
+    predecessors = {CORPORATE_ACTION_REGIME_HOLD_BASE: 'finance-regime-source-hold-api',
+                    CORPORATE_ACTION_AUTHORITY_BASE: 'finance-authority-recovery-api'}
+    need(plan['priorRevision'] in predecessors
+         and plan['priorSourcePlan']['mode'] == predecessors[plan['priorRevision']],
          'CorporateActionApprovedPredecessorRequired')
     backup.no_symlinks(recovery)
     info = recovery.stat()
@@ -841,10 +846,12 @@ def qualified_corporate_action_plan(revision, recovery):
                                 'schema': 99, 'evidenceCounts': original['counts']}
     plan['productionPrerequisites'] = {
         'predecessorInService': 'PENDING',
+        'sevenGovInfoNativeMetadataReconciliation': 'REQUIRED',
         'verifiedWriterStopAndLeaseDisposition': 'REQUIRED',
         'finalReconciliation': 'REQUIRED',
         'separateOwnerApproval': 'REQUIRED',
     }
+    plan['isolatedRecovery']['scope'] = 'historical-2026-12-26-not-final-production-reconciliation'
     plan['rollback'] = {'database': 'same-active-schema-100', 'preserveSqliteRecoveryFiles': True}
     return plan
 

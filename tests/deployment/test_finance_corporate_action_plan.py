@@ -60,6 +60,24 @@ class SourceTests(unittest.TestCase):
                             self.assertEqual(migrated[path], rollback[path])
                         self.assertIn(b'finance.research.httpExecutionDisabled', migrated[d.ETF_REGIME_PATH])
 
+    def test_actual_b792_predecessor_preserves_authority_and_google_hold(self):
+        candidate = local_git(['git', 'rev-parse', 'HEAD']).decode().strip()
+        with patch.object(d, 'command', side_effect=local_git):
+            plan = d.corporate_action_source_plan(candidate)
+            self.assertEqual(plan['priorRevision'], d.CORPORATE_ACTION_AUTHORITY_BASE)
+            self.assertEqual(plan['priorSourcePlan'], d.authority_recovery_source_plan(d.CORPORATE_ACTION_AUTHORITY_BASE))
+            changes = list(d.latency_release_changes(candidate, plan))
+            prior = list(d.latency_release_changes(d.CORPORATE_ACTION_AUTHORITY_BASE, plan['priorSourcePlan']))
+            self.assertEqual(changes[:-4], prior)
+            self.assertEqual({p for p, _, _ in changes[-4:]}, set(d.CORPORATE_ACTION_BLOBS))
+            final = {p: new for p, _, new in changes}
+            self.assertEqual(final[d.AUTHORITY_RECOVERY_PATH], d.git_file(d.CORPORATE_ACTION_AUTHORITY_BASE, d.AUTHORITY_RECOVERY_PATH))
+            for path in d.REGIME_SOURCE_HOLD_BLOBS:
+                self.assertEqual(final[path], d.git_file(d.CORPORATE_ACTION_AUTHORITY_BASE, path))
+            self.assertFalse(plan['executeSupported'])
+            with self.assertRaises(d.Blocked):
+                d.latency_source_contract(candidate)
+
     def test_source_composition_rejects_modified_plan_or_mismatched_revision(self):
         with patch.object(d, 'command', side_effect=local_git):
             plan = d.corporate_action_source_plan(CURRENT_CANDIDATE)
@@ -286,6 +304,16 @@ class QualifiedRecoveryPlanTests(unittest.TestCase):
         self.assertEqual(bound['productionPrerequisites']['separateOwnerApproval'], 'REQUIRED')
         self.assertEqual(bound['rollback'], {'database': 'same-active-schema-100',
                                              'preserveSqliteRecoveryFiles': True})
+        self.assertFalse(bound['executeSupported'])
+
+    def test_current_predecessor_reuses_only_historical_restore_scope(self):
+        self.plan['priorRevision'] = d.CORPORATE_ACTION_AUTHORITY_BASE
+        self.plan['priorSourcePlan']['mode'] = 'finance-authority-recovery-api'
+        with patch.object(d, 'corporate_action_source_plan', return_value=copy.deepcopy(self.plan)), \
+             patch.object(d, 'CORPORATE_ACTION_RECOVERY_SHA256', self.digest):
+            bound = d.qualified_corporate_action_plan(CURRENT_CANDIDATE, self.root)
+        self.assertIn('historical-2026-12-26', bound['isolatedRecovery']['scope'])
+        self.assertEqual(bound['productionPrerequisites']['sevenGovInfoNativeMetadataReconciliation'], 'REQUIRED')
         self.assertFalse(bound['executeSupported'])
 
     def test_altered_proof_or_live_sidecar_is_rejected(self):
