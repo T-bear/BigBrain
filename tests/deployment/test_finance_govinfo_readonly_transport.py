@@ -34,6 +34,7 @@ class FakeDocker:
         self.change_after = False
         self.uncertain = False
         self.modify_helper = lambda value: None
+        self.modify_later_api = lambda value: None
         self.volume = {'Name': transport.VOLUME, 'Driver': 'local', 'Scope': 'local', 'Options': None,
                        'CreatedAt': '2026-01-01T00:00:00Z',
                        'Mountpoint': '/var/lib/docker/volumes/' + transport.VOLUME + '/_data'}
@@ -55,8 +56,10 @@ class FakeDocker:
         if args == ('inspect', transport.API_NAME):
             self.api_reads += 1
             value = copy.deepcopy(self.api)
-            if self.change_after and self.api_reads > 1:
-                value['Id'] = 'b' * 64
+            if self.api_reads > 1:
+                self.modify_later_api(value)
+                if self.change_after:
+                    value['Id'] = 'b' * 64
             return json.dumps([value]).encode()
         if args[:2] == ('image', 'inspect'):
             return json.dumps([self.image]).encode()
@@ -151,6 +154,55 @@ class ReadonlyTransportTests(unittest.TestCase):
         with self.assertRaises(transport.Blocked):
             self.run_transport()
         self.assertNotIn('create', [args[0] for args, _ in self.fake.calls])
+
+    def assert_api_shadow_refused(self, destination):
+        self.fake.api['Mounts'].append({'Type': 'bind', 'Source': '/different-data',
+                                        'Destination': destination, 'RW': True})
+        with self.assertRaises(transport.Blocked):
+            self.run_transport()
+        self.assertNotIn('create', [args[0] for args, _ in self.fake.calls])
+        self.assertFalse((self.folder / 'intent.json').exists())
+
+    def test_extra_db_mount_blocks_before_create(self):
+        self.assert_api_shadow_refused(transport.DATABASE)
+
+    def test_extra_wal_mount_blocks_before_create(self):
+        self.assert_api_shadow_refused(transport.DATABASE + '-wal')
+
+    def test_extra_shm_mount_blocks_before_create(self):
+        self.assert_api_shadow_refused(transport.DATABASE + '-shm')
+
+    def test_parent_alias_mount_blocks_before_create(self):
+        self.assert_api_shadow_refused('/finance-data/subdirectory/..')
+
+    def test_root_ancestor_mount_blocks_before_create(self):
+        self.assert_api_shadow_refused('/')
+
+    def test_normalized_db_destination_alias_blocks_before_create(self):
+        self.assert_api_shadow_refused('//finance-data/other/../eodhd-market-memory.db')
+
+    def test_normalized_wal_destination_alias_blocks_before_create(self):
+        self.assert_api_shadow_refused('/finance-data//./eodhd-market-memory.db-wal')
+
+    def test_normalized_root_alias_mount_blocks_before_create(self):
+        self.assert_api_shadow_refused('/finance-data/../')
+
+    def test_unknown_relative_mount_namespace_blocks_before_create(self):
+        self.assert_api_shadow_refused('finance-data/eodhd-market-memory.db')
+
+    def test_sibling_namespace_does_not_shadow_finance_files(self):
+        self.fake.api['Mounts'].append({'Type': 'volume', 'Name': 'unrelated', 'Source': '/unrelated',
+                                        'Destination': '/finance-data-other', 'RW': True})
+        self.assertEqual('PASS', self.run_transport()['status'])
+
+    def test_after_export_shadow_mount_drift_prevents_publication(self):
+        self.fake.modify_later_api = lambda value: value['Mounts'].append(
+            {'Type': 'bind', 'Source': '/different-data', 'Destination': transport.DATABASE + '-wal', 'RW': True})
+        with self.assertRaisesRegex(transport.Blocked, 'ApiFinanceFilesShadowed'):
+            self.run_transport()
+        self.assertEqual(1, sum(args[0] == 'start' for args, _ in self.fake.calls))
+        self.assertFalse((self.folder / 'native-package.json').exists())
+        self.assertFalse((self.folder / 'receipt.json').exists())
 
     def test_isolation_drift_blocks_before_start_retaining_identity(self):
         self.fake.modify_helper = lambda value: value['HostConfig'].update(ReadonlyRootfs=False)
