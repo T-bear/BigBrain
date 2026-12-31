@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import posixpath
 import re
 import stat
 import subprocess
@@ -101,6 +102,14 @@ def volume_identity(value):
     return {key: value.get(key) for key in ('Name', 'Driver', 'Scope', 'Mountpoint', 'CreatedAt', 'Options')}
 
 
+def mount_destination(value):
+    # Docker targets are Linux paths. Treat repeated leading slashes as root,
+    # normalize dot components, and reject unknown/relative destinations.
+    need(type(value) is str and value.startswith('/') and '\x00' not in value,
+         'ApiMountDestinationUnknown')
+    return posixpath.normpath('/' + value.lstrip('/'))
+
+
 def api_identity(value, volume):
     state = value['State']
     config = value['Config']
@@ -117,9 +126,18 @@ def api_identity(value, volume):
          and state.get('Restarting') is False and state.get('Health', {}).get('Status') == 'healthy',
          'ApiNotHealthy')
     need(environment.get('finance:eodhd:databasepath') == DATABASE, 'ApiDatabasePathChanged')
-    mounts = [mount for mount in value.get('Mounts', []) if mount.get('Destination') == '/finance-data']
+    all_mounts = value.get('Mounts')
+    need(type(all_mounts) is list and all(type(mount) is dict for mount in all_mounts), 'ApiMountsUnknown')
+    normalized = [(mount, mount_destination(mount.get('Destination'))) for mount in all_mounts]
+    mounts = [mount for mount, destination in normalized if destination == '/finance-data']
     need(len(mounts) == 1 and mounts[0].get('Type') == 'volume' and mounts[0].get('Name') == VOLUME
          and mounts[0].get('Source') == volume['Mountpoint'] and mounts[0].get('RW') is True, 'ApiFinanceMountChanged')
+    subjects = (DATABASE, DATABASE + '-wal', DATABASE + '-shm')
+    for mount, destination in normalized:
+        if mount is mounts[0]:
+            continue
+        need(not any(subject == destination or subject.startswith(destination.rstrip('/') + '/')
+                     for subject in subjects), 'ApiFinanceFilesShadowed')
     need(re.fullmatch(CID, value.get('Id', '')) is not None and type(state.get('StartedAt')) is str and bool(state['StartedAt']),
          'ApiIdentityInvalid')
     return {'containerId': value['Id'], 'image': value['Image'], 'revision': API_REVISION,
