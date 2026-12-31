@@ -1,4 +1,5 @@
 """Only synthetic SQLite fixtures; no production files, Docker or provider calls."""
+import datetime
 import hashlib
 import importlib.util
 import json
@@ -14,6 +15,42 @@ ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location('govinfo_export', ROOT / 'scripts/diagnostics/finance-govinfo-native-export.py')
 exporter = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(exporter)
+
+
+def native_fixture_rows(pack, revision, artifact, acquired):
+    # Mirror accepted GovInfoMacroArchive.Parse against the exact repository
+    # artifact. The former synthetic fixture incorrectly put the whole-pack SHA
+    # into every observation; native Parse uses each release's artifactSha256.
+    path = ROOT / 'tests/BigBrain.Api.Tests/Fixtures' / ('govinfo-bls-' + pack + '.json')
+    body = path.read_bytes()
+    if hashlib.sha256(body).hexdigest() != artifact:
+        raise AssertionError('AcceptedGovInfoFixtureChanged')
+    releases = json.loads(body)['releases']
+    rows = []
+    for index, release in enumerate(releases):
+        boundary = datetime.datetime.fromisoformat(release['conservativeAsOfBoundaryUtc'])
+        if boundary.utcoffset() != datetime.timedelta(0) or boundary.microsecond != 0:
+            raise AssertionError('AcceptedGovInfoBoundaryChanged')
+        known = boundary.strftime('%Y-%m-%dT%H:%M:%S') + '.0000000+00:00'
+        start = boundary.date().isoformat()
+        end = '9999-12-31' if index + 1 == len(releases) else releases[index + 1]['archiveRecordedDate']
+        for field, series, unit in (('cpiAllItemsSeasonallyAdjusted', 'CPIAUCSL', 'Index 1982-1984=100'),
+                                    ('unemploymentRateSeasonallyAdjusted', 'UNRATE', 'Percent')):
+            for period, value in release[field].items():
+                rows.append((revision, series, period, value, known, acquired, start, end,
+                             'sha256:' + release['artifactSha256'], exporter.EVIDENCE,
+                             exporter.PROVIDER, 'Us', unit, 'Monthly', None, None))
+    return rows
+
+
+def fixture_normalized_hash(rows):
+    # Exact invariant DateOnly/decimal/DateTimeOffset:O shape of the accepted
+    # HashWithFormat producer for these pinned fixtures, not a culture parser.
+    def date(value):
+        return datetime.date.fromisoformat(value).strftime('%m/%d/%Y')
+    lines = [f'{row[1]}|{date(row[2])}|{row[3]}|{row[4]}|{date(row[6])}|{date(row[7])}|{row[8]}'
+             for row in sorted(rows, key=lambda row: (row[1], row[2], row[4]))]
+    return 'sha256:' + hashlib.sha256('\n'.join(lines).encode()).hexdigest()
 
 
 class NativeExportTests(unittest.TestCase):
@@ -32,19 +69,23 @@ class NativeExportTests(unittest.TestCase):
             self.writer.execute('CREATE TABLE ' + table + '(' + definition + ',PRIMARY KEY(' + keys + '))')
         for pack, revision, count, artifact in exporter.PACKS:
             acquired = '2026-12-29T04:30:01.1234567+00:00'
+            rows = native_fixture_rows(pack, revision, artifact, acquired)
+            self.assertEqual(count, len(rows))
+            source = json.loads((ROOT / 'tests/BigBrain.Api.Tests/Fixtures' / ('govinfo-bls-' + pack + '.json')).read_bytes())
+            source_url = ';'.join('https://www.govinfo.gov/app/details/' + release['issue'] for release in source['releases'])
+            stem = 'govinfo-bls-' + pack
+            schema_hash = 'sha256:' + hashlib.sha256((exporter.PROVIDER + '|' + stem + '|v1').encode()).hexdigest()
             candidate = ('bls-govinfo-candidate-' + artifact[:16], exporter.PROVIDER,
-                         'https://www.govinfo.gov/app/details/example', pack + '.json', 'sha256:' + artifact,
+                         source_url, stem + '.json', 'sha256:' + artifact,
                          acquired, 'PublicDomainGovernmentTables', 'https://www.govinfo.gov/about/policies',
-                         '["CPIAUCSL","UNRATE"]', 'sha256:schema', 'PASS', 'PROMOTED', revision)
+                         '["CPIAUCSL","UNRATE"]', schema_hash, 'PASS', 'PROMOTED', revision)
             self.writer.execute('INSERT INTO macro_candidates VALUES(' + ','.join('?' for _ in candidate) + ')', candidate)
-            normalized = 'sha256:' + revision[12:] + '0' * 48
+            normalized = fixture_normalized_hash(rows)
+            self.assertEqual(revision, 'bls-govinfo-' + normalized[7:23])
             self.writer.execute('INSERT INTO macro_revisions VALUES(?,?,?,?,?,?)',
                                 (revision, exporter.PROVIDER, normalized, '2026-12-29T04:30:02+00:00',
                                  exporter.EVIDENCE, 'PASS'))
-            for index in range(count):
-                row = (revision, 'CPIAUCSL' if index % 2 else 'UNRATE', f'2015-{index:04}', None if index == 0 else str(index),
-                       '2015-03-01T00:00:00Z', acquired, '2015-01-01', '2015-12-31',
-                       'sha256:' + artifact, exporter.EVIDENCE, exporter.PROVIDER, 'Us', 'Percent', 'Monthly', None, None)
+            for row in rows:
                 self.writer.execute('INSERT INTO macro_observations VALUES(' + ','.join('?' for _ in row) + ')', row)
         self.writer.execute('CREATE TABLE prohibited(secret TEXT)')
         self.writer.execute("INSERT INTO prohibited VALUES('must not export')")
@@ -69,6 +110,49 @@ class NativeExportTests(unittest.TestCase):
         self.assertIn(['null'], q1[0])
         self.assertNotIn('must not export', json.dumps(data))
         self.assertNotEqual(data['packs'][0]['rawArtifactSha256'], data['tables'][1]['rows'][0][2][1])
+
+    def test_release_pins_are_derived_from_exact_accepted_native_artifacts(self):
+        for pack, revision, count, artifact in exporter.PACKS:
+            rows = native_fixture_rows(pack, revision, artifact, '2026-12-29T04:30:01.1234567+00:00')
+            grouped = {}
+            for row in rows:
+                key = (row[4], row[8], row[6], row[7])
+                grouped[key] = grouped.get(key, 0) + 1
+            self.assertEqual(exporter.RELEASES[pack], tuple((*key, count) for key, count in grouped.items()))
+            self.assertEqual(count, sum(grouped.values()))
+            self.assertTrue(all(row[8] != 'sha256:' + artifact for row in rows))
+            self.assertEqual(revision, 'bls-govinfo-' + fixture_normalized_hash(rows)[7:23])
+
+    def test_whole_pack_hash_cannot_replace_native_per_release_hash(self):
+        _, revision, _, artifact = exporter.PACKS[0]
+        self.writer.execute('UPDATE macro_observations SET artifact_hash=? WHERE revision_id=?',
+                            ('sha256:' + artifact, revision))
+        self.writer.commit()
+        with self.assertRaises(ValueError):
+            self.read()
+
+    def test_known_other_release_hash_at_wrong_boundary_is_rejected(self):
+        pack, revision, _, _ = exporter.PACKS[0]
+        first, second = exporter.RELEASES[pack][:2]
+        self.writer.execute('UPDATE macro_observations SET artifact_hash=? WHERE revision_id=? AND knowledge_time_utc=?',
+                            (second[1], revision, first[0]))
+        self.writer.commit()
+        with self.assertRaises(ValueError):
+            self.read()
+
+    def test_unknown_release_hash_is_rejected(self):
+        self.writer.execute('UPDATE macro_observations SET artifact_hash=? WHERE revision_id=?',
+                            ('sha256:' + '0' * 64, exporter.PACKS[0][1]))
+        self.writer.commit()
+        with self.assertRaises(ValueError):
+            self.read()
+
+    def test_per_release_realtime_interval_drift_is_rejected(self):
+        self.writer.execute('UPDATE macro_observations SET realtime_end=? WHERE revision_id=?',
+                            ('2000-01-01', exporter.PACKS[0][1]))
+        self.writer.commit()
+        with self.assertRaises(ValueError):
+            self.read()
 
     def test_scoped_identity_matches_accepted_native_table_coding(self):
         spec = importlib.util.spec_from_file_location('accepted_reader', ROOT / 'scripts/diagnostics/finance-runtime-readonly.py')
