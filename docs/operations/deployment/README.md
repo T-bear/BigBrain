@@ -44,8 +44,10 @@ The minimal cutover uses the existing Finance volume and a new qualified filenam
 by `Finance__Eodhd__DatabasePath`. Preserve the mixed original, its SQLite files, FRED
 material and PR139 original in place. Candidate and binary rollback must both use the same
 new active schema-100 file, retaining later writes and WAL; the old DatabasePath is not a
-rollback destination. All other environment, mounts, Web and the six-household-database
-backup contract remain unchanged. Bind the accepted API image and selected path in the
+rollback destination. All other environment, mounts, Web image/configuration and the six-household-database
+backup contract remain unchanged. The approved BB-090 exception nevertheless requires
+a clean stop of both API and Web before the final reconciliation; Web uptime is not
+preserved through that separately approved window. Bind the accepted API image and selected path in the
 actual Compose inputs consumed by the installed systemd unit as well as STANDARD's private
 release/rollback snapshots. Render and compare those mappings; a new whole-host reboot
 or exhaustive research-graph exercise is not an added delivery criterion.
@@ -53,7 +55,7 @@ or exhaustive research-graph exercise is not an added delivery criterion.
 Before the separately approved window, complete the reviewed executable path, current
 b792 rollback qualification and qualified-copy reconciliation. After explicit owner approval:
 verify the named operator's connected terminal/sudo; inhibit the applicable start paths;
-stop affected writers; verify process/file coverage and final reconciliation; publish the
+cleanly stop API/Web and affected writers; verify process/file coverage and final reconciliation; publish the
 qualified file exclusively; migrate and verify that file; then start and verify the accepted
 API and persistent mapping. Missing evidence after the stop means `MANUAL_REVIEW_REQUIRED`,
 without automatic restart. The closed #179 window/receipt gives no new #145 authority.

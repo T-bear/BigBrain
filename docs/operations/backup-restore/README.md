@@ -119,7 +119,7 @@ applicable. Verify committed writes and authenticated readback before resuming a
 On uncertainty, preserve all files and use the existing manual reconciliation procedure.
 
 Bind the existing isolated rehearsal and its native evidence to the exact Git source plan
-with the read-only STANDARD command below. The source plan requires #179 as its predecessor.
+with the read-only STANDARD command below. The current source plan binds the actual b792724 predecessor, retaining the delivered #179/#177/#178 protections; old isolated receipts keep their original predecessor scope.
 The input directory is the protected schema-99 rehearsal and its existing migration receipts.
 
 ```bash
@@ -546,7 +546,7 @@ criteria complete.
 | 3. Yahoo Finance omprövas och EODHD, Alpaca samt relevanta kostnadsfria bibliotek utvärderas och nyttjas där konkret värde tillförs. | Existing provider decisions and bounded EODHD/Alpaca use are reused. Yahoo remains explicitly unqualified; no restriction is bypassed. A new library/provider is not introduced merely to add a check. |
 | 4. Historiska priser, utdelningar, aktiesplittar, valutor och makrodata hanteras korrekt utifrån tillgängligt underlag. | Existing price/FX and bounded issuer/action proofs are credited; seven #177 vintages are verified in runtime. Unknown rates/curve and unsupported uses remain explicit. #145/schema-100 action integration and final qualified recovery admission remain pending. Missing source evidence is not inferred. |
 | 5. Analys- och forskningsmotorerna kan faktiskt använda kvalificerade historiska data. | Delivered qualified historical replays and #177 WIKI regime selections show actual bounded use. Saved positive/negative history is retained. This does not claim or activate unrestricted local-model learning. |
-| 6. Befintlig arkitektur, forskningshistorik, samtliga 19 produktkrav och alla 15 Snowball- och portföljkrav bevaras. | All 34 requirements and architecture remain unchanged; #179 closure verified the same 17 research-history rows, and #177 verified saved checksums. Original mixed database, FRED and PR139 custody are preserved. This checkpoint changes only the two canonical documentation files against accepted main. |
+| 6. Befintlig arkitektur, forskningshistorik, samtliga 19 produktkrav och alla 15 Snowball- och portföljkrav bevaras. | All 34 requirements and architecture remain unchanged; #179 closure verified the same 17 research-history rows, and #177 verified saved checksums. Original mixed database, FRED and PR139 custody are preserved. The accepted #183 evidence checkpoint changed only canonical documentation; current #145 preparation is tracked separately in the deployment plan. |
 | 7. Relevanta tester, CI, merge, driftsättning och faktisk driftverifiering genomförs inom befintliga mandat. | #179, #177 and #178 have completed release/runtime evidence. #145 is source-only with credited isolated proofs; applicable final reconciliation, release and separately approved cutover remain. |
 | 8. Ingen ny kostnad, onödig komplexitet, omskrivning eller administrativ grind införs. | RESEARCH / 0 SEK / NONE, existing readers/manifests/runbooks and prior valid proofs are retained. No new dependency, provider call, database scan/copy, replacement implementation or additional acceptance gate was introduced by this checkpoint. |
 
