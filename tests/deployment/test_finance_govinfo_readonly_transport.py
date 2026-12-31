@@ -110,7 +110,57 @@ class ReadonlyTransportTests(unittest.TestCase):
         self.fixture.tearDown()
 
     def run_transport(self):
-        return transport.run(self.folder, self.fake.call)
+        # The production operator is UID 1000. A CI runner can have another UID;
+        # model that operator and only its synthetic evidence-directory owner.
+        original_stat = Path.stat
+        def operator_directory_stat(path, *args, **kwargs):
+            info = original_stat(path, *args, **kwargs)
+            if path == self.folder:
+                fields = list(info)
+                fields[4] = 1000
+                return os.stat_result(fields)
+            return info
+        with mock.patch.object(transport.os, 'geteuid', return_value=1000):
+            with mock.patch.object(Path, 'stat', operator_directory_stat):
+                return transport.run(self.folder, self.fake.call)
+
+    def test_operator_fixture_is_independent_of_runner_uid_and_directory_owner(self):
+        original_stat = Path.stat
+        def runner_directory_stat(path, *args, **kwargs):
+            info = original_stat(path, *args, **kwargs)
+            if path == self.folder:
+                fields = list(info)
+                fields[4] = 1001
+                return os.stat_result(fields)
+            return info
+        with mock.patch.object(transport.os, 'geteuid', return_value=1001):
+            with mock.patch.object(Path, 'stat', runner_directory_stat):
+                self.assertEqual(1001, os.geteuid())
+                self.assertEqual(1001, self.folder.stat().st_uid)
+                self.assertEqual('PASS', self.run_transport()['status'])
+                self.assertEqual(1001, os.geteuid())
+                self.assertEqual(1001, self.folder.stat().st_uid)
+
+    def test_production_directory_guard_still_rejects_nonoperator_uid(self):
+        with mock.patch.object(transport.os, 'geteuid', return_value=1001):
+            with self.assertRaisesRegex(transport.Blocked, 'EvidenceDirectoryInvalid'):
+                transport.private_directory(self.folder)
+        self.assertEqual([], self.fake.calls)
+
+    def test_production_directory_guard_still_rejects_another_owner(self):
+        original_stat = Path.stat
+        def other_owner_stat(path, *args, **kwargs):
+            info = original_stat(path, *args, **kwargs)
+            if path == self.folder:
+                fields = list(info)
+                fields[4] = 1001
+                return os.stat_result(fields)
+            return info
+        with mock.patch.object(transport.os, 'geteuid', return_value=1000):
+            with mock.patch.object(Path, 'stat', other_owner_stat):
+                with self.assertRaisesRegex(transport.Blocked, 'EvidenceDirectoryInvalid'):
+                    transport.private_directory(self.folder)
+        self.assertEqual([], self.fake.calls)
 
     def test_only_exact_readonly_helper_is_started_and_evidence_is_private(self):
         result = self.run_transport()
