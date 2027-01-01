@@ -141,6 +141,16 @@ b792 API remains running/healthy. Its helper and intent are retained; there is n
 or cleanup. A bounded diagnostic will distinguish time from byte usage without changing
 the query or limits. Complete source keysets, native-row export/apply and stopped
 reconciliation remain unverified.
+
+The explicit budget diagnostic is independently approved at7c5f766bb44623b0fd2780677eab18822e5563bf,
+tree7f9650a82f0e5beb665ae4231aa7541048d300b5; wrapper SHA-256
+44d167c3117b8e5d25f4da8b1639b7644780830a54d9a9e01164190b53ad0d55.
+39 integrated EODHD fixtures PASS. The reviewed collector, query, five-second/two-MB
+limits and normal helper bytes remain unchanged. The diagnostic only adds whitelisted
+Budget.add measurements at capture, verifies stopped-helper/API/volume-after identities
+and records the separate diagnostic outcome. A genuine complete capture can be reused
+only after every original capture gate passes; no automatic retry or scope promotion
+follows. The diagnostic has not yet been executed at this checkpoint.
 The helper permits only readonly Finance access and no network, service restart or release
 authority. Scope integration db985af passed all six CI53170395314 jobs; earlier builder
 CI is retained at its own scope.
@@ -151,6 +161,12 @@ authenticated-readback cases PASS). Root integration870786a has exactly that tre
 The first-round producer/consumer path defect and its corrected actual-producer fixture
 remain in history. This approves the bounded code, not native delta completeness,
 production authority or a completed operational package.
+The subsequent fa0226bccadbf17972c3db75f3cbeff1a0b37715/tree
+1f12c718751bf4f390660d8215661cfee1f5f28e changes only one historical
+Git-commit false-positive fingerprint in .gitleaksignore. The exact commit/path/rule/line
+was independently checked against the Git blob: API_REVISION is the actual b792 Git
+commit, not credential material. No rule or broader pattern is disabled. CI53172107068
+completed SUCCESS; the approved application/operator code is unchanged.
 
 The identical builder checkpoint a36256f passed all six CI53093314647 jobs and
 87 integrated GovInfo cases. A temporary remote transport outage prevented observation
