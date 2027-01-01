@@ -95,10 +95,29 @@ The completed field comparison against the protected old schema-99 input found a
 7/7/1,118 rows missing, not matching metadata. Comparison SHA-256:
 `b1a1d68f4b85e288ef34bf93213f0fc992aa53aa3d82ad90bd96ac9c59ab1513`.
 This is a current readonly snapshot, not writer-stop or final production reconciliation.
-A separate qualified working copy must receive these exact fields while the sealed old
+The separate qualified working copy below now contains these exact fields; the sealed old
 input and its successful recovery proofs remain intact. Preparation capacity was observed
 as 267,441,061,888 available bytes versus 108,384,141,312 for two additional full copies;
 capacity must be rechecked before copying and before the separately approved cutover.
+
+The separate working copy is now COMPLETE (2027-01-01): schema99, 54,192,611,328
+bytes, SHA-256 `6ef7a38d721f2bfe35c0659e888fedbc99984e41423857364b2204e7af366acb`.
+Its complete receipt SHA-256 is
+`438b686c8f33de95e513c7460b8dbf2344cf874028b624fa7db8054234310226`.
+Exactly 1,132 parameterized inserts added 7 candidates, 7 revisions and 1,118
+observations. The completed native comparison has zero missing, unexpected or mismatched
+rows/fields in all three tables, including the actual acquisition/created metadata and
+legitimate Q1. Schema/history/actual sqlite_sequence stayed unchanged from the sealed base;
+that base and all original recovery proofs remain intact. This is the seven-pack working
+input, not a fully reconciled production activation input: current qualified deltas,
+stopped writer/lease evidence, native counters, the executable cutover and separately
+approved production release remain. The isolated copy has no release authority.
+
+The identical builder checkpoint a36256f passed all six CI53093314647 jobs and
+87 integrated GovInfo cases. A temporary remote transport outage prevented observation
+during copying; the user confirmed COMPLETE locally and the recovered filesystem/terminal
+route then verified the existing receipt. No copy retry, restart or manual SQLite-file
+cleanup occurred. The API remains healthy on b792724; no production switch was made.
 
 The first export and diagnostic are retained. The diagnostic identified a reader contract
 error at the observation predicate: the old synthetic fixture and reader incorrectly used

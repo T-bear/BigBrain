@@ -82,8 +82,13 @@ independent review. Actual readonly export now captured all seven imports: 7 can
 rows, 7 revision rows and 1,118 observations, full native metadata preserved. Package
 SHA-256: 5e492ff7163f2bb1bed0ff36336f484e1efa63fe21f8812bccfe2a37cb1518ad.
 Complete comparison found all these rows missing from the protected old qualified input;
-no metadata parity or final production reconciliation is claimed. A separate working-copy
-update is in preparation, preserving the old sealed input and its valid full recovery proofs.
+no metadata parity or final production reconciliation is claimed. A separate schema99 working copy is now COMPLETE with exactly1,132 inserted rows:
+7 candidates/7 revisions/1,118 observations, all native fields matching the captured input.
+SHA-256:6ef7a38d721f2bfe35c0659e888fedbc99984e41423857364b2204e7af366acb;
+complete receipt438b686c8f33de95e513c7460b8dbf2344cf874028b624fa7db8054234310226.
+Schema/history/actualsequence and sealedold5bf input are preserved. Builder a36256f:
+all6CI53093314647 jobs and87 integrated cases PASS. Current non-macro/final stopped
+reconciliation and executable145release remain; this is not production approval.
 The first stopped helper and diagnostic are retained. Their concrete reader/fixture error
 confused per-release observation hash with whole-package hash; the corrected 43 release
 bindings were checked against accepted artifacts and actual native C# code.

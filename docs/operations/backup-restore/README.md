@@ -482,6 +482,15 @@ remain unchanged. The old exclusion is valid for that old fixture input only.
 The final qualified activation input must reconcile and include all seven admitted
 vintages with their actual canonical metadata and artifact lineage; carrying the
 old fixture-specific exclusion forward would omit now-admitted Q1 evidence.
+That seven-pack update is now verified in a separate schema99 working copy (2027-01-01):
+exactly7 candidate,7 revision and1,118 observation rows added, zero native field differences
+against the actual readonly export5e492ff7163f2bb1bed0ff36336f484e1efa63fe21f8812bccfe2a37cb1518ad.
+Copy SHA-256:6ef7a38d721f2bfe35c0659e888fedbc99984e41423857364b2204e7af366acb;
+complete receipt438b686c8f33de95e513c7460b8dbf2344cf874028b624fa7db8054234310226.
+The old sealed5bf input was not modified; its full restore/migrate/reopen proofs are reused.
+Schema/history/native sequence remained unchanged in this update. It grants no cutover
+and does not substitute for final current qualified-state/counter reconciliation under
+verified writer stop. [Current source and release plan](../deployment/README.md#finance-145-cutover-preparation--current-b792-baseline-2026-12-30).
 The old sealed input and its successful recovery/migration/rollback proofs stay
 intact. #145 is source-only; no production cutover defect is asserted or executed.
 
