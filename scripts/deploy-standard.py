@@ -2879,7 +2879,7 @@ def validate_cutover_receipt(body, request, request_hash, phase, selected_identi
         'version', 'requestSha256', 'phase', 'checks', 'originalFilesSha256',
         'selectedFile', 'schemaVersion', 'leaseRows', 'holders', 'auditErrors',
         'sourceScopedResearchSha256', 'qualifiedScopedResearchSha256', 'qualifiedScopeSha256', 'reconciliationSha256',
-        'sevenGovInfoNativeMetadataSha256', 'persistentMappingSha256', 'preMigrationInput', 'readback', 'committedStateSha256'},
+        'sevenGovInfoNativeMetadataSha256', 'persistentMappingSha256', 'preMigrationInput', 'readback', 'committedStateSha256', 'sourceInventorySha256'},
         'CorporateCutoverReceiptFields')
     need(type(value['version']) is int and value['version'] == 1
          and value['requestSha256'] == request_hash and value['phase'] == phase,
@@ -2896,7 +2896,7 @@ def validate_cutover_receipt(body, request, request_hash, phase, selected_identi
          and value['sourceScopedResearchSha256'] == value['qualifiedScopedResearchSha256'],
          'CorporateCutoverReconciliationChanged')
     for key in ('originalFilesSha256', 'sourceScopedResearchSha256', 'qualifiedScopedResearchSha256', 'qualifiedScopeSha256',
-                'reconciliationSha256', 'persistentMappingSha256'):
+                'reconciliationSha256', 'persistentMappingSha256', 'sourceInventorySha256'):
         need(isinstance(value[key], str) and re.fullmatch(r'sha256:[0-9a-f]{64}', value[key]),
              'CorporateCutoverProofMissing')
     readback = value['readback']
@@ -3178,6 +3178,10 @@ class Deployment:
         need(old['Image'] == CORPORATE_ACTION_PRIOR_IMAGE
              and old['Config']['Labels'].get('org.opencontainers.image.revision') == CORPORATE_ACTION_AUTHORITY_BASE,
              'CorporateCutoverPriorChanged')
+        for role in ('api','web'):
+            policy=self.originals[role]['HostConfig'].get('RestartPolicy',{})
+            need(policy.get('Name') in ('no','unless-stopped')
+                 and policy.get('MaximumRetryCount',0)==0, 'CorporateCutoverAutomaticRestartPolicy')
         self.cutover_input_identity = self.cutover_input_preflight()
         self.cutover_mount = cutover_finance_mount(old)
         volume = json.loads(docker('volume', 'inspect', self.cutover_mount['Name']))
@@ -3274,6 +3278,7 @@ class Deployment:
              'CorporateCutoverBootMappingChanged')
         if phase == 'prepared':
             self.cutover_readback_identity = proof['readback']
+            self.cutover_source_inventory = proof['sourceInventorySha256']
             selected = proof['selectedFile']
             self.cutover_selected_identity = (selected['device'], selected['inode'])
             self.cutover_original_files_hash = proof['originalFilesSha256']
@@ -3281,7 +3286,8 @@ class Deployment:
             need(proof['originalFilesSha256'] == self.cutover_original_files_hash,
                  'CorporateCutoverOriginalChanged')
         if phase != 'prepared':
-            need(proof['readback'] == self.cutover_readback_identity, 'CorporateCutoverReadbackChanged')
+            need(proof['readback'] == self.cutover_readback_identity
+                 and proof['sourceInventorySha256']==self.cutover_source_inventory, 'CorporateCutoverReadbackChanged')
         if phase == 'rollback':
             self.cutover_rollback_commitment = proof['committedStateSha256']
         if phase == 'recovered':

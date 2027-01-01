@@ -42,7 +42,8 @@ class ReceiptAssemblyTests(unittest.TestCase):
             currentBinaryRollbackProofSha256=HASH, missingRows=0, unexpectedRows=0,
             mismatchedRows=0, unresolvedExclusions=0, qualifiedCopyIdentity=identity,
             sourceCopyIdentity=self.host['sourceFileIdentity'],
-            readback=dict(runId='backtest-'+'a'*16,checksum=HASH),committedStateSha256=HASH)
+            readback=dict(runId='backtest-'+'a'*16,checksum=HASH),committedStateSha256=HASH,
+            sourceInventory=dict(writerStopVerified=True,bodyTablesRead=False,capturedSha256=HASH,stoppedSha256=HASH))
         self.govinfo = dict(comparisonComplete=True, nativeMetadataMatch=True, writerStopVerified=True,
             finalProductionReconciliation=True, releaseReceipt=False, packageSha256=HASH,
             qualifiedCopyIdentity=identity,

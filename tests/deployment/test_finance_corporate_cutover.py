@@ -46,7 +46,7 @@ def receipt(request, phase='prepared'):
         persistentMappingSha256=HASH,
         selectedFile=dict(path=NEW_PATH, device='8:2', inode=101, bytes=4096, sha256=HASH),
         preMigrationInput=recovery_input(request.get('authority') if isinstance(request,dict) else None),
-        readback=READBACK,committedStateSha256=HASH)
+        readback=READBACK,committedStateSha256=HASH,sourceInventorySha256=HASH)
     return value
 
 
@@ -187,6 +187,8 @@ class IntegrationTests(unittest.TestCase):
         self.dep.overview_digest = 'sha256:' + 'd' * 64
         self.started_environments = []
         self.dep.images['web'] = OLD
+        for table in (self.dep.originals,self.fx.runtime):
+            for role in ('api','web'):table[role]['HostConfig']['RestartPolicy']={'Name':'unless-stopped','MaximumRetryCount':0}
         self.dep.other_snapshot['web'] = (OLD, d.fingerprint(self.fx.runtime['web']), True, 'original')
         for table in (self.dep.originals, self.fx.runtime):
             table['web']['State'].update(Pid=321, FinishedAt='not-finished')
@@ -452,3 +454,12 @@ class IntegrationTests(unittest.TestCase):
         self.assertEqual(self.fx.phases()[-1], 'MANUAL_REVIEW_REQUIRED')
         self.assertFalse(self.fx.runtime['api']['State']['Running'])
         self.assertFalse(self.fx.runtime['web']['State']['Running'])
+
+    def test_automatic_restart_policy_is_rejected_before_service_stop(self):
+        for table in (self.dep.originals,self.fx.runtime):
+            table['api']['HostConfig']['RestartPolicy']['Name']='always'
+        with self.assertRaisesRegex(d.Blocked,'AutomaticRestartPolicy'):self.dep.execute()
+        self.assertIsNone(self.dep.folder)
+        self.assertFalse(self.fx.calls)
+        self.assertTrue(self.fx.runtime['api']['State']['Running'])
+        self.assertTrue(self.fx.runtime['web']['State']['Running'])

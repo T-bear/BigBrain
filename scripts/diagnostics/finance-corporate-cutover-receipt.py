@@ -147,12 +147,16 @@ def assemble(request_body, authority_body, host, reconciliation, govinfo, phase)
                 and selected['bytes'] == host['preMigrationInput']['bytes'], 'QualifiedInputChanged')
     require(host['preMigrationInput']['path'] == authority['qualifiedInputPath']
             and host['preMigrationInput']['baseSha256'] == authority['qualifiedInputSha256'], 'PreMigrationInputBindingChanged')
+    inventory=reconciliation['sourceInventory']
+    require(inventory['writerStopVerified'] is True and inventory['bodyTablesRead'] is False
+            and sha(inventory['capturedSha256'])==sha(inventory['stoppedSha256']), 'StoppedSourceInventoryIncomplete')
     readback = reconciliation['readback']
     require(isinstance(readback, dict) and set(readback) == {'runId', 'checksum'}
             and re.fullmatch(r'backtest-[0-9a-f]{16}', readback['runId'])
             and re.fullmatch(r'sha256:[0-9a-f]{64}', readback['checksum']), 'ReadbackNativeIdentityInvalid')
     result = dict(version=1, requestSha256=request_hash, phase=phase, checks=dict.fromkeys(CHECKS, True),
         readback=readback, committedStateSha256=sha(reconciliation['committedStateSha256']),
+        sourceInventorySha256=sha(inventory['stoppedSha256']),
         originalFilesSha256=sha(host['originalFilesSha256']), selectedFile=selected,
         schemaVersion=expected_schema, leaseRows=0, holders=[], auditErrors=[],
         sourceScopedResearchSha256=sha(reconciliation['sourceScopedResearchSha256']),

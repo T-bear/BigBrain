@@ -325,6 +325,9 @@ def host_fences(context):
     api = api_current()
     web = json.loads(docker('inspect', request['web']['id']))[0]
     for item in (api, web):
+        policy=item['HostConfig'].get('RestartPolicy',{})
+        require(policy.get('Name') in ('no','unless-stopped') and policy.get('MaximumRetryCount',0)==0,
+                'AutomaticDockerRestartNotBlocked')
         state = item['State']
         require(state['Running'] is False and state['Pid'] == 0 and state['Restarting'] is False
                 and state['OOMKilled'] is False and state['Dead'] is False
@@ -413,7 +416,8 @@ def open_readonly(path, allowed_tables, seconds=5, closed_stop_verified=False):
         if action == sqlite3.SQLITE_FUNCTION:
             return sqlite3.SQLITE_OK if second in ('count', 'max') else sqlite3.SQLITE_DENY
         if action == sqlite3.SQLITE_PRAGMA:
-            return sqlite3.SQLITE_OK if first == 'table_xinfo' and second in allowed_tables else sqlite3.SQLITE_DENY
+            return sqlite3.SQLITE_OK if (first == 'table_xinfo' and second in allowed_tables
+                or first == 'query_only' and second is None) else sqlite3.SQLITE_DENY
         return sqlite3.SQLITE_DENY
     connection.set_authorizer(authorize)
     connection.execute('BEGIN')
@@ -495,6 +499,64 @@ def prepared_input_hash(path, expected, size, maximum_seconds=600):
     return round((time.monotonic()-started)*1000,1)
 
 
+def source_inventory(context, scope, original):
+    """Fresh SOURCE-to-SOURCE key/state comparison; never mixed-source==target."""
+    proof = scope.get('sourceInventory')
+    fields = {'collectorPath','collectorSha256','packagePath','packageSha256',
+              'inventoryFieldPath','inventorySha256','queryContractSha256','queryContract'}
+    require(isinstance(proof,dict) and set(proof)==fields, 'StoppedSourceInventoryProofRequired')
+    require(proof['collectorPath']=='scripts/diagnostics/finance-eodhd-delta-scope.py'
+            and proof['inventoryFieldPath']==['result','currentInventory'], 'SourceInventoryContractInvalid')
+    def sha(value):
+        require(isinstance(value,str) and re.fullmatch(r'(sha256:)?[0-9a-f]{64}',value), 'SourceInventoryDigestInvalid')
+        return value.removeprefix('sha256:')
+    code=(DIAGNOSTICS/'finance-eodhd-delta-scope.py').read_bytes()
+    require(hashlib.sha256(code).hexdigest()==sha(proof['collectorSha256']), 'SourceInventoryCollectorChanged')
+    contract=json.dumps(proof['queryContract'],sort_keys=True,separators=(',',':'),ensure_ascii=True).encode()
+    require(hashlib.sha256(contract).hexdigest()==sha(proof['queryContractSha256']), 'SourceInventoryQueryContractChanged')
+    path=Path(proof['packagePath'])
+    require(path.is_absolute() and path.is_relative_to(ALLOWED_INPUT_ROOT)
+            and path.resolve(strict=True)==path, 'SourceInventoryPackagePathInvalid')
+    body=context['receipts'].read_owned(path,1000,1000,0o600,8*1024*1024)
+    require(hashlib.sha256(body).hexdigest()==sha(proof['packageSha256']), 'SourceInventoryPackageChanged')
+    package=context['receipts'].decode(body)
+    require(package['format']=='finance-eodhd-scope-source-v1' and package['status']=='SCOPE_CAPTURED',
+            'SourceInventoryCaptureIncomplete')
+    captured=package['result']['currentInventory']
+    require(captured['format']=='finance-eodhd-key-inventory-v1' and captured['schemaVersion']==99
+            and captured['bodyTablesRead'] is False and captured['releaseAuthority'] is False,
+            'SourceInventoryCaptureInvalid')
+    namespace={'__name__':'finance145_stopped_source_inventory', '__file__':str(DIAGNOSTICS/'finance-eodhd-delta-scope.py')}
+    exec(compile(code,namespace['__file__'],'exec'),namespace)
+    require(hashlib.sha256(namespace['encoded'](captured)).hexdigest()==sha(proof['inventorySha256']),
+            'SourceInventoryCapturedDigestChanged')
+    before=identity(original)
+    connection=open_readonly(original,{'finance_schema_migrations','sqlite_sequence'},closed_stop_verified=True)
+    try:
+        actual=namespace['inventory'](connection)
+    finally:
+        connection.close()
+    require(identity(original)==before, 'SourceChangedDuringInventory')
+    require(namespace['encoded'](actual)==namespace['encoded'](captured), 'StoppedSourceInventoryChanged')
+    return dict(capturedSha256='sha256:'+sha(proof['inventorySha256']),
+        stoppedSha256='sha256:'+hashlib.sha256(namespace['encoded'](actual)).hexdigest(),
+        collectorSha256='sha256:'+sha(proof['collectorSha256']),packageSha256='sha256:'+sha(proof['packageSha256']),
+        queryContractSha256='sha256:'+sha(proof['queryContractSha256']),bodyTablesRead=False,writerStopVerified=True)
+
+
+def scoped_readback(scope, source, target):
+    value=scope.get('readback')
+    if value is None:return None
+    require(isinstance(value,dict) and set(value)=={'runId','checksum'}
+            and isinstance(value['runId'],str) and re.fullmatch(r'backtest-[0-9a-f]{16}',value['runId'])
+            and isinstance(value['checksum'],str) and re.fullmatch(r'sha256:[0-9a-f]{64}',value['checksum']),
+            'ScopedReadbackIdentityInvalid')
+    for connection in (source,target):
+        rows=connection.execute('SELECT run_id,checksum FROM main.backtest_runs WHERE run_id=?',(value['runId'],)).fetchall()
+        require(rows==[(value['runId'],value['checksum'])], 'ScopedReadbackNativeIdentityChanged')
+    return value
+
+
 def qualified_scope_before_write(context,database):
     authority=context['request']['authority'];native=context['native']
     body=context['receipts'].read_owned(Path(authority['qualifiedScopePath']),0,1000,0o640)
@@ -503,7 +565,8 @@ def qualified_scope_before_write(context,database):
     require(scope['version']==1 and scope['coverage']=='owner-approved-qualified-scope'
             and scope['unresolvedExclusions']==[] and 0<len(scope['tables'])<=58,'ApprovedScopeIncomplete')
     original,_=paths(context)
-    tables={entry['table'] for entry in scope['tables']}|{'finance_schema_migrations'}
+    source_inventory(context,scope,original)
+    tables={entry['table'] for entry in scope['tables']}|{'finance_schema_migrations','finance_scientific_lease','backtest_runs'}
     left=open_readonly(original,tables,seconds=60,closed_stop_verified=True)
     right=open_readonly(database,tables,seconds=60,closed_stop_verified=True)
     results=[];started=time.monotonic()
@@ -511,6 +574,9 @@ def qualified_scope_before_write(context,database):
         require(left.execute('SELECT max(version) FROM main.finance_schema_migrations').fetchone()==(99,)
                 and right.execute('SELECT max(version) FROM main.finance_schema_migrations').fetchone()==(99,),
                 'QualifiedPrewriteSchemaChanged')
+        scoped_readback(scope,left,right)
+        require(left.execute('SELECT COUNT(*) FROM main.finance_scientific_lease').fetchone()==(0,),
+                'IncumbentScientificLeaseOwnershipRequiresReview')
         for entry in scope['tables']:
             require(time.monotonic()-started<=60,'PrewriteScopeBudgetExceeded')
             deadline=time.monotonic()+5
@@ -665,12 +731,16 @@ def publish(context):
     require(identity(source) == intent['sourceIdentity']
             and (counter['changedRows'] != 0 or 'sha256:' + hashed.hexdigest() == authority['qualifiedInputSha256'])
             and target.stat().st_size == original.st_size, 'QualifiedPublicationMismatch')
+    # Read actual destination bytes, including unchanged historical bodies.
+    # This is sequential file verification, not a second copy or SQL graph scan.
+    target_readback_ms=prepared_input_hash(target,'sha256:'+hashed.hexdigest(),original.st_size)
     host_fences(context)
     after, _ = subject_files(context)
     old_names = [Path(authority['oldDatabasePath'] + suffix).name for suffix in ('', '-wal', '-shm')]
     require(all(before[name] == after[name] for name in old_names), 'OriginalSqliteFilesChanged')
     result = dict(version=1, requestSha256=context['requestSha256'], targetIdentity=identity(target),
         sha256='sha256:' + hashed.hexdigest(), bytes=original.st_size,
+        targetReadbackVerified=True,targetReadbackMs=target_readback_ms,
         preMigrationInput=dict(path=str(source),identity=identity(source),bytes=original.st_size,
             sha256='sha256:' + hashed.hexdigest(),baseSha256=authority['qualifiedInputSha256'],
             sequenceReceiptSha256=context['receipts'].digest(counter_body)))
@@ -933,6 +1003,7 @@ def reconcile(context):
     require(scope['version'] == 1 and scope['coverage'] == 'owner-approved-qualified-scope'
             and scope['unresolvedExclusions'] == [] and isinstance(scope['tables'], list)
             and 0 < len(scope['tables']) <= 58, 'ApprovedScopeIncomplete')
+    inventory_proof=source_inventory(context,scope,original)
     # Historical proofs remain explicitly reused; no global graph/body claim is added.
     references = []
     for item in scope['historicalProofs']:
@@ -961,7 +1032,7 @@ def reconcile(context):
     native = context['native']
     package_body = context['receipts'].read_owned(Path(authority['nativeGovInfoPackagePath']), 1000, 1000, 0o600, native.MAX_BYTES)
     package = validated_package(package_body, authority['sevenGovInfoNativeMetadataSha256'], native)
-    tables = {entry['table'] for entry in scope['tables']} | set(native.COLUMNS) | {'finance_schema_migrations', 'sqlite_sequence'}
+    tables = {entry['table'] for entry in scope['tables']} | set(native.COLUMNS) | {'finance_schema_migrations', 'sqlite_sequence','backtest_runs'}
     if context['phase'] != 'prepared':
         tables |= {'eodhd_action_revisions', 'eodhd_action_events'}
     require(len({entry['table'] for entry in scope['tables']}) == len(scope['tables']), 'ScopeDuplicateTable')
@@ -999,6 +1070,7 @@ def reconcile(context):
                 error = RuntimeError('GovInfoFinalNativeMetadataMismatch')
                 error.diagnostic = {'table': table, 'side': 'selected-versus-package', **actual_comparison}
                 raise error
+        readback=scoped_readback(scope,source,target)
         source_sequences, target_sequences = sequence_identity(source), sequence_identity(target)
         if context['phase'] == 'prepared':
             require(source_sequences == target_sequences, 'NativeSequenceCounterMismatch')
@@ -1063,7 +1135,7 @@ def reconcile(context):
                 and before['qualifiedCopyIdentity'][:2] == host['selectedFileIdentity'][:2],
                 'PredecessorCommittedWritesChanged')
     result = dict(version=1, requestSha256=context['requestSha256'], phase=context['phase'],
-        readback=readback, committedStateSha256=commitment, activeNativeSequenceCounters=target_sequences,
+        readback=readback, committedStateSha256=commitment, sourceInventory=inventory_proof, activeNativeSequenceCounters=target_sequences,
         actionTables=actions, comparisonComplete=True, writerStopVerified=True, finalProductionReconciliation=True,
         allNativeFieldsCompared=True, qualifiedScopeSha256=authority['qualifiedScopeSha256'],
         sourceScopedResearchSha256=context['receipts'].digest(encoded({'sequences': source_sequences, 'tables': [

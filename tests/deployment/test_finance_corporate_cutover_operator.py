@@ -31,6 +31,7 @@ class NativeScopeTests(unittest.TestCase):
         self.fx.writer.execute("UPDATE sqlite_sequence SET seq=24 WHERE name='research_operational_incidents'")
         self.fx.writer.execute('CREATE TABLE scoped_state(id INTEGER PRIMARY KEY, text_value TEXT, number REAL, payload BLOB, optional TEXT)')
         self.fx.writer.execute('INSERT INTO scoped_state VALUES(1,?,?,?,NULL)', ('native', 1.25, b'\x00\xff'))
+        self.fx.writer.execute('CREATE TABLE finance_scientific_lease(singleton INTEGER PRIMARY KEY,owner TEXT)')
         self.fx.writer.execute('CREATE TABLE backtest_runs(run_id TEXT PRIMARY KEY,checksum TEXT,result_json TEXT)')
         self.fx.writer.execute('INSERT INTO backtest_runs VALUES(?,?,?)',('backtest-'+'a'*16,HASH,'{}'))
         self.fx.writer.execute('CREATE TABLE eodhd_action_revisions(revision_id TEXT PRIMARY KEY,body TEXT)')
@@ -73,6 +74,8 @@ class NativeScopeTests(unittest.TestCase):
         self.host_path.write_bytes(o.encoded(self.host))
         self.patches = [
             patch.object(o, 'host_fences', return_value=(None,None)),
+            patch.object(o, 'source_inventory', return_value=dict(writerStopVerified=True,bodyTablesRead=False,
+                capturedSha256=HASH,stoppedSha256=HASH)),
             patch.object(o, 'paths', return_value=(self.fx.path, self.selected)),
             patch.object(o, 'subject_files', side_effect=lambda *a, **k: (self.subjects(), set())),
             patch.object(o, 'ALLOWED_INPUT_ROOT', self.root), patch.object(o, 'OPERATOR_UID', os.geteuid()),
@@ -142,6 +145,16 @@ class NativeScopeTests(unittest.TestCase):
         self.host['selectedFileIdentity'] = o.identity(self.selected)
         self.host['subjectFileIdentities'] = self.subjects(); self.host_path.write_bytes(o.encoded(self.host))
         with self.assertRaisesRegex(RuntimeError, 'NativeSequenceCounterMismatch'): o.reconcile(self.context)
+
+    def test_explicit_readback_pair_does_not_require_large_backtest_result_body_rescan(self):
+        self.change_scope(lambda value:value.update(tables=[self.entry],readback=dict(runId='backtest-'+'a'*16,checksum=HASH)))
+        self.fx.writer.execute("UPDATE backtest_runs SET result_json=?",('body-not-read-'*200000,));self.fx.writer.commit()
+        target=sqlite3.connect(self.selected);target.execute("UPDATE backtest_runs SET result_json=?",('body-not-read-'*200000,));target.commit();target.close()
+        self.host.update(sourceFileIdentity=o.identity(self.fx.path),selectedFileIdentity=o.identity(self.selected),subjectFileIdentities=self.subjects())
+        self.host_path.write_bytes(o.encoded(self.host))
+        result=o.reconcile(self.context)
+        self.assertEqual(result['readback'],dict(runId='backtest-'+'a'*16,checksum=HASH))
+        self.assertEqual(['scoped_state'],[row['table'] for row in result['currentNativeTables']])
 
     def test_scoped_digest_changes_with_native_content_not_just_counts(self):
         entry = self.entry
@@ -294,7 +307,7 @@ class ProcessCoverageTests(unittest.TestCase):
 
 
 class PublicationTests(unittest.TestCase):
-    def test_publication_is_exclusive_hashed_and_retains_independent_99_input(self):
+    def publication(self,corrupt=False):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp); volume = root / 'volume'; volume.mkdir()
             source = root / 'qualified99.db'; source.write_bytes(b'qualified-native-99')
@@ -323,11 +336,25 @@ class PublicationTests(unittest.TestCase):
             names = [original.name,original.name+'-wal',original.name+'-shm']
             before = {name: None if name != original.name else {'identity':o.identity(original)} for name in names}
             after = {**before,Path(NEW_PATH).name:{'native':'copy'}}
-            with patch.object(o,'host_fences'), patch.object(o,'holder_audit',return_value=(before,{})), \
+            actual_verify=o.prepared_input_hash
+            def verify(path,expected,size):
+                if corrupt:
+                    body=path.read_bytes();path.write_bytes(bytes([body[0]^1])+body[1:])
+                return actual_verify(path,expected,size)
+            with patch.object(o,'prepared_input_hash',side_effect=verify), \
+                 patch.object(o,'host_fences'), patch.object(o,'holder_audit',return_value=(before,{})), \
                  patch.object(o,'subject_files',return_value=(after,set())), \
                  patch.object(o,'ALLOWED_INPUT_ROOT',root), \
                  patch.object(Path,'lstat',fixture_custody), patch.object(o.os,'fchown'), patch.object(o.shutil,'disk_usage',return_value=SimpleNamespace(free=10_000_000_000)):
+                if corrupt:
+                    with self.assertRaisesRegex(RuntimeError,'PreparedInputSha256Changed'):o.publish(context)
+                    self.assertFalse((root/'corporate-cutover-publication.json').exists())
+                    self.assertTrue((root/'corporate-cutover-publication-intent.json').exists())
+                    self.assertEqual(source.read_bytes(),b'qualified-native-99')
+                    self.assertEqual(original.read_bytes(),b'mixed-original')
+                    return
                 result = o.publish(context)
+                self.assertTrue(result['targetReadbackVerified'])
                 self.assertEqual(result['sha256'],r.digest(source.read_bytes()))
                 target = volume / Path(NEW_PATH).name
                 self.assertEqual(target.read_bytes(),source.read_bytes())
@@ -336,6 +363,12 @@ class PublicationTests(unittest.TestCase):
                 self.assertEqual(original.read_bytes(),b'mixed-original')
                 with self.assertRaises(RuntimeError): o.publish(context)
             self.assertIn('corporate-cutover-publication-intent.json',writes)
+
+    def test_publication_is_exclusive_hashed_and_retains_independent_99_input(self):
+        self.publication()
+
+    def test_same_size_corrupt_destination_fails_before_publication(self):
+        self.publication(corrupt=True)
 
     def test_mount_overlay_and_host_alias_are_rejected(self):
         volume = dict(Type='volume',Name='finance',Source='/synthetic/finance',Destination='/finance-data',RW=True)
@@ -555,3 +588,74 @@ class PredecessorCommittedWriteTests(unittest.TestCase):
         db.execute("UPDATE sqlite_sequence SET seq=1 WHERE name='research_operational_incidents'");db.commit();db.close()
         self.phase('rollback')
         with self.assertRaisesRegex(RuntimeError,'CounterRegressed'):o.reconcile(self.context)
+
+
+class StoppedSourceInventoryTests(unittest.TestCase):
+    def setUp(self):
+        import test_finance_eodhd_delta_scope as inventory_fixture
+        self.fx=inventory_fixture.EodhdScopeTests();self.fx.setUp();self.addCleanup(self.fx.tearDown)
+        self.collector=inventory_fixture.scope
+        self.root=self.fx.path.parent
+        self.package=self.root/'source-result.json'
+        self.value=dict(format='finance-eodhd-scope-source-v1',status='SCOPE_CAPTURED',result=dict(currentInventory=self.fx.baseline))
+        self.package.write_bytes(json.dumps(self.value,separators=(',',':'),ensure_ascii=True).encode())
+        code=(o.DIAGNOSTICS/'finance-eodhd-delta-scope.py').read_bytes()
+        contract={'parentKeys':self.collector.PARENTS,'stateColumns':self.collector.STATES}
+        self.proof=dict(collectorPath='scripts/diagnostics/finance-eodhd-delta-scope.py',
+            collectorSha256=hashlib.sha256(code).hexdigest(),packagePath=str(self.package),
+            packageSha256=hashlib.sha256(self.package.read_bytes()).hexdigest(),
+            inventoryFieldPath=['result','currentInventory'],
+            inventorySha256=hashlib.sha256(self.collector.encoded(self.fx.baseline)).hexdigest(),
+            queryContract=contract,queryContractSha256=hashlib.sha256(json.dumps(contract,sort_keys=True,separators=(',',':'),ensure_ascii=True).encode()).hexdigest())
+        self.scope={'sourceInventory':self.proof}
+        self.context={'receipts':SimpleNamespace(read_owned=lambda path,*args:Path(path).read_bytes(),decode=r.decode)}
+        p=patch.object(o,'ALLOWED_INPUT_ROOT',self.root);p.start();self.addCleanup(p.stop)
+    def invoke(self):return o.source_inventory(self.context,self.scope,self.fx.path)
+    def test_exact_captured_source_inventory_matches_with_wal_and_no_body_sql_or_writes(self):
+        paths=[self.fx.path,Path(str(self.fx.path)+'-wal')]
+        before=[hashlib.sha256(p.read_bytes()).hexdigest() for p in paths]
+        result=self.invoke()
+        self.assertEqual(result['capturedSha256'],result['stoppedSha256'])
+        self.assertFalse(result['bodyTablesRead']);self.assertTrue(result['writerStopVerified'])
+        self.assertEqual(before,[hashlib.sha256(p.read_bytes()).hexdigest() for p in paths])
+    def test_new_parent_after_capture_requires_manual_review(self):
+        self.fx.writer.execute("INSERT INTO revisions(revision_id) VALUES('new-after-capture')");self.fx.writer.commit()
+        with self.assertRaisesRegex(RuntimeError,'StoppedSourceInventoryChanged'):self.invoke()
+    def test_changed_existing_state_header_requires_manual_review(self):
+        self.fx.writer.execute("UPDATE research_runs SET state='Pending'");self.fx.writer.commit()
+        with self.assertRaisesRegex(RuntimeError,'StoppedSourceInventoryChanged'):self.invoke()
+    def test_missing_inventory_or_changed_collector_is_rejected(self):
+        with self.assertRaisesRegex(RuntimeError,'ProofRequired'):o.source_inventory(self.context,{},self.fx.path)
+        self.proof['collectorSha256']='f'*64
+        with self.assertRaisesRegex(RuntimeError,'CollectorChanged'):self.invoke()
+    def test_unknown_capture_cannot_be_relabelled_as_pass(self):
+        self.value['status']='UNKNOWN';self.package.write_bytes(json.dumps(self.value).encode())
+        self.proof['packageSha256']=hashlib.sha256(self.package.read_bytes()).hexdigest()
+        with self.assertRaisesRegex(RuntimeError,'CaptureIncomplete'):self.invoke()
+    def test_changed_package_and_query_contract_are_rejected(self):
+        original=self.proof['packageSha256'];self.proof['packageSha256']='f'*64
+        with self.assertRaisesRegex(RuntimeError,'PackageChanged'):self.invoke()
+        self.proof['packageSha256']=original;self.proof['queryContract']={'different':'contract'}
+        with self.assertRaisesRegex(RuntimeError,'QueryContractChanged'):self.invoke()
+    def test_capture_inventory_hash_and_tuple_json_roundtrip_are_checked(self):
+        self.proof['inventorySha256']='f'*64
+        with self.assertRaisesRegex(RuntimeError,'CapturedDigestChanged'):self.invoke()
+
+
+class CounterSafetyTests(unittest.TestCase):
+    setUp=NativeScopeTests.setUp
+    subjects=NativeScopeTests.subjects
+    change_scope=NativeScopeTests.change_scope
+    working_input=CounterReconciliationTests.working_input
+    def test_native_counter_regression_is_not_a_generic_repair(self):
+        working=self.working_input(25)
+        before=working.read_bytes()
+        with self.assertRaisesRegex(RuntimeError,'NativeCounterRegressionRequiresReview'):o.sync_counters(self.context)
+        self.assertEqual(before,working.read_bytes())
+        self.assertFalse((self.folder/'corporate-cutover-counter-intent.json').exists())
+    def test_unknown_incumbent_lease_prevents_working_input_write(self):
+        working=self.working_input(1);before=working.read_bytes()
+        self.fx.writer.execute("INSERT INTO finance_scientific_lease VALUES(1,'UNKNOWN')");self.fx.writer.commit()
+        with self.assertRaisesRegex(RuntimeError,'IncumbentScientificLeaseOwnershipRequiresReview'):o.sync_counters(self.context)
+        self.assertEqual(before,working.read_bytes())
+        self.assertFalse((self.folder/'corporate-cutover-counter-intent.json').exists())
