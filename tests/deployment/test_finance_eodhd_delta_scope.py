@@ -167,6 +167,39 @@ class EodhdScopeTests(unittest.TestCase):
         finally:
             connection.close()
 
+    def test_fixed_time_budget_expires_at_fifteen_seconds(self):
+        self.assertEqual(15, scope.TIME_LIMIT_SECONDS)
+        with mock.patch.object(scope.time, 'monotonic', return_value=100.0) as clock:
+            budget = scope.Budget()
+            self.assertEqual(115.0, budget.deadline)
+            clock.return_value = 114.999
+            budget.add([])
+            self.assertEqual(0, budget.progress())
+            clock.return_value = 115.001
+            with self.assertRaises(ValueError):
+                budget.add([])
+            self.assertEqual(1, budget.progress())
+
+    def test_two_megabyte_cap_remains_independent_of_fifteen_seconds(self):
+        self.assertEqual(2000000, scope.MAX_BYTES)
+        with mock.patch.object(scope.time, 'monotonic', return_value=100.0):
+            budget = scope.Budget()
+            budget.bytes = 2000000
+            with self.assertRaises(ValueError):
+                budget.add('x')
+            self.assertEqual(115.0, budget.deadline)
+
+    def test_identical_inventory_bytes_at_five_and_fifteen_seconds(self):
+        results = []
+        for seconds in (5, 15):
+            connection = self.read_connection()
+            try:
+                with mock.patch.object(scope, 'TIME_LIMIT_SECONDS', seconds):
+                    results.append(scope.encoded(scope.inventory(connection)))
+            finally:
+                connection.close()
+        self.assertEqual(results[0], results[1])
+
     def test_budget_and_key_limit_do_not_publish_partial_scope(self):
         with mock.patch.object(scope, 'MAX_KEYS', 0):
             with self.assertRaises(ValueError):

@@ -51,6 +51,7 @@ EXCLUDED = ('macro_candidates', 'macro_revisions', 'macro_observations', 'financ
 MAX_KEYS = 10000
 MAX_NEW = 1000
 MAX_BYTES = 2_000_000
+TIME_LIMIT_SECONDS = 15
 POLICY = 'eodhd-free-personal-v2026-08-11'
 INSTRUMENTS = ('US:ARCX:SPY', 'US:XNAS:QQQ', 'US:ARCX:IWM', 'US:XNAS:AAPL',
                'US:XNAS:MSFT', 'US:XNYS:JPM', 'US:XNYS:XOM', 'US:XNYS:JNJ')
@@ -81,7 +82,7 @@ def quoted(value):
 
 class Budget:
     def __init__(self):
-        self.deadline = time.monotonic() + 5
+        self.deadline = time.monotonic() + TIME_LIMIT_SECONDS
         self.bytes = 0
 
     def add(self, value):

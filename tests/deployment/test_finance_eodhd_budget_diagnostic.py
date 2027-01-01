@@ -47,8 +47,8 @@ def capture_scope(connection, baseline):
         self.assertLessEqual(observed['budgetBytes'], observed['byteLimit'])
         self.assertFalse(observed['bytesExceededAtCapture'])
         self.assertTrue(observed['timeExpiredAtCapture'])
-        self.assertGreaterEqual(observed['elapsedSecondsAtCapture'], 5)
-        self.assertEqual(5, observed['timeLimitSeconds'])
+        self.assertGreaterEqual(observed['elapsedSecondsAtCapture'], 15)
+        self.assertEqual(15, observed['timeLimitSeconds'])
         self.assertNotIn('table', observed)
 
     def test_bytes_failure_is_distinguished_with_unexpired_clock(self):
@@ -176,10 +176,15 @@ def capture_scope(connection, baseline):
         with self.assertRaises(transport.transport.Blocked):
             transport.validate_budget_diagnostic(json.dumps(report).encode())
 
-    def test_query_contract_and_pinned_collector_are_unchanged(self):
-        self.assertEqual('3a9d7dcefb4b4256b3667d6be2a8cccb8151c978e2b550f0e60be922bef4fe96', transport.COLLECTOR_SHA)
-        self.assertEqual('dcd408e7d0afe4646140eeef26ad9d9e1dae609a89b30ea42d91d68d9515f146',
-                         transport.query_contract_sha256())
+    def test_query_contract_tracks_fixed_time_and_pinned_collector(self):
+        self.assertEqual('8cd05c0eaef54c4b3f703eb233bd100903a47ff06a271f08f10421b798253702', transport.COLLECTOR_SHA)
+        contract = transport.query_contract()
+        self.assertEqual(15, contract['timeLimitSeconds'])
+        self.assertEqual(2000000, contract['maxBytes'])
+        self.assertEqual(transport.COLLECTOR_SHA, contract['collectorSha256'])
+        import hashlib
+        canonical = json.dumps(contract, sort_keys=True, separators=(',', ':'), ensure_ascii=True).encode()
+        self.assertEqual(hashlib.sha256(canonical).hexdigest(), transport.query_contract_sha256())
 
 
 if __name__ == '__main__':
