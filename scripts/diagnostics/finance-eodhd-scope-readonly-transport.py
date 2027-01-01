@@ -17,7 +17,7 @@ import subprocess
 import stat
 
 TRANSPORT_SHA = '4a1c80314d0eed6fe6b53f171e85b9e0011de0db9e271f5189ce36390af46628'
-COLLECTOR_SHA = '3a9d7dcefb4b4256b3667d6be2a8cccb8151c978e2b550f0e60be922bef4fe96'
+COLLECTOR_SHA = '8cd05c0eaef54c4b3f703eb233bd100903a47ff06a271f08f10421b798253702'
 COMPARE_SHA = '963f0673d650188e34c3f9ca1a6c8813c3b27a0d5c8c4209044839ba96236e2e'
 NATIVE_SHA = '5d05707ac12a253ddb4a8e1976856da67007adc62b76c4f6442588d10647d9c7'
 BASE_FOLDER = Path('/home/enigma/.local/state/finance145-qualified-working-20270101.df6lrljz')
@@ -75,6 +75,7 @@ def query_contract():
             'sequenceColumns': ['name', 'seq'], 'schemaVersion': 99,
             'typedEncoding': 'finance-runtime-readonly-native-types-v1',
             'maxKeysPerParent': collector.MAX_KEYS, 'maxBytes': collector.MAX_BYTES,
+            'timeLimitSeconds': collector.TIME_LIMIT_SECONDS,
             'parentResultBodiesRead': False, 'childDataRowsRead': False}
 
 
@@ -118,7 +119,7 @@ def budget_observer_code():
         " scan=failure.__traceback__\n"
         " while scan is not None:\n"
         "  frame=scan.tb_frame\n"
-        "  if inventory_function is not None and frame.f_code is inventory_function.__code__ and scan.tb_lineno in (153,166,169):\n"
+        "  if inventory_function is not None and frame.f_code is inventory_function.__code__ and scan.tb_lineno in (154,167,170):\n"
         "   candidate=frame.f_locals.get('table')\n"
         "   if type(candidate) is str and candidate in scope['PARENTS']:known_table=candidate\n"
         "  if budget_class is not None and frame.f_code is budget_class.add.__code__:\n"
@@ -127,10 +128,10 @@ def budget_observer_code():
         "    amount=budget.bytes;deadline=budget.deadline\n"
         "    import math,time\n"
         "    if type(amount) is int and amount>=0 and type(deadline) is float and math.isfinite(deadline):\n"
-        "     elapsed=max(0.0,time.monotonic()-(deadline-5.0))\n"
+        "     elapsed=max(0.0,time.monotonic()-(deadline-scope['TIME_LIMIT_SECONDS']))\n"
         "     budget_diagnostic={'available':True,'budgetBytes':amount,'byteLimit':scope['MAX_BYTES'],"
-        "'elapsedSecondsAtCapture':elapsed,'timeLimitSeconds':5,"
-        "'bytesExceededAtCapture':amount>scope['MAX_BYTES'],'timeExpiredAtCapture':elapsed>5.0}\n"
+        "'elapsedSecondsAtCapture':elapsed,'timeLimitSeconds':scope['TIME_LIMIT_SECONDS'],"
+        "'bytesExceededAtCapture':amount>scope['MAX_BYTES'],'timeExpiredAtCapture':elapsed>scope['TIME_LIMIT_SECONDS']}\n"
         "  scan=scan.tb_next\n"
         " if budget_diagnostic['available'] and known_table is not None:budget_diagnostic['table']=known_table\n"
         " report['budgetDiagnostic']=budget_diagnostic\n")
@@ -224,11 +225,11 @@ def validate_budget_diagnostic(body):
                   'bytesExceededAtCapture', 'timeExpiredAtCapture'}
         need(set(observed) in (fields, fields | {'table'})
              and type(observed['budgetBytes']) is int and observed['budgetBytes'] >= 0
-             and observed['byteLimit'] == collector.MAX_BYTES and observed['timeLimitSeconds'] == 5
+             and observed['byteLimit'] == collector.MAX_BYTES and observed['timeLimitSeconds'] == collector.TIME_LIMIT_SECONDS
              and type(observed['elapsedSecondsAtCapture']) in (int, float)
              and math.isfinite(observed['elapsedSecondsAtCapture']) and observed['elapsedSecondsAtCapture'] >= 0
              and observed['bytesExceededAtCapture'] is (observed['budgetBytes'] > observed['byteLimit'])
-             and observed['timeExpiredAtCapture'] is (observed['elapsedSecondsAtCapture'] > 5)
+             and observed['timeExpiredAtCapture'] is (observed['elapsedSecondsAtCapture'] > collector.TIME_LIMIT_SECONDS)
              and ('table' not in observed or observed['table'] in collector.PARENTS), 'ScopeBudgetDiagnosticInvalid')
     return report
 
