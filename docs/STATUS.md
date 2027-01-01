@@ -107,13 +107,15 @@ The macro field match is preserved and does not need another full restoration.
 The bounded readonly EODHD key/state transport is independently approved at b69fabc;
 26 integrated fixtures PASS and the actual closed-copy metadata preflight completed in
 2.21s without event/result bodies. The first actual source capture stopped at the combined five-second/two-MB budget
-check; no complete source keyset was emitted. Exact time/byte cause is UNKNOWN pending
-a bounded diagnostic. The helper is stopped/PID0/exit0/noOOM and the same b792 API
+check; no complete source keyset was emitted. The approved bounded diagnostic then
+observed723251bytes below2MB and5.01553s above the5s deadline: TIME is verified.
+The diagnostic helper is stopped with verified after-identities and the same b792 API
 remains healthy. Native delta application is pending; this is not production authority.
 The cutover code separately passed independent review at4a42ada (80+14 focused cases);
 its producer/consumer path mismatch is corrected. The explicit unchanged-query budget
-diagnostic at7c5f766 is independently approved with39 focused cases PASS and has not
-yet been run. The full operational package still
+diagnostic at7c5f766 is independently approved with39 focused cases PASS. A fixed15s
+budget for the same metadata projection is now being prepared; all other guards remain.
+The full operational package still
 requires actual native EODHD export/apply and final reconciliation.
 
 The existing full isolated schema-99 recovery,

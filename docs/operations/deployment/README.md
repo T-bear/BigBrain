@@ -150,7 +150,16 @@ limits and normal helper bytes remain unchanged. The diagnostic only adds whitel
 Budget.add measurements at capture, verifies stopped-helper/API/volume-after identities
 and records the separate diagnostic outcome. A genuine complete capture can be reused
 only after every original capture gate passes; no automatic retry or scope promotion
-follows. The diagnostic has not yet been executed at this checkpoint.
+follows. The diagnostic completed with result SHA-256
+70ea8f77f3c2554e6a07099beeefa16ec95d5bed3f7a23792807551d9d7508d3
+and receipt027a8d60f06d17aa47b44b280a8b75b5960f33cbda0b5783716892c1d9245c72.
+Observed at capture:723251bytes (limit2000000),5.015529675409198seconds (limit5),
+bytesExceeded=false/timeExpired=true while inventorying risk_evaluations. The time
+bound is the verified cause; no byte excess was observed at capture. Complete source
+keys remain UNKNOWN. The next bounded change is a fixed15s budget for exactly the
+same metadata projection, retaining the2MB/key/body/isolation/resource limits; it is
+not yet tested, reviewed or executed at this checkpoint. The first helper and diagnostic
+evidence are retained without cleanup or automatic retry.
 The helper permits only readonly Finance access and no network, service restart or release
 authority. Scope integration db985af passed all six CI53170395314 jobs; earlier builder
 CI is retained at its own scope.
