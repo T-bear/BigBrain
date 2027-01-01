@@ -12,6 +12,7 @@ import test_standard_deployment as standard
 d, REV, OLD, NEW = standard.d, standard.REV, standard.OLD, standard.NEW
 NEW_PATH = '/finance-data/eodhd-qualified-' + 'a' * 16 + '.db'
 HASH = 'sha256:' + 'b' * 64
+READBACK = dict(runId='backtest-'+'a'*16,checksum=HASH)
 
 
 def authority():
@@ -21,7 +22,18 @@ def authority():
         newDatabasePath=NEW_PATH, qualifiedInputSha256=HASH, qualifiedInputBytes=4096,
         isolatedRestoreProofSha256=HASH, currentBinaryRollbackProofSha256=HASH,
         sevenGovInfoNativeMetadataSha256=HASH, qualifiedScopeSha256=HASH,
-        bootProjectDirectory='/home/enigma/BigBrain/apps/bigbrain', bootBaselineSha256=HASH)
+        bootProjectDirectory='/home/enigma/BigBrain/apps/bigbrain', bootBaselineSha256=HASH,
+        qualifiedInputPath='/home/enigma/.local/state/qualified/input.db',
+        qualifiedScopePath='/home/enigma/.local/state/qualified/scope.json',
+        nativeGovInfoPackagePath='/home/enigma/.local/state/qualified/govinfo.json',
+        operatorCodeSha256=dict.fromkeys(('finance-corporate-cutover-operator.py',
+            'finance-corporate-cutover-receipt.py', 'finance-govinfo-native-export.py'), HASH))
+
+
+def recovery_input(value=None):
+    value = value or authority()
+    return dict(path=value['qualifiedInputPath'],identity=[d.os.makedev(8,2),501,4096,100,100],
+                bytes=4096,sha256=HASH,baseSha256=value['qualifiedInputSha256'],sequenceReceiptSha256=HASH)
 
 
 def receipt(request, phase='prepared'):
@@ -32,7 +44,9 @@ def receipt(request, phase='prepared'):
         qualifiedScopedResearchSha256=HASH, qualifiedScopeSha256=HASH,
         reconciliationSha256=HASH, sevenGovInfoNativeMetadataSha256=HASH,
         persistentMappingSha256=HASH,
-        selectedFile=dict(path=NEW_PATH, device='8:2', inode=101, bytes=4096, sha256=HASH))
+        selectedFile=dict(path=NEW_PATH, device='8:2', inode=101, bytes=4096, sha256=HASH),
+        preMigrationInput=recovery_input(request.get('authority') if isinstance(request,dict) else None),
+        readback=READBACK,committedStateSha256=HASH)
     return value
 
 
@@ -45,7 +59,7 @@ class ContractTests(unittest.TestCase):
         value = authority()
         self.assertEqual(d.validate_cutover_authority(json.dumps(value).encode(), REV), value)
         self.validate(receipt({}))
-        for phase in ('migrated', 'rollback'):
+        for phase in ('migrated', 'rollback', 'recovered'):
             value = receipt({}, phase)
             value['selectedFile']['sha256'] = 'sha256:' + 'c' * 64
             self.validate(value, phase, ('8:2', 101))
@@ -94,7 +108,7 @@ class ContractTests(unittest.TestCase):
             with self.subTest(key=key), self.assertRaises(d.Blocked): self.validate(value)
 
     def test_migrated_and_rollback_preserve_inode_not_pre_migration_hash(self):
-        for phase in ('migrated', 'rollback'):
+        for phase in ('migrated', 'rollback', 'recovered'):
             value = receipt({}, phase)
             value['selectedFile'].update(sha256='sha256:' + 'c' * 64, bytes=8192)
             self.validate(value, phase, ('8:2', 101))
@@ -212,10 +226,11 @@ class IntegrationTests(unittest.TestCase):
                 service = json.loads(path.read_text())['services']['api']
                 self.started_environments.append(copy.deepcopy(service['environment']))
                 api = self.fx.runtime['api']
+                api['Image'] = service['image']
                 api['Config']['Env'] = [k + '=' + v for k, v in service['environment'].items()]
                 api['Config']['Labels'] = copy.deepcopy(service.get('labels', {}))
                 api['Config']['Labels']['org.opencontainers.image.revision'] = (
-                    d.CORPORATE_ACTION_AUTHORITY_BASE if path.name == 'rollback.json' else REV)
+                    d.CORPORATE_ACTION_AUTHORITY_BASE if 'rollback' in path.name else REV)
                 api['Config']['Labels'][d.MEDIA_COMPOSITE_LABEL] = self.dep.overview_digest
                 api['State'].update(Pid=456, FinishedAt='not-finished')
             return result
@@ -225,6 +240,9 @@ class IntegrationTests(unittest.TestCase):
             self.dep.cutover_startup_release = copy.deepcopy(self.dep.release)
             self.dep.cutover_startup_release['services']['api']['environment'] = d.cutover_maintenance_environment(
                 self.dep.cutover_startup_release['services']['api']['environment'])
+            self.dep.cutover_startup_rollback = copy.deepcopy(self.dep.rollback)
+            self.dep.cutover_startup_rollback['services']['api']['environment'] = d.cutover_maintenance_environment(
+                self.dep.cutover_startup_rollback['services']['api']['environment'])
         self.patches = [
             patch.object(d.sys.stdin, 'isatty', return_value=True),
             patch.object(d.sys.stdout, 'isatty', return_value=True),
@@ -232,6 +250,12 @@ class IntegrationTests(unittest.TestCase):
             patch.object(d, 'scientific_block_identity', return_value={'device': 1, 'inode': 2, 'mtimeNs': 3}),
             patch.object(d, 'scientific_subject_device', return_value='8:2'),
             patch.object(d, 'root_scientific_receipt', side_effect=lambda path: path.read_bytes()),
+            patch.object(self.dep, 'cutover_preserved_input'),
+            patch.object(self.dep, 'cutover_readback', side_effect=self.readback),
+            patch.object(self.dep, 'cutover_input_preflight', return_value=[1, 2, 4096, 3, 3]),
+            patch.object(self.dep, 'cutover_compose_override_supported'),
+            patch.object(self.dep, 'cutover_capacity', return_value=10_000_000_000),
+            patch.object(self.dep, 'cutover_host_epoch', return_value={'bootId': 'synthetic', 'dockerPid': 1, 'dockerStartedMonotonic': 2}),
             patch.object(self.dep, 'cutover_boot_model', side_effect=lambda: copy.deepcopy(self.boot)),
             patch.object(self.dep, 'source_contract', return_value={
                 'mode': 'finance-corporate-actions-source-only', 'priorRevision': d.CORPORATE_ACTION_AUTHORITY_BASE}),
@@ -246,6 +270,12 @@ class IntegrationTests(unittest.TestCase):
         self.missing = None
         self.disconnect = None
 
+    def readback(self, recovery=False):
+        self.assertTrue(self.dep.cutover_startup_paused)
+        self.assertEqual(self.fx.runtime['api']['Image'], OLD if recovery else NEW)
+        self.assertEqual(dict(x.split('=',1) for x in self.fx.runtime['api']['Config']['Env'])[
+            'Finance__ResearchOperations__MaintenancePaused'],'true')
+
     def operator(self, prompt):
         self.assertFalse(self.fx.runtime['api']['State']['Running'])
         self.assertFalse(self.fx.runtime['web']['State']['Running'])
@@ -254,7 +284,7 @@ class IntegrationTests(unittest.TestCase):
         if phase == self.disconnect: raise EOFError('disconnected')
         value = receipt(self.dep.cutover_request, phase)
         value['requestSha256'] = self.dep.cutover_request_hash
-        expected = self.dep.rollback if phase == 'rollback' else self.dep.release
+        expected = self.dep.rollback if phase in ('rollback','recovered') else self.dep.release
         self.boot['services']['api'] = copy.deepcopy(expected['services']['api'])
         value['persistentMappingSha256'] = d.cutover_digest(self.boot)
         self.change(value, phase)
@@ -298,6 +328,14 @@ class IntegrationTests(unittest.TestCase):
         self.assertEqual(self.fx.phases()[-1], 'MANUAL_REVIEW_REQUIRED')
         self.assertEqual(self.ups(), [])
 
+    def test_capacity_shortfall_is_detected_before_api_web_stop(self):
+        with patch.object(self.dep, 'cutover_capacity', return_value=1024), self.assertRaises(d.Blocked):
+            self.dep.execute()
+        self.assertIsNone(self.dep.folder)
+        self.assertTrue(self.fx.runtime['api']['State']['Running'])
+        self.assertTrue(self.fx.runtime['web']['State']['Running'])
+        self.assertFalse(any(args[0] in ('stop', 'up') for kind, args in self.fx.calls))
+
     def test_missing_stdout_terminal_from_start_keeps_original_running(self):
         with patch.object(d.sys.stdout, 'isatty', return_value=False), self.assertRaises(d.Blocked):
             self.dep.execute()
@@ -338,7 +376,9 @@ class IntegrationTests(unittest.TestCase):
         self.dep.wait_healthy.side_effect = wait
         self.dep.execute()
         self.assertEqual(self.fx.phases()[-1], 'ROLLED_BACK')
-        self.assertEqual(self.ups(), ['api', 'api'])
+        self.assertEqual(self.ups(), ['api', 'api', 'api'])
+        self.assertEqual(self.started_environments[1]['Finance__ResearchOperations__MaintenancePaused'],'true')
+        self.assertNotIn('Finance__ResearchOperations__MaintenancePaused',self.started_environments[2])
         self.assertEqual(self.fx.runtime['api']['Image'], OLD)
         self.assertIn('Finance__Eodhd__DatabasePath=' + NEW_PATH, self.fx.runtime['api']['Config']['Env'])
         self.assertEqual(self.fx.databases[0].execute('SELECT value FROM household').fetchone()[0],
@@ -376,3 +416,39 @@ class IntegrationTests(unittest.TestCase):
             self.dep.execute()
         self.assertEqual(self.fx.phases()[-1], 'MANUAL_REVIEW_REQUIRED')
         self.assertEqual(self.ups(), [])
+
+    def test_missing_recovered_receipt_keeps_predecessor_and_web_stopped(self):
+        self.fx.fail = ('health', 'api'); self.missing = 'recovered'
+        with self.assertRaises(OSError): self.dep.execute()
+        self.assertEqual(self.fx.phases()[-1], 'MANUAL_REVIEW_REQUIRED')
+        self.assertEqual(self.ups(), ['api','api'])
+        self.assertFalse(self.fx.runtime['api']['State']['Running'])
+        self.assertFalse(self.fx.runtime['web']['State']['Running'])
+        self.assertEqual(self.started_environments[-1]['Finance__ResearchOperations__MaintenancePaused'],'true')
+
+    def test_disconnect_after_predecessor_stop_never_resumes_research(self):
+        self.fx.fail = ('health', 'api'); self.disconnect = 'recovered'
+        with self.assertRaises(EOFError): self.dep.execute()
+        self.assertEqual(self.fx.phases()[-1], 'MANUAL_REVIEW_REQUIRED')
+        self.assertEqual(self.ups(), ['api','api'])
+        self.assertFalse(self.fx.runtime['api']['State']['Running'])
+        self.assertFalse(self.fx.runtime['web']['State']['Running'])
+
+    def test_changed_committed_state_after_predecessor_reopen_is_manual(self):
+        self.fx.fail = ('health', 'api')
+        def change(value, phase):
+            if phase == 'recovered': value['committedStateSha256']='sha256:'+'f'*64
+        self.change = change
+        with self.assertRaisesRegex(d.Blocked,'CommittedWritesChanged'): self.dep.execute()
+        self.assertEqual(self.ups(), ['api','api'])
+        self.assertEqual(self.fx.phases()[-1], 'MANUAL_REVIEW_REQUIRED')
+        self.assertFalse(self.fx.runtime['api']['State']['Running'])
+
+    def test_authenticated_readback_failure_stops_paused_predecessor_without_resuming(self):
+        self.fx.fail = ('health', 'api')
+        with patch.object(self.dep,'cutover_readback',side_effect=d.ReadbackUnknown('ReadbackNativeIdentityMismatch')):
+            with self.assertRaises(d.ReadbackUnknown): self.dep.execute()
+        self.assertEqual(self.ups(), ['api','api'])
+        self.assertEqual(self.fx.phases()[-1], 'MANUAL_REVIEW_REQUIRED')
+        self.assertFalse(self.fx.runtime['api']['State']['Running'])
+        self.assertFalse(self.fx.runtime['web']['State']['Running'])

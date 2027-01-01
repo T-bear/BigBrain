@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from test_finance_corporate_cutover import d, authority, HASH, NEW_PATH, REV
+from test_finance_corporate_cutover import d, authority, recovery_input, HASH, NEW_PATH, REV
 
 spec = importlib.util.spec_from_file_location('cutover_receipt',
     d.ROOT / 'scripts/diagnostics/finance-corporate-cutover-receipt.py')
@@ -32,8 +32,8 @@ class ReceiptAssemblyTests(unittest.TestCase):
             volume=self.request['volume'], files=self.request['files'], apiIdentityVerified=True,
             webIdentityVerified=True, mountOverlaysExcluded=True, selectedFile=selected,
             selectedFileIdentity=identity, sourceFileIdentity=[os.makedev(8, 2), 100, 8192, 90, 90],
-            checks=dict.fromkeys(r.CHECKS, True), originalFilesSha256=HASH,
-            schemaVersion=99, persistentMappingSha256=HASH)
+            checks=dict.fromkeys(r.HOST_CHECKS, True), originalFilesSha256=HASH,
+            schemaVersion=99, persistentMappingSha256=HASH,preMigrationInput=recovery_input())
         self.reconciliation = dict(version=1, requestSha256=r.digest(self.request_body), phase='prepared',
             comparisonComplete=True, writerStopVerified=True, finalProductionReconciliation=True,
             allNativeFieldsCompared=True, qualifiedScopeSha256=HASH,
@@ -41,7 +41,8 @@ class ReceiptAssemblyTests(unittest.TestCase):
             originalFilesSha256=HASH, isolatedRestoreProofSha256=HASH,
             currentBinaryRollbackProofSha256=HASH, missingRows=0, unexpectedRows=0,
             mismatchedRows=0, unresolvedExclusions=0, qualifiedCopyIdentity=identity,
-            sourceCopyIdentity=self.host['sourceFileIdentity'])
+            sourceCopyIdentity=self.host['sourceFileIdentity'],
+            readback=dict(runId='backtest-'+'a'*16,checksum=HASH),committedStateSha256=HASH)
         self.govinfo = dict(comparisonComplete=True, nativeMetadataMatch=True, writerStopVerified=True,
             finalProductionReconciliation=True, releaseReceipt=False, packageSha256=HASH,
             qualifiedCopyIdentity=identity,

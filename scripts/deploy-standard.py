@@ -11,6 +11,7 @@ import datetime
 from contextlib import closing
 import fcntl
 import hashlib
+import http.client
 import importlib.util
 import io
 import json
@@ -2721,7 +2722,6 @@ def validate_scientific_receipt(body, request_hash, subject_device):
 
 
 # One bounded PR145 transition. This deliberately does not grant future migrations.
-CORPORATE_ACTION_AUTHORITY_BASE = 'b7927246951b601221cdcc7b6fd98a7903f55ef7'
 CORPORATE_ACTION_PRIOR_IMAGE = 'sha256:8c7cf40b28d1cc351e44b13d4a414e365fbb0ebe41cc4243d7725ebe07879d35'
 CORPORATE_ACTION_OLD_PATH = '/finance-data/eodhd-market-memory.db'
 CORPORATE_ACTION_CUTOVER_CHECKS = {
@@ -2760,7 +2760,8 @@ def validate_cutover_authority(body, revision):
         'ownerApprovalSha256', 'oldDatabasePath', 'newDatabasePath',
         'qualifiedInputSha256', 'qualifiedInputBytes', 'isolatedRestoreProofSha256',
         'currentBinaryRollbackProofSha256', 'sevenGovInfoNativeMetadataSha256',
-        'bootProjectDirectory', 'bootBaselineSha256', 'qualifiedScopeSha256'}, 'CorporateCutoverAuthorityFields')
+        'bootProjectDirectory', 'bootBaselineSha256', 'qualifiedScopeSha256',
+        'qualifiedInputPath', 'qualifiedScopePath', 'nativeGovInfoPackagePath', 'operatorCodeSha256'}, 'CorporateCutoverAuthorityFields')
     need(type(value['version']) is int and value['version'] == 1
          and value['revision'] == revision
          and value['priorRevision'] == CORPORATE_ACTION_AUTHORITY_BASE
@@ -2782,6 +2783,15 @@ def validate_cutover_authority(body, revision):
          'CorporateCutoverInputInvalid')
     need(value['bootProjectDirectory'] == '/home/enigma/BigBrain/apps/bigbrain',
          'CorporateCutoverBootDirectoryInvalid')
+    for key in ('qualifiedInputPath', 'qualifiedScopePath', 'nativeGovInfoPackagePath'):
+        path = Path(value[key])
+        need(path.is_absolute() and '..' not in path.parts
+             and path.is_relative_to('/home/enigma/.local/state/'), 'CorporateCutoverInputPathInvalid')
+    expected_code = {'finance-corporate-cutover-operator.py', 'finance-corporate-cutover-receipt.py',
+                     'finance-govinfo-native-export.py'}
+    need(isinstance(value['operatorCodeSha256'], dict) and set(value['operatorCodeSha256']) == expected_code
+         and all(isinstance(v, str) and re.fullmatch(r'sha256:[0-9a-f]{64}', v)
+                 for v in value['operatorCodeSha256'].values()), 'CorporateCutoverOperatorCodeInvalid')
     return value
 
 
@@ -2863,13 +2873,13 @@ def validate_cutover_persistent_mapping(before, rendered, expected):
 
 
 def validate_cutover_receipt(body, request, request_hash, phase, selected_identity=None):
-    need(phase in ('prepared', 'migrated', 'rollback'), 'CorporateCutoverPhaseInvalid')
+    need(phase in ('prepared', 'migrated', 'rollback', 'recovered'), 'CorporateCutoverPhaseInvalid')
     value = cutover_json(body)
     need(isinstance(value, dict) and set(value) == {
         'version', 'requestSha256', 'phase', 'checks', 'originalFilesSha256',
         'selectedFile', 'schemaVersion', 'leaseRows', 'holders', 'auditErrors',
         'sourceScopedResearchSha256', 'qualifiedScopedResearchSha256', 'qualifiedScopeSha256', 'reconciliationSha256',
-        'sevenGovInfoNativeMetadataSha256', 'persistentMappingSha256'},
+        'sevenGovInfoNativeMetadataSha256', 'persistentMappingSha256', 'preMigrationInput', 'readback', 'committedStateSha256'},
         'CorporateCutoverReceiptFields')
     need(type(value['version']) is int and value['version'] == 1
          and value['requestSha256'] == request_hash and value['phase'] == phase,
@@ -2889,6 +2899,13 @@ def validate_cutover_receipt(body, request, request_hash, phase, selected_identi
                 'reconciliationSha256', 'persistentMappingSha256'):
         need(isinstance(value[key], str) and re.fullmatch(r'sha256:[0-9a-f]{64}', value[key]),
              'CorporateCutoverProofMissing')
+    readback = value['readback']
+    need(isinstance(readback, dict) and set(readback) == {'runId', 'checksum'}
+         and isinstance(readback['runId'], str) and re.fullmatch(r'backtest-[0-9a-f]{16}', readback['runId'])
+         and isinstance(readback['checksum'], str) and re.fullmatch(r'sha256:[0-9a-f]{64}', readback['checksum'])
+         and isinstance(value['committedStateSha256'], str)
+         and re.fullmatch(r'sha256:[0-9a-f]{64}', value['committedStateSha256']),
+         'CorporateCutoverReadbackProofInvalid')
     selected = value['selectedFile']
     need(isinstance(selected, dict) and set(selected) == {'path', 'device', 'inode', 'bytes', 'sha256'}
          and selected['path'] == authority['newDatabasePath']
@@ -2896,17 +2913,112 @@ def validate_cutover_receipt(body, request, request_hash, phase, selected_identi
          and selected['device'] == request['subjectDevice']
          and type(selected['inode']) is int and selected['inode'] > 0
          and type(selected['bytes']) is int and selected['bytes'] > 0
-         and isinstance(selected['sha256'], str) and re.fullmatch(r'sha256:[0-9a-f]{64}', selected['sha256']),
+         and (selected['sha256'] is None and phase != 'prepared' or isinstance(selected['sha256'], str)
+              and re.fullmatch(r'sha256:[0-9a-f]{64}', selected['sha256'])),
          'CorporateCutoverSelectedFileInvalid')
+    recovery = value['preMigrationInput']
+    need(isinstance(recovery, dict) and set(recovery) == {'path','identity','bytes','sha256','baseSha256','sequenceReceiptSha256'}
+         and recovery['path'] == authority['qualifiedInputPath']
+         and recovery['baseSha256'] == authority['qualifiedInputSha256']
+         and isinstance(recovery['identity'], list) and len(recovery['identity']) == 5
+         and all(type(v) is int for v in recovery['identity'])
+         and recovery['identity'][0] >= 0 and recovery['identity'][1] > 0
+         and type(recovery['bytes']) is int and recovery['identity'][2] == recovery['bytes'] > 0
+         and isinstance(recovery['sha256'], str) and re.fullmatch(r'sha256:[0-9a-f]{64}', recovery['sha256'])
+         and isinstance(recovery['sequenceReceiptSha256'], str)
+         and re.fullmatch(r'sha256:[0-9a-f]{64}', recovery['sequenceReceiptSha256']), 'CorporateCutoverRecoveryInputInvalid')
+    need((os.major(recovery['identity'][0]),os.minor(recovery['identity'][0]),recovery['identity'][1])
+         != (*map(int,selected['device'].split(':')),selected['inode']), 'CorporateCutoverRecoveryInputIsActiveFile')
     if phase == 'prepared':
-        need(selected['sha256'] == authority['qualifiedInputSha256']
-             and selected['bytes'] == authority['qualifiedInputBytes'],
+        need(selected['sha256'] == recovery['sha256'] and selected['bytes'] == recovery['bytes'],
              'CorporateCutoverInputChanged')
     else:
         need(selected_identity is not None
              and (selected['device'], selected['inode']) == tuple(selected_identity),
              'CorporateCutoverActiveFileChanged')
     return value
+
+
+class ReadbackUnknown(Blocked):
+    pass
+
+
+def _readback_require(okay, reason):
+    if not okay:
+        raise ReadbackUnknown(reason)
+
+
+def _unique_json(pairs):
+    result = {}
+    for key, value in pairs:
+        _readback_require(key not in result, 'ReadbackDuplicateJsonKey')
+        result[key] = value
+    return result
+
+
+def cutover_authenticated_readback(environment, expected, *, connection_factory=None):
+    require = _readback_require
+    require(isinstance(environment, dict), 'ReadbackEnvironmentInvalid')
+    require(environment.get('Security__FinanceAccessRequired', '').lower() == 'true', 'ReadbackAccessBoundaryRequired')
+    token = environment.get('Security__FinanceAccessToken', '')
+    require(isinstance(token, str) and 48 <= len(token) <= 256 and all(33 <= ord(c) <= 126 for c in token), 'ReadbackTokenInvalid')
+    require(isinstance(expected, dict) and set(expected) == {'runId', 'checksum'}, 'ReadbackAuthorityInvalid')
+    run_id, checksum = expected['runId'], expected['checksum']
+    require(isinstance(run_id, str) and re.fullmatch(r'backtest-[0-9a-f]{16}', run_id), 'ReadbackRunIdentityInvalid')
+    require(isinstance(checksum, str) and re.fullmatch(r'sha256:[0-9a-f]{64}', checksum), 'ReadbackChecksumInvalid')
+    path = '/api/v1/modules/finance/backtests/' + run_id + '?eventLimit=1&fillLimit=1'
+    make_connection = connection_factory or http.client.HTTPConnection
+    deadline, limit = time.monotonic() + 25, 2 * 1024 * 1024
+    def timeout():
+        remaining = deadline - time.monotonic()
+        require(remaining > 0, 'ReadbackDeadlineExceeded')
+        return min(8, remaining)
+    def request(authorization):
+        connection = None
+        try:
+            connection = make_connection('127.0.0.1', 18080, timeout=timeout())
+            headers = {'Accept': 'application/json', 'Connection': 'close'}
+            if authorization:
+                headers['Authorization'] = 'Bearer ' + token
+            connection.request('GET', path, headers=headers)
+            if connection.sock is not None:
+                connection.sock.settimeout(timeout())
+            response = connection.getresponse()
+            length = response.getheader('Content-Length')
+            if length is not None:
+                require(length.isdecimal() and int(length) <= limit, 'ReadbackResponseTooLarge')
+            chunks, size = [], 0
+            while True:
+                remaining = timeout()
+                if connection.sock is not None:
+                    connection.sock.settimeout(remaining)
+                chunk = response.read1(min(65536, limit + 1 - size))
+                if not chunk:
+                    break
+                size += len(chunk)
+                require(size <= limit, 'ReadbackResponseTooLarge')
+                chunks.append(chunk)
+            return response.status, b''.join(chunks)
+        except ReadbackUnknown:
+            raise
+        except Exception as error:
+            raise ReadbackUnknown('ReadbackTransport_' + type(error).__name__) from None
+        finally:
+            if connection is not None:
+                connection.close()
+    status, _ = request(False)
+    require(status == 401, 'ReadbackUnauthenticatedBoundaryFailed')
+    status, body = request(True)
+    require(status == 200, 'ReadbackAuthenticatedStatusFailed')
+    try:
+        data = json.loads(body, object_pairs_hook=_unique_json)
+    except ReadbackUnknown:
+        raise
+    except (ValueError, UnicodeError):
+        raise ReadbackUnknown('ReadbackJsonInvalid') from None
+    require(isinstance(data, dict) and data.get('runId') == run_id and data.get('checksum') == checksum, 'ReadbackNativeIdentityMismatch')
+    return {'version': 1, 'runId': run_id, 'checksum': checksum, 'unauthenticatedStatus': 401, 'authenticatedStatus': 200,
+            'responseSha256': 'sha256:' + hashlib.sha256(body).hexdigest()}
 
 
 class Deployment:
@@ -2971,14 +3083,71 @@ class Deployment:
         self.cutover_active = False
         self.cutover_startup_paused = False
         self.cutover_startup_release = None
+        self.cutover_startup_rollback = None
+        self.cutover_readback_identity = None
+        self.cutover_rollback_commitment = None
         self.cutover_rolled_back = False
         self.cutover_web_stopped = False
+        self.cutover_web_verified_before = False
         need(not finance_corporate_actions_cutover or (finance_latency_release
              and not finance_scientific_maintenance and not enable_eodhd), 'CorporateCutoverScopeInvalid')
 
     def source_contract(self):
         return (corporate_action_source_plan(self.revision) if self.finance_corporate_actions_cutover
                 else latency_source_contract(self.revision))
+
+    def cutover_compose_override_supported(self):
+        # Pure config rendering: detect the required installed Compose feature
+        # before any production service can be stopped.
+        body = ('name: ' + PROJECT + '\nservices:\n  api: !override {"image": "'
+                + CORPORATE_ACTION_PRIOR_IMAGE + '", "pull_policy": "never"}\n').encode()
+        model = json.loads(docker('compose', '--project-name', PROJECT, '--project-directory',
+            self.cutover_authority['bootProjectDirectory'], '--env-file', '/dev/null',
+            '-f', '-', 'config', '--format', 'json', input_data=body))
+        need(model.get('services', {}).get('api', {}).get('image') == CORPORATE_ACTION_PRIOR_IMAGE
+             and 'build' not in model['services']['api'], 'CorporateCutoverComposeOverrideUnsupported')
+
+    def cutover_capacity(self):
+        # Read filesystem capacity inside the already bound b792 API as its
+        # existing non-root UID. Missing stat/capacity is detected before stops.
+        body = docker('exec', self.originals['api']['Id'], 'stat', '-f', '-c', '%a:%S', '/finance-data')
+        fields = body.decode().strip().split(':')
+        need(len(fields) == 2 and all(value.isdigit() for value in fields)
+             and int(fields[1]) > 0, 'CorporateCutoverCapacityUnknown')
+        return int(fields[0]) * int(fields[1])
+
+    def cutover_input_preflight(self):
+        source = Path(self.cutover_authority['qualifiedInputPath'])
+        backup.no_symlinks(source)
+        info = source.lstat()
+        need(stat.S_ISREG(info.st_mode) and info.st_nlink == 1 and info.st_uid == info.st_gid == os.geteuid()
+             and stat.S_IMODE(info.st_mode) == 0o600
+             and info.st_size == self.cutover_authority['qualifiedInputBytes'], 'CorporateCutoverInputCustodyInvalid')
+        for suffix in ('-wal', '-shm', '-journal'):
+            path = Path(str(source) + suffix)
+            need(not path.exists() and not path.is_symlink(), 'CorporateCutoverInputNotClosed')
+        return [info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns]
+
+    def cutover_preserved_input(self, proof):
+        recovery = proof['preMigrationInput']
+        path = Path(recovery['path'])
+        backup.no_symlinks(path)
+        info = path.lstat()
+        need(stat.S_ISREG(info.st_mode) and info.st_nlink == 1 and info.st_uid == info.st_gid == os.geteuid()
+             and stat.S_IMODE(info.st_mode) == 0o600
+             and [info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns] == recovery['identity'],
+             'CorporateCutoverPreservedInputChanged')
+        for suffix in ('-wal','-shm','-journal'):
+            sidecar = Path(str(path)+suffix)
+            need(not sidecar.exists() and not sidecar.is_symlink(), 'CorporateCutoverPreservedInputNotClosed')
+
+    def cutover_host_epoch(self):
+        boot = Path('/proc/sys/kernel/random/boot_id').read_text().strip()
+        require = lambda value: need(value, 'CorporateCutoverHostEpochInvalid')
+        pid = command(['systemctl', 'show', 'docker.service', '-p', 'MainPID', '--value']).decode().strip()
+        started = command(['systemctl', 'show', 'docker.service', '-p', 'ExecMainStartTimestampMonotonic', '--value']).decode().strip()
+        require(re.fullmatch(r'[0-9a-f-]{36}', boot) and pid.isdigit() and int(pid) > 0 and started.isdigit())
+        return {'bootId': boot, 'dockerPid': int(pid), 'dockerStartedMonotonic': int(started)}
 
     def cutover_boot_model(self):
         authority = self.cutover_authority
@@ -3009,13 +3178,19 @@ class Deployment:
         need(old['Image'] == CORPORATE_ACTION_PRIOR_IMAGE
              and old['Config']['Labels'].get('org.opencontainers.image.revision') == CORPORATE_ACTION_AUTHORITY_BASE,
              'CorporateCutoverPriorChanged')
+        self.cutover_input_identity = self.cutover_input_preflight()
         self.cutover_mount = cutover_finance_mount(old)
         volume = json.loads(docker('volume', 'inspect', self.cutover_mount['Name']))
         need(len(volume) == 1 and volume[0]['Name'] == self.cutover_mount['Name']
              and volume[0]['Mountpoint'] == self.cutover_mount['Source']
              and volume[0]['Driver'] == 'local' and not volume[0].get('Options'),
              'CorporateCutoverVolumeChanged')
+        self.cutover_compose_override_supported()
+        self.cutover_free_bytes = self.cutover_capacity()
+        need(self.cutover_free_bytes >= self.cutover_authority['qualifiedInputBytes'] + 2_000_000_000,
+             'CorporateCutoverCapacityInsufficient')
         self.cutover_barrier = scientific_block_identity()
+        self.cutover_epoch = self.cutover_host_epoch()
         self.cutover_boot_baseline = self.cutover_boot_model()
         need(cutover_digest(self.cutover_boot_baseline) == self.cutover_authority['bootBaselineSha256'],
              'CorporateCutoverBootBaselineChanged')
@@ -3039,7 +3214,8 @@ class Deployment:
              and fingerprint(web) == fingerprint(self.originals['web'])
              and not web['State']['Running'] and web['State'].get('Pid') == 0
              and web['State'].get('FinishedAt') == self.cutover_web_finished, 'CorporateCutoverWebChanged')
-        need(scientific_block_identity() == self.cutover_barrier, 'CorporateCutoverBarrierChanged')
+        need(scientific_block_identity() == self.cutover_barrier
+             and self.cutover_host_epoch() == self.cutover_epoch, 'CorporateCutoverBarrierChanged')
         if phase == 'prepared':
             self.cutover_request = {
                 'version': 1, 'run': self.folder.name, 'nonce': uuid.uuid4().hex,
@@ -3052,7 +3228,8 @@ class Deployment:
                     'fingerprint': fingerprint(self.originals['web']), 'finishedAt': self.cutover_web_finished},
                 'originalApi': {'id': stopped['Id'], 'image': stopped['Image'],
                     'fingerprint': fingerprint(stopped), 'finishedAt': stopped['State'].get('FinishedAt')},
-                'startBarrier': self.cutover_barrier,
+                'startBarrier': self.cutover_barrier, 'hostEpoch': self.cutover_epoch,
+                'qualifiedInputIdentity': self.cutover_input_identity, 'preflightFreeBytes': self.cutover_free_bytes,
                 'releaseSha256': cutover_digest(self.release),
                 'rollbackSha256': cutover_digest(self.rollback)}
             save(self.folder / 'corporate-cutover-request.json', self.cutover_request)
@@ -3067,6 +3244,7 @@ class Deployment:
         body = root_scientific_receipt(self.folder / ('corporate-cutover-' + phase + '.json'))
         proof = validate_cutover_receipt(body, self.cutover_request, self.cutover_request_hash,
                                         phase, self.cutover_selected_identity)
+        self.cutover_preserved_input(proof)
         need(hashlib.sha256(root_scientific_receipt(self.finance_corporate_actions_cutover)).hexdigest()
              == self.cutover_authority_sha256
              and 'sha256:' + backup.digest(self.folder / 'corporate-cutover-request.json') == self.cutover_request_hash,
@@ -3089,18 +3267,26 @@ class Deployment:
         need(git_guard(self.revision, self.originals, **self.composition_mode()) == self.provenance,
              'BuildProvenanceChanged')
         self.data_identity()  # Existing household DB guard remains unchanged.
-        expected = self.rollback if phase == 'rollback' else self.release
+        expected = self.rollback if phase in ('rollback', 'recovered') else self.release
         boot = self.cutover_boot_model()
         validate_cutover_persistent_mapping(self.cutover_boot_baseline, boot, expected['services']['api'])
         need(cutover_digest(boot) == proof['persistentMappingSha256'],
              'CorporateCutoverBootMappingChanged')
         if phase == 'prepared':
+            self.cutover_readback_identity = proof['readback']
             selected = proof['selectedFile']
             self.cutover_selected_identity = (selected['device'], selected['inode'])
             self.cutover_original_files_hash = proof['originalFilesSha256']
         else:
             need(proof['originalFilesSha256'] == self.cutover_original_files_hash,
                  'CorporateCutoverOriginalChanged')
+        if phase != 'prepared':
+            need(proof['readback'] == self.cutover_readback_identity, 'CorporateCutoverReadbackChanged')
+        if phase == 'rollback':
+            self.cutover_rollback_commitment = proof['committedStateSha256']
+        if phase == 'recovered':
+            need(proof['committedStateSha256'] == self.cutover_rollback_commitment,
+                 'CorporateCutoverCommittedWritesChanged')
         record(self.folder, 'CORPORATE_CUTOVER_' + phase.upper() + '_VERIFIED',
                requestSha256=self.cutover_request_hash, receiptSha256=hashlib.sha256(body).hexdigest())
 
@@ -3118,6 +3304,7 @@ class Deployment:
              and stopped['State']['StartedAt'] == original['State']['StartedAt']
              and stopped['State'].get('Pid') == 0, 'CorporateCutoverWebChanged')
         self.cutover_web_stopped = True
+        self.cutover_web_verified_before = True
         self.cutover_web_finished = stopped['State'].get('FinishedAt')
         self.other_snapshot[stopped['Id']] = (stopped['Image'], fingerprint(stopped), False,
                                              stopped['State']['StartedAt'])
@@ -3147,6 +3334,21 @@ class Deployment:
         self.cutover_web_stopped = False
         record(self.folder, 'EXISTING_WEB_RESTORED')
 
+    def cutover_readback(self, recovery=False):
+        image = self.originals['api']['Image'] if recovery else self.images['api']
+        before = self.current('api')
+        need(before['Id'] == self.replacement_ids.get('api') and before['State']['Running']
+             and self.cutover_startup_paused and self.runtime_matches('api', before, image),
+             'CorporateCutoverReadbackRuntimeChanged')
+        result = cutover_authenticated_readback(dict(x.split('=', 1) for x in before['Config']['Env']),
+                                                self.cutover_readback_identity)
+        after = self.current('api')
+        need(after['Id'] == before['Id'] and after['State']['StartedAt'] == before['State']['StartedAt']
+             and after['State']['Running'] and self.runtime_matches('api', after, image),
+             'CorporateCutoverReadbackRuntimeChanged')
+        save(self.folder / ('corporate-cutover-' + ('predecessor' if recovery else 'candidate')
+                            + '-readback.json'), result)
+
     def cutover_switch(self):
         self.cutover_stop_web()
         self.operation = 'cutover.original-stop'
@@ -3172,10 +3374,22 @@ class Deployment:
             self.operation = 'cutover.rollback'
             self.cutover_startup_paused = False
             self.cutover_checkpoint('rollback')
-            self.start_stopped('api', recovery=True)
             self.cutover_rolled_back = True
+            self.cutover_startup_paused = True
+            self.operation = 'cutover.predecessor-paused-start'
+            self.start_stopped('api', recovery=True)
+            self.operation = 'cutover.predecessor-readback'
+            self.cutover_readback(recovery=True)
+            self.stop('api', recovery=True)
+            self.cutover_startup_paused = False
+            self.operation = 'cutover.recovered'
+            self.cutover_checkpoint('recovered')
+            self.operation = 'cutover.predecessor-reopen'
+            self.start_stopped('api', recovery=True)
             self.cutover_restore_web()
             return
+        self.operation = 'cutover.candidate-readback'
+        self.cutover_readback()
         self.stop('api', recovery=True)
         self.operation = 'cutover.migrated'
         self.cutover_startup_paused = False
@@ -3749,6 +3963,9 @@ class Deployment:
             self.cutover_startup_release = copy.deepcopy(self.release)
             api = self.cutover_startup_release['services']['api']
             api['environment'] = cutover_maintenance_environment(api['environment'])
+            self.cutover_startup_rollback = copy.deepcopy(self.rollback)
+            rollback_api = self.cutover_startup_rollback['services']['api']
+            rollback_api['environment'] = cutover_maintenance_environment(rollback_api['environment'])
 
     def pr129_source_overlay(self, source):
         need(self.finance_pr129_release and self.folder is not None, 'PR129ModeRequired')
@@ -4050,7 +4267,7 @@ class Deployment:
         if role == 'api' and self.finance_corporate_actions_cutover and (self.cutover_active or image != self.originals[role]['Image']):
             value = [k + '=' + v for k, v in cutover_environment(dict(x.split('=', 1) for x in value),
                       self.cutover_authority['newDatabasePath']).items()]
-        if role == 'api' and self.finance_corporate_actions_cutover and self.cutover_startup_paused and image == self.images.get('api'):
+        if role == 'api' and self.finance_corporate_actions_cutover and self.cutover_startup_paused and image in (self.images.get('api'), self.originals[role]['Image']):
             value = [k + '=' + v for k, v in cutover_maintenance_environment(dict(x.split('=', 1) for x in value)).items()]
         return value
 
@@ -4102,7 +4319,8 @@ class Deployment:
     def stop(self, role, recovery=False):
         c = self.current(role)
         original = c['Id'] == self.originals[role]['Id']
-        image = self.originals[role]['Image'] if original else self.images[role]
+        image = (self.originals[role]['Image'] if original or role == 'api'
+                 and self.finance_corporate_actions_cutover and self.cutover_rolled_back else self.images[role])
         need((original or recovery and c['Id'] == self.replacement_ids.get(role))
              and self.runtime_matches(role, c, image), 'UncleanStop')
         if c['State']['Running'] or c['State'].get('Restarting'):
@@ -4453,16 +4671,29 @@ class Deployment:
 
     def scientific_manual_review(self, failure):
         cleanup = None
+        web_cleanup = None
+        if self.finance_corporate_actions_cutover and self.cutover_web_verified_before:
+            try:
+                current_web = self.current('web')
+                need(current_web['Id'] == self.originals['web']['Id']
+                     and current_web['Image'] == self.originals['web']['Image']
+                     and fingerprint(current_web) == fingerprint(self.originals['web']), 'CorporateCutoverWebChanged')
+                if current_web['State']['Running']:
+                    self.stop('web')  # Known restarted Web only; never retry an unverified initial stop.
+            except BaseException as error:
+                web_cleanup = failure_detail(error, 'maintenance.web-stop')
         try:
             current = self.current('api')
             if current['Id'] != self.originals['api']['Id']:
-                need(self.runtime_matches('api', current, self.images['api']), 'ReplacementConfigChanged')
+                image = self.originals['api']['Image'] if self.finance_corporate_actions_cutover and self.cutover_rolled_back else self.images['api']
+                need(self.runtime_matches('api', current, image), 'ReplacementConfigChanged')
                 self.replacement_ids['api'] = current['Id']
                 self.stop('api', recovery=True)  # Only stop a positively identified candidate; never restart the old API.
         except BaseException as error:
             cleanup = failure_detail(error, 'maintenance.candidate-stop')
         record(self.folder, 'MANUAL_REVIEW_REQUIRED', failure=failure,
-               **({'candidateStopFailure': cleanup} if cleanup else {}))
+               **({'candidateStopFailure': cleanup} if cleanup else {}),
+               **({'webStopFailure': web_cleanup} if web_cleanup else {}))
 
     def switch(self, role, recovery=False):
         if role == 'api' and self.finance_corporate_actions_cutover:
@@ -4482,9 +4713,10 @@ class Deployment:
 
     def start_stopped(self, role, recovery=False):
         operation = ('rollback.' if recovery else 'switch.') + role
-        path = self.folder / ('rollback.json' if recovery else
-            'corporate-cutover-startup.json' if role == 'api' and self.finance_corporate_actions_cutover
-            and self.cutover_startup_paused else 'release.json')
+        if role == 'api' and self.finance_corporate_actions_cutover and self.cutover_startup_paused:
+            path = self.folder / ('corporate-cutover-rollback-startup.json' if recovery else 'corporate-cutover-startup.json')
+        else:
+            path = self.folder / ('rollback.json' if recovery else 'release.json')
         self.operation = operation + '.previous-identity'
         previous_id = self.current(role)['Id']
         try:
@@ -4530,6 +4762,8 @@ class Deployment:
                 save(self.folder / 'forward-reference.json', {'file': self.reconciliation.name,
                      'sha256': backup.digest(self.reconciliation), 'historicalStatus': 'NOT_VERIFIABLE'})
             save(self.folder / 'baseline.json', self.config)
+            if self.finance_corporate_actions_cutover:
+                save(self.folder / 'corporate-cutover-boot-baseline.json', self.cutover_boot_baseline)
             save(self.folder / 'provenance.json', self.provenance)
             record(self.folder, 'BUILDING')
             self.operation = 'build'
@@ -4539,10 +4773,12 @@ class Deployment:
             save(self.folder / 'rollback.json', self.rollback)
             if self.finance_corporate_actions_cutover:
                 save(self.folder / 'corporate-cutover-startup.json', self.cutover_startup_release)
+                save(self.folder / 'corporate-cutover-rollback-startup.json', self.cutover_startup_rollback)
             # Preserve canonical Compose escaping; verify the frozen execution model.
             frozen = [('release', self.release), ('rollback', self.rollback)]
             if self.finance_corporate_actions_cutover:
-                frozen.append(('corporate-cutover-startup', self.cutover_startup_release))
+                frozen.extend((('corporate-cutover-startup', self.cutover_startup_release),
+                               ('corporate-cutover-rollback-startup', self.cutover_startup_rollback)))
             for name, expected in frozen:
                 rendered = json.loads(self.compose(self.folder / (name + '.json'), 'config', '--format', 'json'))
                 need(snapshot_matches(rendered, copy.deepcopy(expected)), 'SnapshotChanged')

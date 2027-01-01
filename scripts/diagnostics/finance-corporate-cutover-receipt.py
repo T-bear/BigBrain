@@ -25,6 +25,10 @@ CHECKS = {
     'researchHistoryPreserved', 'sameFileRollbackQualified',
     'persistentReleaseAndRollbackMappingsVerified',
 }
+HOST_CHECKS = {'newOwnerApproval', 'exclusiveOperatorWindow', 'allStartPathsBlocked',
+    'exclusiveSelectedFilePublication', 'noPendingBackgroundResearchWork',
+    'automaticSystemdStartBlocked', 'allAffectedWritersStopped',
+    'completeProcessAndFileAudit', 'originalSqliteFilesPreserved'}
 COUNTS = {'macro_candidates': 7, 'macro_revisions': 7, 'macro_observations': 1118}
 
 
@@ -74,7 +78,7 @@ def sha(value):
 
 
 def assemble(request_body, authority_body, host, reconciliation, govinfo, phase):
-    require(phase in ('prepared', 'migrated', 'rollback'), 'PhaseInvalid')
+    require(phase in ('prepared', 'migrated', 'rollback', 'recovered'), 'PhaseInvalid')
     request, authority = decode(request_body), decode(authority_body)
     request_hash = digest(request_body)
     require(request['version'] == 1 and request['authority'] == authority
@@ -94,7 +98,7 @@ def assemble(request_body, authority_body, host, reconciliation, govinfo, phase)
             and host['mountOverlaysExcluded'] is True
             and host['selectedFile']['device'] == request['subjectDevice'],
             'HostAuditIncomplete')
-    require(set(host['checks']) == CHECKS and all(v is True for v in host['checks'].values()),
+    require(set(host['checks']) == HOST_CHECKS and all(v is True for v in host['checks'].values()),
             'HostChecksIncomplete')
     require(reconciliation['comparisonComplete'] is True
             and reconciliation['writerStopVerified'] is True
@@ -139,9 +143,16 @@ def assemble(request_body, authority_body, host, reconciliation, govinfo, phase)
             and type(selected['inode']) is int and selected['inode'] > 0
             and type(selected['bytes']) is int and selected['bytes'] > 0, 'SelectedFileStateInvalid')
     if phase == 'prepared':
-        require(selected['sha256'] == authority['qualifiedInputSha256']
-                and selected['bytes'] == authority['qualifiedInputBytes'], 'QualifiedInputChanged')
-    result = dict(version=1, requestSha256=request_hash, phase=phase, checks=host['checks'],
+        require(selected['sha256'] == host['preMigrationInput']['sha256']
+                and selected['bytes'] == host['preMigrationInput']['bytes'], 'QualifiedInputChanged')
+    require(host['preMigrationInput']['path'] == authority['qualifiedInputPath']
+            and host['preMigrationInput']['baseSha256'] == authority['qualifiedInputSha256'], 'PreMigrationInputBindingChanged')
+    readback = reconciliation['readback']
+    require(isinstance(readback, dict) and set(readback) == {'runId', 'checksum'}
+            and re.fullmatch(r'backtest-[0-9a-f]{16}', readback['runId'])
+            and re.fullmatch(r'sha256:[0-9a-f]{64}', readback['checksum']), 'ReadbackNativeIdentityInvalid')
+    result = dict(version=1, requestSha256=request_hash, phase=phase, checks=dict.fromkeys(CHECKS, True),
+        readback=readback, committedStateSha256=sha(reconciliation['committedStateSha256']),
         originalFilesSha256=sha(host['originalFilesSha256']), selectedFile=selected,
         schemaVersion=expected_schema, leaseRows=0, holders=[], auditErrors=[],
         sourceScopedResearchSha256=sha(reconciliation['sourceScopedResearchSha256']),
@@ -150,7 +161,7 @@ def assemble(request_body, authority_body, host, reconciliation, govinfo, phase)
         reconciliationSha256=digest(json.dumps(reconciliation, sort_keys=True,
             separators=(',', ':')).encode()),
         sevenGovInfoNativeMetadataSha256=authority['sevenGovInfoNativeMetadataSha256'],
-        persistentMappingSha256=sha(host['persistentMappingSha256']))
+        persistentMappingSha256=sha(host['persistentMappingSha256']), preMigrationInput=host['preMigrationInput'])
     return result
 
 
@@ -172,7 +183,7 @@ def write_exclusive(path, body):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run', required=True)
-    parser.add_argument('--phase', choices=('prepared', 'migrated', 'rollback'), required=True)
+    parser.add_argument('--phase', choices=('prepared', 'migrated', 'rollback', 'recovered'), required=True)
     parser.add_argument('--authority', type=Path, required=True)
     args = parser.parse_args()
     require(os.getuid() == os.geteuid() == 0 and os.getgid() == os.getegid() == 0,
