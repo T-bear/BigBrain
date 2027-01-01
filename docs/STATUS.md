@@ -115,7 +115,10 @@ The cutover code separately passed independent review at4a42ada (80+14 focused c
 its producer/consumer path mismatch is corrected. The explicit unchanged-query budget
 diagnostic at7c5f766 is independently approved with39 focused cases PASS. The fixed15s
 budget atcb75abb is independently approved with42 cases PASS;7 integrated stopped-source
-consumer cases also PASS. All other guards remain; the new actual outcome is UNKNOWN.
+consumer cases also PASS. The actual15s run completed inventory but then stopped
+at2003023 cumulative inventory+header bytes after8.46993s while classifying lineage
+headers. No complete source scope was emitted. Separating a fixed16MB header-read
+account from the preserved2MB inventory/value/input/output caps is under review.
 The full operational package still
 requires actual native EODHD export/apply and final reconciliation.
 

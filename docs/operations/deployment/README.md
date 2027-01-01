@@ -166,7 +166,17 @@ integrated with7 stopped-source producer/consumer cases PASS. The collector hash
 76c39c81bbf5d8c655db38351b7b355f3d96a9508bcdd9bb23b2067ca4ac57fa.
 Only the fixed time ceiling changes: typed inventory output and all SQL/columns/key/byte
 guards remain identical, and the outer helper timeout remains30s. Actual new capture
-outcome is UNKNOWN; approval permits one bounded read, not a presumed PASS. The first helper and diagnostic
+outcome was initially UNKNOWN; approval permitted one bounded read, not a presumed PASS.
+That actual run produced diagnostic result
+b548d3ee07e059bb1298b8efd647968bfe1b968255ccc2225294ae79b1f6b075 and receipt
+ef29f8df64c65ed48cf8179af5bae7716d593c1bdc68c5f61b457afc4e60312f.
+The combined inventory-plus-header account reached2003023bytes at8.469930279seconds
+(limit15) during collect_scope header processing: bytesExceeded=true/timeExpired=false.
+Inventory had completed, but classification did not; complete source scope remains UNKNOWN.
+This does not show oversized output or that headers alone exceeded2MB. The next minimal
+change under review separates a fixed16MB cumulative header-read account from the
+unchanged2MB inventory/single-value/stdin/output caps, while keeping the same shared15s
+deadline, fixed SQL/columns and all isolation guards. The first helper and diagnostic
 evidence are retained without cleanup or automatic retry.
 The helper permits only readonly Finance access and no network, service restart or release
 authority. Scope integration db985af passed all six CI53170395314 jobs; earlier builder
