@@ -113,6 +113,15 @@ input, not a fully reconciled production activation input: current qualified del
 stopped writer/lease evidence, native counters, the executable cutover and separately
 approved production release remain. The isolated copy has no release authority.
 
+The remaining currentness gap is now observed: all eight EODHD/Free instruments in
+this working copy end2026-12-24, while the actual healthy b792 cadence reports canonical
+session2026-12-31 and last successful collection2027-01-01T00:26:25.9089646Z.
+Readonly source response SHA81e37e37e37f68965becfd8d2b6689541fcf89b6ae248c01f8f7c064b4a3a31b;
+copy comparison SHA7887f29aced6cd46319a89e4bc2c28a1e4846b2a1a1ad53f96938293746f3ba5.
+Prepare the bounded qualified EODHD delta and its actual dependencies with the existing
+export/restore patterns; retain the valid old-input and seven-pack evidence. This does
+not require replacing unused Google series or rescanning all old result archives.
+
 The identical builder checkpoint a36256f passed all six CI53093314647 jobs and
 87 integrated GovInfo cases. A temporary remote transport outage prevented observation
 during copying; the user confirmed COMPLETE locally and the recovered filesystem/terminal

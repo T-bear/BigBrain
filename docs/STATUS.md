@@ -96,6 +96,15 @@ The b792 binary step separately passed two starts each against existing small sc
 GovInfo/action fixtures with twelve selected tables' typed identities and source hashes
 preserved. Binary proof SHA-256: f5c246db078c2b544ecdd556c6336d334db1e87779e688761dcb1ce61fe5869f.
 This is not final production reconciliation or a new full restore.
+A new bounded readonly Jan1 check found enabled/Healthy cadence, reliable clock,
+last successful acquisition2027-01-01T00:26:25.9089646Z and latest canonical session
+2026-12-31 (response SHA81e37e37e37f68965becfd8d2b6689541fcf89b6ae248c01f8f7c064b4a3a31b).
+The new macro-qualified copy still ends2026-12-24 for all eight EODHD/Free instruments.
+This is an observed current EODHD/dependency freshness gap, not a future hypothesis;
+bounded EODHD-delta reconciliation is now the next input task. Copy freshness report
+SHA7887f29aced6cd46319a89e4bc2c28a1e4846b2a1a1ad53f96938293746f3ba5.
+The macro field match is preserved and does not need another full restoration.
+
 The existing full isolated schema-99 recovery,
 schema-100 migration/reopen, committed-WAL and same-store binary-rollback proofs
 retain their exact-input scope. Two bounded all-field comparisons now match 34
