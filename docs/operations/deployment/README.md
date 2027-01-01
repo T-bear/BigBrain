@@ -174,9 +174,18 @@ The combined inventory-plus-header account reached2003023bytes at8.469930279seco
 (limit15) during collect_scope header processing: bytesExceeded=true/timeExpired=false.
 Inventory had completed, but classification did not; complete source scope remains UNKNOWN.
 This does not show oversized output or that headers alone exceeded2MB. The next minimal
-change under review separates a fixed16MB cumulative header-read account from the
-unchanged2MB inventory/single-value/stdin/output caps, while keeping the same shared15s
-deadline, fixed SQL/columns and all isolation guards. The first helper and diagnostic
+change separates a fixed16MB cumulative header-read account from the unchanged2MB
+inventory/single-value/stdin/output caps, keeping the same shared15s deadline, fixed
+SQL/columns and all isolation guards. It is independently approved at
+6da66db4490223341adb58c4440c7902e884762c/tree90488cdd5b028ce3fbd14be85d97c8215e8f06b5:
+50 cases, SQL-literal comparison and an actual producer-to-existing-cutover-consumer
+fixture PASS. The collector hash is
+f81c1136cd26aa099679d1b4e53a43393c907f4f016bcc4bd66c47b3b49b5f1a; wrapper
+bfe41846c7e98170aabbe59d944ca406c585d4d6b2dcec93a516f3ffd5bf34ad; query contract
+dde26855c0fabf080219f4f5b85f1e7a711fb281c1cee2e12e1c19ce9aa1d10a.
+Only the existing HEADERS-by-PK read uses the additional account. No new query,
+column, body access or automatic retry is introduced. Its actual outcome remains
+UNKNOWN; approval permits one bounded read. The first helper and diagnostic
 evidence are retained without cleanup or automatic retry.
 The helper permits only readonly Finance access and no network, service restart or release
 authority. Scope integration db985af passed all six CI53170395314 jobs; earlier builder

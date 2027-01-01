@@ -117,8 +117,10 @@ diagnostic at7c5f766 is independently approved with39 focused cases PASS. The fi
 budget atcb75abb is independently approved with42 cases PASS;7 integrated stopped-source
 consumer cases also PASS. The actual15s run completed inventory but then stopped
 at2003023 cumulative inventory+header bytes after8.46993s while classifying lineage
-headers. No complete source scope was emitted. Separating a fixed16MB header-read
-account from the preserved2MB inventory/value/input/output caps is under review.
+headers. No complete source scope was emitted. The separate fixed16MB header-read
+account at6da66db is independently approved (50 cases and actual producer/consumer
+fixture PASS), preserving2MB inventory/value/input/output caps and the same15s
+deadline. The next actual read outcome remains UNKNOWN.
 The full operational package still
 requires actual native EODHD export/apply and final reconciliation.
 
