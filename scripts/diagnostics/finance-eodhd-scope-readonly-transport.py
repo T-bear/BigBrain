@@ -6,15 +6,14 @@ Create one strictly read-only helper after the accepted runtime/isolation checks
 Retain evidence/helper on failure. No retry, cleanup, service or database writes.
 """
 import argparse
-import base64
 import hashlib
 import types
 import json
 from pathlib import Path
 import re
 import sqlite3
+import subprocess
 import stat
-import zlib
 
 TRANSPORT_SHA = '4a1c80314d0eed6fe6b53f171e85b9e0011de0db9e271f5189ce36390af46628'
 COLLECTOR_SHA = '3a9d7dcefb4b4256b3667d6be2a8cccb8151c978e2b550f0e60be922bef4fe96'
@@ -110,16 +109,20 @@ def baseline_inventory():
 
 
 def helper_code(baseline, source, database=transport.DATABASE):
-    compressed = base64.b85encode(zlib.compress(collector.encoded(baseline), 9)).decode()
+    baseline_body = collector.encoded(baseline) + b'\n'
+    need(0 < len(baseline_body) <= collector.MAX_BYTES, 'BaselineInputBudgetExceeded')
+    input_sha = hashlib.sha256(baseline_body).hexdigest()
     code = (
-        "import base64,hashlib,json,sqlite3,stat,zlib;from pathlib import Path\n"
+        "import hashlib,json,sqlite3,stat,sys;from pathlib import Path\n"
         "scope={'__name__':'reviewed_eodhd_scope'};connection=None\n"
         "try:\n"
         " exec(compile(" + repr(source) + ",'reviewed-eodhd-scope','exec'),scope)\n"
-        " baseline=json.loads(zlib.decompress(base64.b85decode(" + repr(compressed) + ")))\n"
+        " raw=sys.stdin.buffer.read(" + str(len(baseline_body)) + ");scope['need'](len(raw)==" + str(len(baseline_body)) + " and hashlib.sha256(raw).hexdigest()==" + repr(input_sha) + ")\n"
+        " baseline=json.loads(raw)\n"
         " database=Path(" + repr(database) + ");need=scope['need']\n"
         " need(database.is_absolute() and database.resolve()==database)\n"
         " info=database.stat(follow_symlinks=False);need(stat.S_ISREG(info.st_mode) and info.st_nlink==1)\n"
+        " database_identity=(info.st_dev,info.st_ino)\n"
         " with database.open('rb') as stream:header=stream.read(100)\n"
         " need(header[:16]==b'SQLite format 3\\x00' and len(header)==100 and tuple(header[18:20])==(2,2))\n"
         " for suffix in ('-wal','-shm'):\n"
@@ -129,6 +132,7 @@ def helper_code(baseline, source, database=transport.DATABASE):
         " connection.execute('PRAGMA query_only=ON');connection.execute('PRAGMA trusted_schema=OFF')\n"
         " connection.execute('PRAGMA temp_store=MEMORY');connection.execute('BEGIN')\n"
         " result=scope['capture_scope'](connection,baseline)\n"
+        " after=database.stat(follow_symlinks=False);need((after.st_dev,after.st_ino)==database_identity)\n"
         " connection.execute('ROLLBACK')\n"
         " report={'format':'finance-eodhd-scope-source-v1','status':'SCOPE_CAPTURED','result':result}\n"
         " need(len(json.dumps(report,separators=(',',':'),ensure_ascii=True).encode())<=2000000)\n"
@@ -143,7 +147,7 @@ def helper_code(baseline, source, database=transport.DATABASE):
         "finally:\n"
         " if connection is not None:connection.close()\n"
         "print(json.dumps(report,separators=(',',':'),ensure_ascii=True))\n")
-    need(len(code.encode()) <= 120000, 'CompressedBaselineTransportBudgetExceeded')
+    need(len(code.encode()) <= 120000, 'ScopeCodeArgumentBudgetExceeded')
     return code
 
 
@@ -170,7 +174,29 @@ def validate_result(body, baseline):
     return result
 
 
-def run(folder, call=transport.docker):
+def stdin_isolation(value, image, volume, name, code, identifier, completed=False):
+    # The sole intentional delta from 4a1c is finite, hash-bound stdin. Verify
+    # that actual flag explicitly; all remaining old isolation checks stay exact.
+    need(value['Config'].get('OpenStdin') is True and value['Config'].get('Tty') is False,
+         'ScopeStdinConfigurationChanged')
+    checked = {**value, 'Config': {**value['Config'], 'OpenStdin': False}}
+    transport.isolation(checked, image, volume, name, code, identifier, completed=completed)
+
+
+def docker_stdin(*args, input_data, timeout=30):
+    need(type(input_data) is bytes and 0 < len(input_data) <= collector.MAX_BYTES, 'BaselineInputBudgetExceeded')
+    environment = {key: value for key, value in transport.os.environ.items()
+                   if not key.startswith(('DOCKER_', 'COMPOSE_'))}
+    try:
+        result = subprocess.run(['docker', '--host', 'unix:///var/run/docker.sock', *args], input=input_data,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout, check=False, env=environment)
+    except (subprocess.TimeoutExpired, KeyboardInterrupt):
+        raise transport.Uncertain('ScopeStdinInterruptedManualReview') from None
+    need(result.returncode == 0 and len(result.stdout) <= collector.MAX_BYTES, 'ScopeStdinCommandFailed')
+    return result.stdout
+
+
+def run(folder, call=transport.docker, call_input=docker_stdin):
     folder = transport.private_directory(folder)
     need(not any(folder.iterdir()), 'ExistingScopeEvidenceRequiresManualReview')
     baseline = baseline_inventory()
@@ -188,13 +214,14 @@ def run(folder, call=transport.docker):
     intent = {'format': 'finance-eodhd-scope-intent-v1', 'purpose': 'observed-2026-12-24-to-31-EODHD-key-scope',
               'api': before, 'baselineSha256': BASE_SHA, 'baselineCompleteSha256': BASE_COMPLETE_SHA,
               'baselineInventorySha256': hashlib.sha256(baseline_body).hexdigest(),
+              'inputTransport': 'bounded-sha256-stdin-v1', 'inputBytes': len(baseline_body),
               'collectorSha256': COLLECTOR_SHA, 'transportSha256': TRANSPORT_SHA, 'nativeReaderSha256': NATIVE_SHA,
               'queryContract': contract, 'queryContractSha256': contract_sha,
               'helperImage': transport.BACKUP_IMAGE, 'helperImageId': image['Id'],
               'helperCodeSha256': hashlib.sha256(code.encode()).hexdigest(), 'name': name, 'releaseAuthority': False}
     transport.save(folder / 'baseline-inventory.json', baseline_body)
     transport.save(folder / 'intent.json', transport.json_bytes(intent))
-    args = ['create', '--name', name, '--pull', 'never', '--user', '1654:1654',
+    args = ['create', '--interactive', '--name', name, '--pull', 'never', '--user', '1654:1654',
             '--network', 'none', '--read-only', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges',
             '--restart', 'no', '--memory', '256m', '--memory-swap', '256m', '--cpus', '1',
             '--pids-limit', '32', '--log-driver', 'none',
@@ -203,9 +230,9 @@ def run(folder, call=transport.docker):
     identifier = call(*args, mutation=True).decode().strip()
     need(re.fullmatch(transport.CID, identifier) is not None, 'ScopeHelperIdentityInvalid')
     transport.save(folder / 'helper-identity.json', transport.json_bytes({'containerId': identifier, 'imageId': image['Id']}))
-    transport.isolation(transport.one_json(call('inspect', identifier)), image, volume, name, code, identifier)
-    body = call('start', '--attach', identifier, mutation=True, timeout=30)
-    transport.isolation(transport.one_json(call('inspect', identifier)), image, volume, name, code, identifier, completed=True)
+    stdin_isolation(transport.one_json(call('inspect', identifier)), image, volume, name, code, identifier)
+    body = call_input('start', '--attach', '--interactive', identifier, input_data=baseline_body, timeout=30)
+    stdin_isolation(transport.one_json(call('inspect', identifier)), image, volume, name, code, identifier, completed=True)
     transport.save(folder / 'source-result.json', body)
     result = validate_result(body, baseline)
     after_volume = transport.volume_identity(transport.one_json(call('volume', 'inspect', transport.VOLUME)))
@@ -218,6 +245,7 @@ def run(folder, call=transport.docker):
                'intentSha256': hashlib.sha256(transport.json_bytes(intent)).hexdigest(),
                'sourceResultSha256': hashlib.sha256(body).hexdigest(), 'api': before,
                'baselineSha256': BASE_SHA, 'baselineInventorySha256': intent['baselineInventorySha256'],
+               'inputTransport': intent['inputTransport'], 'inputBytes': intent['inputBytes'],
                'collectorSha256': COLLECTOR_SHA, 'transportSha256': TRANSPORT_SHA,
                'sourceInventory': {'collectorPath': str(source_path), 'collectorSha256': COLLECTOR_SHA,
                    'packagePath': str(folder / 'source-result.json'), 'packageSha256': hashlib.sha256(body).hexdigest(),

@@ -51,6 +51,14 @@ class EodhdScopeTransportTests(unittest.TestCase):
         self.report = {'format': 'finance-eodhd-scope-source-v1', 'status': 'SCOPE_CAPTURED',
                        'result': self.fixture.capture()}
         self.fake = docker_fixture.FakeDocker(json.dumps(self.report).encode())
+        self.fake.stdin_open = True
+        original_helper = self.fake.helper
+        def interactive_helper():
+            value = original_helper()
+            value['Config']['OpenStdin'] = self.fake.stdin_open
+            return value
+        self.fake.helper = interactive_helper
+        self.input_calls = []
         self.folder = self.root / 'evidence'
         self.folder.mkdir(mode=0o700)
 
@@ -69,7 +77,15 @@ class EodhdScopeTransportTests(unittest.TestCase):
         # tests. Mock that boundary here; retain real private-file baseline checks.
         with self.pins():
             with mock.patch.object(scope_transport.transport, 'private_directory', side_effect=lambda path: Path(path)):
-                return scope_transport.run(self.folder, self.fake.call)
+                return scope_transport.run(self.folder, self.fake.call, self.stdin_call)
+
+    def stdin_call(self, *args, input_data, timeout=30):
+        self.input_calls.append((args, input_data))
+        self.assertEqual(('start', '--attach', '--interactive', self.fake.cid), args)
+        return self.fake.call('start', '--attach', self.fake.cid, mutation=True, timeout=timeout)
+
+    def baseline_bytes(self, baseline=None):
+        return scope_transport.collector.encoded(baseline or self.fixture.baseline) + b'\n'
 
     def test_closed_baseline_inventory_reuses_receipt_without_full_file_rehash(self):
         with self.pins():
@@ -88,7 +104,7 @@ class EodhdScopeTransportTests(unittest.TestCase):
         source = (ROOT / 'scripts/diagnostics/finance-eodhd-delta-scope.py').read_text()
         code = scope_transport.helper_code(self.fixture.baseline, source, str(self.fixture.path))
         result = subprocess.run([sys.executable, '-I', '-B', '-c', code], check=True,
-                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=10)
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=10, input=self.baseline_bytes())
         self.assertEqual(b'', result.stderr)
         parsed = scope_transport.validate_result(result.stdout, self.fixture.baseline)
         self.assertEqual([scope_fixture.NEW], parsed['scope']['newEodhdRevisionCandidates'])
@@ -99,7 +115,7 @@ class EodhdScopeTransportTests(unittest.TestCase):
         missing = self.root / 'private-sensitive-source.db'
         code = scope_transport.helper_code(self.fixture.baseline, source, str(missing))
         result = subprocess.run([sys.executable, '-I', '-B', '-c', code], check=True,
-                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=10)
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=10, input=self.baseline_bytes())
         report = json.loads(result.stdout)
         self.assertEqual('SCOPE_INCOMPLETE', report['status'])
         self.assertEqual('FileNotFoundError', report['exceptionType'])
@@ -113,6 +129,10 @@ class EodhdScopeTransportTests(unittest.TestCase):
         self.assertFalse(receipt['fullNativeRowsExported'])
         creation = next(args for args, _ in self.fake.calls if args[0] == 'create')
         self.assertIn('--read-only', creation)
+        self.assertIn('--interactive', creation)
+        self.assertEqual(1, len(self.input_calls))
+        self.assertEqual(len(self.input_calls[0][1]), receipt['inputBytes'])
+        self.assertEqual(hashlib.sha256(self.input_calls[0][1]).hexdigest(), receipt['baselineInventorySha256'])
         self.assertNotIn('--rm', creation)
         self.assertIn('type=volume,source=' + scope_transport.transport.VOLUME
                       + ',target=/finance-data,readonly,volume-nocopy', creation)
@@ -138,6 +158,47 @@ class EodhdScopeTransportTests(unittest.TestCase):
         for path in self.folder.iterdir():
             self.assertEqual(0o600, path.stat().st_mode & 0o777)
             self.assertNotIn(b'never-publish', path.read_bytes())
+
+    def test_incompressible_baseline_over_128k_uses_stdin_not_code_argument(self):
+        large = dict(self.fixture.baseline)
+        large['testOnlyPadding'] = os.urandom(180000).hex()
+        body = self.baseline_bytes(large)
+        self.assertGreater(len(body), 131072)
+        source = (ROOT / 'scripts/diagnostics/finance-eodhd-delta-scope.py').read_text()
+        code = scope_transport.helper_code(large, source, str(self.fixture.path))
+        self.assertLess(len(code.encode()), 120000)
+        self.assertNotIn(large['testOnlyPadding'], code)
+        result = subprocess.run([sys.executable, '-I', '-B', '-c', code], input=body, check=True,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=10)
+        self.assertEqual('SCOPE_CAPTURED', json.loads(result.stdout)['status'])
+        self.assertEqual(b'', result.stderr)
+
+    def test_partial_or_wrong_stdin_hash_is_structured_incomplete(self):
+        source = (ROOT / 'scripts/diagnostics/finance-eodhd-delta-scope.py').read_text()
+        code = scope_transport.helper_code(self.fixture.baseline, source, str(self.fixture.path))
+        body = self.baseline_bytes()
+        for invalid in (body[:-1], b'x' + body[1:]):
+            with self.subTest(length=len(invalid)):
+                result = subprocess.run([sys.executable, '-I', '-B', '-c', code], input=invalid, check=True,
+                                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=10)
+                self.assertEqual('SCOPE_INCOMPLETE', json.loads(result.stdout)['status'])
+                self.assertEqual(b'', result.stderr)
+
+    def test_missing_stdin_profile_is_rejected_before_start(self):
+        self.fake.stdin_open = False
+        with self.assertRaisesRegex(scope_transport.transport.Blocked, 'ScopeStdinConfigurationChanged'):
+            self.run_transport()
+        self.assertEqual([], self.input_calls)
+
+    def test_stdin_docker_call_keeps_fixed_daemon_and_cleans_context_environment(self):
+        response = subprocess.CompletedProcess([], 0, stdout=b'{}', stderr=b'')
+        with mock.patch.dict(os.environ, {'DOCKER_HOST': 'tcp://untrusted', 'COMPOSE_FILE': '/other'}):
+            with mock.patch.object(scope_transport.subprocess, 'run', return_value=response) as call:
+                scope_transport.docker_stdin('start', '--attach', '--interactive', 'helper', input_data=b'baseline')
+        args, kwargs = call.call_args
+        self.assertEqual(['docker', '--host', 'unix:///var/run/docker.sock', 'start', '--attach', '--interactive', 'helper'], args[0])
+        self.assertEqual(b'baseline', kwargs['input'])
+        self.assertFalse(any(key.startswith(('DOCKER_', 'COMPOSE_')) for key in kwargs['env']))
 
     def test_failed_scope_keeps_structured_result_but_no_success_receipt(self):
         self.fake.body = json.dumps({'format': 'finance-eodhd-scope-source-v1', 'status': 'SCOPE_INCOMPLETE',
