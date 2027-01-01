@@ -132,9 +132,25 @@ f793bcb78d47cea7f768f970695d8faeeb4b54c2fb6b695a7959687d70baca7b.
 The verified finite stdin carries 951498 bytes with a 16760-byte code argument, avoiding
 the observed Linux argument-size limit; its size proof is
 54ee4a19d1e3c0497fbf6545ce427daa1dec7ff3988921dc1e861aa1dca55d17.
-Actual source capture, native-row export/apply and stopped reconciliation remain PENDING.
+The first actual source attempt is INCOMPLETE: Budget.add rejected its combined
+five-second/two-MB check. Its sanitized result SHA-256 is
+a277a298a0df3241e179af15d9c1dbb010d9933e47e5885ed5292261ded8120d.
+The exact exceeded predicate is UNKNOWN; no limit is raised on that evidence alone.
+The readonly helper exited0 with PID0/noOOM after its structured failure, and the same
+b792 API remains running/healthy. Its helper and intent are retained; there is no retry
+or cleanup. A bounded diagnostic will distinguish time from byte usage without changing
+the query or limits. Complete source keysets, native-row export/apply and stopped
+reconciliation remain unverified.
 The helper permits only readonly Finance access and no network, service restart or release
-authority. Exact integration CI is pending; earlier builder CI is retained at its own scope.
+authority. Scope integration db985af passed all six CI53170395314 jobs; earlier builder
+CI is retained at its own scope.
+
+Independent cutover review round2 approved4a42ada1a0b2331696eb2d38660efa08e447388f,
+tree de3d6ce5ece4888b64a5d8354e0bbe5f9be28cd6 (80 cutover/operator/receipt and14
+authenticated-readback cases PASS). Root integration870786a has exactly that tree.
+The first-round producer/consumer path defect and its corrected actual-producer fixture
+remain in history. This approves the bounded code, not native delta completeness,
+production authority or a completed operational package.
 
 The identical builder checkpoint a36256f passed all six CI53093314647 jobs and
 87 integrated GovInfo cases. A temporary remote transport outage prevented observation
