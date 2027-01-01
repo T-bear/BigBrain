@@ -27,6 +27,68 @@ PACKS = (
     ('2016-continuity', 'bls-govinfo-da2d1234d0eb8b68', 260, '4550765521483bc138cc2fb62d083b5a4dad60edb98bf7792dc9b28e97b3e2f2'),
     ('wiki-2015-2016', 'bls-govinfo-9b69f0737976c8ae', 416, '90593749ec29b86558a718de7bcb64907ad5b2f5d095146cdeb371d2a7c48c5d'),
 )
+# Derived from the seven exact PACKS artifacts and accepted GovInfoMacroArchive.Parse.
+# Fields: knowledge_time_utc, per-release artifact hash, realtime_start/end, row count.
+# Candidate hashes remain whole-pack SHA; canonical revision hashes remain normalized content.
+RELEASES = {
+    'summer-2014': (
+        ('2014-07-11T04:00:00.0000000+00:00', 'sha256:22ad1fbfcbfa1f4b898737e0e2aaa2eb636f2c84e14a6c88a76561473d192ad3', '2014-07-11', '2014-08-08', 26),
+        ('2014-08-09T04:00:00.0000000+00:00', 'sha256:e8c96a8e318708a9f663a937f9a6925821b02647ffb3197ef3a461c2b47ee3de', '2014-08-09', '2014-09-11', 26),
+        ('2014-09-12T04:00:00.0000000+00:00', 'sha256:212055efa1bad14de8c8f2db153e223f2839cb1ccd74e23ed2c0cc7b0c33c3da', '2014-09-12', '2014-10-09', 26),
+        ('2014-10-10T04:00:00.0000000+00:00', 'sha256:1c5e5c985228a8ac329d29baef612d51e4cb8ccdb51ab17723b4775029e74f76', '2014-10-10', '9999-12-31', 26),
+    ),
+    'late-2014': (
+        ('2014-11-15T05:00:00.0000000+00:00', 'sha256:bb212cebf1f8b02c4c69bc20ed2c1bae52b8fe3a5fb7e492ed3f070b302aaee1', '2014-11-15', '2014-12-10', 26),
+        ('2014-12-11T05:00:00.0000000+00:00', 'sha256:cf3745702576dc1bcfe2de3c7d67f87a45bf1b3415def002bbce7fb302a48994', '2014-12-11', '2015-01-14', 26),
+        ('2015-01-15T05:00:00.0000000+00:00', 'sha256:af9ddf172a773ae74fbde4e664e315241da7940f084251d6f38b0ab31be86fd8', '2015-01-15', '9999-12-31', 26),
+    ),
+    'q1-2015': (
+        ('2015-02-14T05:00:00.0000000+00:00', 'sha256:44d407d9f4ac9828903c65407e326319c6e8060480f13b08aa1a9364a328322d', '2015-02-14', '2015-03-11', 26),
+        ('2015-03-12T04:00:00.0000000+00:00', 'sha256:9efdc2db9e1a21a58b20365ad4d50620afbe225ad16321f3f1d1728db07bfcca', '2015-03-12', '2015-04-09', 26),
+        ('2015-04-10T04:00:00.0000000+00:00', 'sha256:e125f5e9a34641d70d2c143e692a06959daf8f8fb862e2e847aa47ec5b44c6ba', '2015-04-10', '9999-12-31', 26),
+    ),
+    'mid-2015': (
+        ('2015-05-14T04:00:00.0000000+00:00', 'sha256:6d64ce73f787303291ebe7bf39c424c9b949bf19c8dd198a20455a50e8fc3990', '2015-05-14', '2015-06-11', 26),
+        ('2015-06-12T04:00:00.0000000+00:00', 'sha256:9698368b5417546396356389dba3cd2e4a0a5d271c764f4e66a50e8024914abb', '2015-06-12', '2015-07-09', 26),
+        ('2015-07-10T04:00:00.0000000+00:00', 'sha256:d854bfb9d4fe81b64857f8ab7ff78f7f424e7d497fe2fe5cad45d7f3f331b9bf', '2015-07-10', '2015-08-13', 26),
+        ('2015-08-14T04:00:00.0000000+00:00', 'sha256:efc06f5af10c89ada94472e3c4f237ea5549e4de99b9b4bc6b1461552bdfad94', '2015-08-14', '2015-09-14', 26),
+        ('2015-09-15T04:00:00.0000000+00:00', 'sha256:90125747b53ea66a5646c8526f5d4d9dacecb851da8e9a462b09d07f9b055181', '2015-09-15', '2015-10-08', 26),
+        ('2015-10-09T04:00:00.0000000+00:00', 'sha256:bbe0e9966c41b251b5db5a038effcf4fa716d14ea32fc29a5467b16c3d112436', '2015-10-09', '9999-12-31', 26),
+    ),
+    'oct-2015': (
+        ('2015-11-13T05:00:00.0000000+00:00', 'sha256:301000f241435f303b8922aef371af52e307115ff8cf0d0a6dc7b3141ebf5324', '2015-11-13', '9999-12-31', 26),
+    ),
+    '2016-continuity': (
+        ('2016-03-11T05:00:00.0000000+00:00', 'sha256:e6162eec80f9432ac06a3679050515e9da8d8f7dca4cc94ecd45d9af75816185', '2016-03-11', '2016-04-07', 26),
+        ('2016-04-08T04:00:00.0000000+00:00', 'sha256:9848dea895d8d66fa02c1ccf655ddf489a050e3c6954f6f73d55a1a38e051f6f', '2016-04-08', '2016-05-11', 26),
+        ('2016-05-12T04:00:00.0000000+00:00', 'sha256:6ea9516b7eac275a1c9b03e6db1d255b7b87deefb8b5f581366e4de42f0dd112', '2016-05-12', '2016-06-08', 26),
+        ('2016-06-09T04:00:00.0000000+00:00', 'sha256:74e690daa12e45e6df0ff8188cf2c4f3cb07fa664766b859efd95f7e69e6c123', '2016-06-09', '2016-07-13', 26),
+        ('2016-07-14T04:00:00.0000000+00:00', 'sha256:764cb9e75726f6cbbad2aef5a76f03f71fe1ad5861fbb8633471711b8674bcbd', '2016-07-14', '2016-08-11', 26),
+        ('2016-08-12T04:00:00.0000000+00:00', 'sha256:3eedc8f4a478a91820333feb9a958ac661a5453c5ef0be8d392a1b4a84602d27', '2016-08-12', '2016-09-12', 26),
+        ('2016-09-13T04:00:00.0000000+00:00', 'sha256:309946fa23c1ccc419d69ecf858737389cf502ff7f86b1a02779182833ccc5ce', '2016-09-13', '2016-10-14', 26),
+        ('2016-10-15T04:00:00.0000000+00:00', 'sha256:7cae4515ca6344ab859904a96ab3bb417b69fe0d896e31b69d39b952b6cd0ef1', '2016-10-15', '2016-11-09', 26),
+        ('2016-11-10T05:00:00.0000000+00:00', 'sha256:51f5bc36bfe3ab55e0760d012656531f874143ed8f2044353db5f8a943be6d01', '2016-11-10', '2016-12-12', 26),
+        ('2016-12-13T05:00:00.0000000+00:00', 'sha256:f828e7dab32637a8cb1b12aa0ec8219fb8f7e45e06df9be33dc9b1135f94f142', '2016-12-13', '9999-12-31', 26),
+    ),
+    'wiki-2015-2016': (
+        ('2015-09-15T04:00:00.0000000+00:00', 'sha256:90125747b53ea66a5646c8526f5d4d9dacecb851da8e9a462b09d07f9b055181', '2015-09-15', '2015-10-08', 26),
+        ('2015-10-09T04:00:00.0000000+00:00', 'sha256:bbe0e9966c41b251b5db5a038effcf4fa716d14ea32fc29a5467b16c3d112436', '2015-10-09', '2015-11-12', 26),
+        ('2015-11-13T05:00:00.0000000+00:00', 'sha256:301000f241435f303b8922aef371af52e307115ff8cf0d0a6dc7b3141ebf5324', '2015-11-13', '2015-12-09', 26),
+        ('2015-12-10T05:00:00.0000000+00:00', 'sha256:0241f80038c0f140f00292529f9f482425ded032e65fbff8299be6a98081c96c', '2015-12-10', '2016-01-14', 26),
+        ('2016-01-15T05:00:00.0000000+00:00', 'sha256:d6eaaa92cb8a917d140a845636dd7f8449a08b4912484ce4867c4256407b3758', '2016-01-15', '2016-02-16', 26),
+        ('2016-02-17T05:00:00.0000000+00:00', 'sha256:aa75a23b39ebc402abd987de89e74ce918d3d893491ddbb24d4777324ecc1c99', '2016-02-17', '2016-03-10', 26),
+        ('2016-03-11T05:00:00.0000000+00:00', 'sha256:e6162eec80f9432ac06a3679050515e9da8d8f7dca4cc94ecd45d9af75816185', '2016-03-11', '2016-04-07', 26),
+        ('2016-04-08T04:00:00.0000000+00:00', 'sha256:9848dea895d8d66fa02c1ccf655ddf489a050e3c6954f6f73d55a1a38e051f6f', '2016-04-08', '2016-05-11', 26),
+        ('2016-05-12T04:00:00.0000000+00:00', 'sha256:6ea9516b7eac275a1c9b03e6db1d255b7b87deefb8b5f581366e4de42f0dd112', '2016-05-12', '2016-06-08', 26),
+        ('2016-06-09T04:00:00.0000000+00:00', 'sha256:74e690daa12e45e6df0ff8188cf2c4f3cb07fa664766b859efd95f7e69e6c123', '2016-06-09', '2016-07-13', 26),
+        ('2016-07-14T04:00:00.0000000+00:00', 'sha256:764cb9e75726f6cbbad2aef5a76f03f71fe1ad5861fbb8633471711b8674bcbd', '2016-07-14', '2016-08-11', 26),
+        ('2016-08-12T04:00:00.0000000+00:00', 'sha256:3eedc8f4a478a91820333feb9a958ac661a5453c5ef0be8d392a1b4a84602d27', '2016-08-12', '2016-09-12', 26),
+        ('2016-09-13T04:00:00.0000000+00:00', 'sha256:309946fa23c1ccc419d69ecf858737389cf502ff7f86b1a02779182833ccc5ce', '2016-09-13', '2016-10-14', 26),
+        ('2016-10-15T04:00:00.0000000+00:00', 'sha256:7cae4515ca6344ab859904a96ab3bb417b69fe0d896e31b69d39b952b6cd0ef1', '2016-10-15', '2016-11-09', 26),
+        ('2016-11-10T05:00:00.0000000+00:00', 'sha256:51f5bc36bfe3ab55e0760d012656531f874143ed8f2044353db5f8a943be6d01', '2016-11-10', '2016-12-12', 26),
+        ('2016-12-13T05:00:00.0000000+00:00', 'sha256:f828e7dab32637a8cb1b12aa0ec8219fb8f7e45e06df9be33dc9b1135f94f142', '2016-12-13', '9999-12-31', 26),
+    ),
+}
 COLUMNS = {
     'macro_candidates': ('candidate_id', 'provider', 'source_url', 'artifact_path', 'artifact_hash', 'acquired_utc', 'rights_class', 'rights_evidence_url', 'series_json', 'schema_fingerprint', 'validation_result', 'promotion_decision', 'canonical_revision_id'),
     'macro_revisions': ('revision_id', 'provider', 'artifact_hash', 'created_utc', 'evidence_class', 'quality_result'),
@@ -135,7 +197,7 @@ def read_snapshot(connection, budget):
     require(tuple(len(rows[table]) for table in COLUMNS) == (7, 7, 1118))
     by_revision = {row[0]: dict(zip(COLUMNS['macro_revisions'], row)) for row in rows['macro_revisions']}
     require(set(by_revision) == set(revisions))
-    for _, revision, count, artifact in PACKS:
+    for pack, revision, count, artifact in PACKS:
         candidates = [dict(zip(COLUMNS['macro_candidates'], row)) for row in rows['macro_candidates'] if row[-1] == revision]
         observations = [dict(zip(COLUMNS['macro_observations'], row)) for row in rows['macro_observations'] if row[0] == revision]
         require(len(candidates) == 1 and len(observations) == count)
@@ -150,8 +212,14 @@ def read_snapshot(connection, budget):
                 and re.fullmatch(r'sha256:[a-f0-9]{64}', native['artifact_hash']) is not None
                 and native['artifact_hash'][7:23] == revision[12:])
         require(all(item['provider'] == PROVIDER and item['evidence_class'] == EVIDENCE
-                    and item['artifact_hash'] == 'sha256:' + artifact
                     and item['acquired_utc'] == candidate['acquired_utc'] for item in observations))
+        releases = RELEASES[pack]
+        require({item['knowledge_time_utc'] for item in observations} == {release[0] for release in releases})
+        for known, release_hash, start, end, release_count in releases:
+            vintage = [item for item in observations if item['knowledge_time_utc'] == known]
+            require(len(vintage) == release_count
+                    and all(item['artifact_hash'] == release_hash and item['realtime_start'] == start
+                            and item['realtime_end'] == end for item in vintage))
     tables = []
     for table in COLUMNS:
         header = {'format': 'finance-table-identity-v1', 'table': table,

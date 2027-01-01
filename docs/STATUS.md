@@ -77,6 +77,34 @@ focused source/recovery-plan cases pass; execution remains disabled while the bo
 cutover path is prepared. The native seven-pack export and closed-copy all-field
 comparison have 29 isolated cases PASS; actual current metadata comparison is not yet
 performed. [Current cutover scope](operations/deployment/README.md#finance-145-cutover-preparation--current-b792-baseline-2026-12-30).
+The native-contract fix at integrated b74d80d passed all six CI52967926648 jobs and
+independent review. Actual readonly export now captured all seven imports: 7 candidate
+rows, 7 revision rows and 1,118 observations, full native metadata preserved. Package
+SHA-256: 5e492ff7163f2bb1bed0ff36336f484e1efa63fe21f8812bccfe2a37cb1518ad.
+Complete comparison found all these rows missing from the protected old qualified input;
+no metadata parity or final production reconciliation is claimed. A separate schema99 working copy is now COMPLETE with exactly1,132 inserted rows:
+7 candidates/7 revisions/1,118 observations, all native fields matching the captured input.
+SHA-256:6ef7a38d721f2bfe35c0659e888fedbc99984e41423857364b2204e7af366acb;
+complete receipt438b686c8f33de95e513c7460b8dbf2344cf874028b624fa7db8054234310226.
+Schema/history/actualsequence and sealedold5bf input are preserved. Builder a36256f:
+all6CI53093314647 jobs and87 integrated cases PASS. Current non-macro/final stopped
+reconciliation and executable145release remain; this is not production approval.
+The first stopped helper and diagnostic are retained. Their concrete reader/fixture error
+confused per-release observation hash with whole-package hash; the corrected 43 release
+bindings were checked against accepted artifacts and actual native C# code.
+The b792 binary step separately passed two starts each against existing small schema-100
+GovInfo/action fixtures with twelve selected tables' typed identities and source hashes
+preserved. Binary proof SHA-256: f5c246db078c2b544ecdd556c6336d334db1e87779e688761dcb1ce61fe5869f.
+This is not final production reconciliation or a new full restore.
+A new bounded readonly Jan1 check found enabled/Healthy cadence, reliable clock,
+last successful acquisition2027-01-01T00:26:25.9089646Z and latest canonical session
+2026-12-31 (response SHA81e37e37e37f68965becfd8d2b6689541fcf89b6ae248c01f8f7c064b4a3a31b).
+The new macro-qualified copy still ends2026-12-24 for all eight EODHD/Free instruments.
+This is an observed current EODHD/dependency freshness gap, not a future hypothesis;
+bounded EODHD-delta reconciliation is now the next input task. Copy freshness report
+SHA7887f29aced6cd46319a89e4bc2c28a1e4846b2a1a1ad53f96938293746f3ba5.
+The macro field match is preserved and does not need another full restoration.
+
 The existing full isolated schema-99 recovery,
 schema-100 migration/reopen, committed-WAL and same-store binary-rollback proofs
 retain their exact-input scope. Two bounded all-field comparisons now match 34

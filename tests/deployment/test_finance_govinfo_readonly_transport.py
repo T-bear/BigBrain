@@ -109,7 +109,7 @@ class ReadonlyTransportTests(unittest.TestCase):
     def tearDown(self):
         self.fixture.tearDown()
 
-    def run_transport(self):
+    def run_transport(self, diagnostic=False):
         # The production operator is UID 1000. A CI runner can have another UID;
         # model that operator and only its synthetic evidence-directory owner.
         original_stat = Path.stat
@@ -122,7 +122,7 @@ class ReadonlyTransportTests(unittest.TestCase):
             return info
         with mock.patch.object(transport.os, 'geteuid', return_value=1000):
             with mock.patch.object(Path, 'stat', operator_directory_stat):
-                return transport.run(self.folder, self.fake.call)
+                return transport.run(self.folder, self.fake.call, diagnostic=diagnostic)
 
     def test_operator_fixture_is_independent_of_runner_uid_and_directory_owner(self):
         original_stat = Path.stat
