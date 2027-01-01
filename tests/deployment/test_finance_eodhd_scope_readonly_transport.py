@@ -173,6 +173,13 @@ class EodhdScopeTransportTests(unittest.TestCase):
         self.assertEqual('SCOPE_CAPTURED', json.loads(result.stdout)['status'])
         self.assertEqual(b'', result.stderr)
 
+    def test_baseline_input_retains_two_mb_cap_despite_larger_header_guard(self):
+        large = dict(self.fixture.baseline)
+        large['testOnlyPadding'] = 'x' * 2000001
+        source = (ROOT / 'scripts/diagnostics/finance-eodhd-delta-scope.py').read_text()
+        with self.assertRaisesRegex(scope_transport.transport.Blocked, 'BaselineInputBudgetExceeded'):
+            scope_transport.helper_code(large, source)
+
     def test_partial_or_wrong_stdin_hash_is_structured_incomplete(self):
         source = (ROOT / 'scripts/diagnostics/finance-eodhd-delta-scope.py').read_text()
         code = scope_transport.helper_code(self.fixture.baseline, source, str(self.fixture.path))

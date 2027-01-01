@@ -52,6 +52,7 @@ MAX_KEYS = 10000
 MAX_NEW = 1000
 MAX_BYTES = 2_000_000
 TIME_LIMIT_SECONDS = 15
+HEADER_READ_MAX_BYTES = 16_000_000
 POLICY = 'eodhd-free-personal-v2026-08-11'
 INSTRUMENTS = ('US:ARCX:SPY', 'US:XNAS:QQQ', 'US:ARCX:IWM', 'US:XNAS:AAPL',
                'US:XNAS:MSFT', 'US:XNYS:JPM', 'US:XNYS:XOM', 'US:XNYS:JNJ')
@@ -84,10 +85,17 @@ class Budget:
     def __init__(self):
         self.deadline = time.monotonic() + TIME_LIMIT_SECONDS
         self.bytes = 0
+        self.header_bytes = 0
 
-    def add(self, value):
-        self.bytes += len(encoded(value))
-        need(time.monotonic() <= self.deadline and self.bytes <= MAX_BYTES)
+    def add(self, value, header=False):
+        need(type(header) is bool)
+        size = len(encoded(value))
+        if header:
+            self.header_bytes += size
+        else:
+            self.bytes += size
+        need(time.monotonic() <= self.deadline and self.bytes <= MAX_BYTES
+             and self.header_bytes <= HEADER_READ_MAX_BYTES)
 
     def progress(self):
         return int(time.monotonic() > self.deadline)
@@ -205,7 +213,7 @@ def collect_scope(connection, baseline, current, budget=None):
             need(any('SEARCH' in detail and 'INDEX' in detail for detail in query_plan(connection, sql, (key,))))
             rows = connection.execute(sql, (key,)).fetchall()
             need(len(rows) == 1)
-            budget.add(rows)
+            budget.add(rows, header=True)
             lineage = json.loads(rows[0][0])
             need(type(lineage) is list and lineage and all(type(value) is str for value in lineage))
             references = set(lineage)

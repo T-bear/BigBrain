@@ -17,7 +17,7 @@ import subprocess
 import stat
 
 TRANSPORT_SHA = '4a1c80314d0eed6fe6b53f171e85b9e0011de0db9e271f5189ce36390af46628'
-COLLECTOR_SHA = '8cd05c0eaef54c4b3f703eb233bd100903a47ff06a271f08f10421b798253702'
+COLLECTOR_SHA = 'f81c1136cd26aa099679d1b4e53a43393c907f4f016bcc4bd66c47b3b49b5f1a'
 COMPARE_SHA = '963f0673d650188e34c3f9ca1a6c8813c3b27a0d5c8c4209044839ba96236e2e'
 NATIVE_SHA = '5d05707ac12a253ddb4a8e1976856da67007adc62b76c4f6442588d10647d9c7'
 BASE_FOLDER = Path('/home/enigma/.local/state/finance145-qualified-working-20270101.df6lrljz')
@@ -75,7 +75,8 @@ def query_contract():
             'sequenceColumns': ['name', 'seq'], 'schemaVersion': 99,
             'typedEncoding': 'finance-runtime-readonly-native-types-v1',
             'maxKeysPerParent': collector.MAX_KEYS, 'maxBytes': collector.MAX_BYTES,
-            'timeLimitSeconds': collector.TIME_LIMIT_SECONDS,
+            'timeLimitSeconds': collector.TIME_LIMIT_SECONDS, 'sharedWholeScopeDeadline': True,
+            'headerReadMaxBytes': collector.HEADER_READ_MAX_BYTES, 'headerReadColumns': collector.HEADERS,
             'parentResultBodiesRead': False, 'childDataRowsRead': False}
 
 
@@ -115,23 +116,28 @@ def budget_observer_code():
     # enumerated, formatted or serialized; row/value/sql/environment are unread.
     return (
         " budget_diagnostic={'available':False};known_table=None\n"
-        " inventory_function=scope.get('inventory');budget_class=scope.get('Budget')\n"
+        " inventory_function=scope.get('inventory');scope_function=scope.get('collect_scope');budget_class=scope.get('Budget')\n"
         " scan=failure.__traceback__\n"
         " while scan is not None:\n"
         "  frame=scan.tb_frame\n"
-        "  if inventory_function is not None and frame.f_code is inventory_function.__code__ and scan.tb_lineno in (154,167,170):\n"
+        "  if inventory_function is not None and frame.f_code is inventory_function.__code__ and scan.tb_lineno in (162,175,178):\n"
         "   candidate=frame.f_locals.get('table')\n"
         "   if type(candidate) is str and candidate in scope['PARENTS']:known_table=candidate\n"
+        "  if scope_function is not None and frame.f_code is scope_function.__code__ and scan.tb_lineno==216:\n"
+        "   candidate=frame.f_locals.get('table')\n"
+        "   if type(candidate) is str and candidate in scope['HEADERS']:known_table=candidate\n"
         "  if budget_class is not None and frame.f_code is budget_class.add.__code__:\n"
         "   budget=frame.f_locals.get('self')\n"
         "   if type(budget) is scope['Budget']:\n"
-        "    amount=budget.bytes;deadline=budget.deadline\n"
+        "    amount=budget.bytes;header_amount=budget.header_bytes;header_call=frame.f_locals.get('header');deadline=budget.deadline\n"
         "    import math,time\n"
-        "    if type(amount) is int and amount>=0 and type(deadline) is float and math.isfinite(deadline):\n"
+        "    if type(amount) is int and amount>=0 and type(header_amount) is int and header_amount>=0 and type(header_call) is bool and type(deadline) is float and math.isfinite(deadline):\n"
         "     elapsed=max(0.0,time.monotonic()-(deadline-scope['TIME_LIMIT_SECONDS']))\n"
         "     budget_diagnostic={'available':True,'budgetBytes':amount,'byteLimit':scope['MAX_BYTES'],"
         "'elapsedSecondsAtCapture':elapsed,'timeLimitSeconds':scope['TIME_LIMIT_SECONDS'],"
-        "'bytesExceededAtCapture':amount>scope['MAX_BYTES'],'timeExpiredAtCapture':elapsed>scope['TIME_LIMIT_SECONDS']}\n"
+        "'bytesExceededAtCapture':amount>scope['MAX_BYTES'],'timeExpiredAtCapture':elapsed>scope['TIME_LIMIT_SECONDS'],"
+        "'headerReadCall':header_call,'headerReadBytes':header_amount,'headerReadByteLimit':scope['HEADER_READ_MAX_BYTES'],"
+        "'headerReadBytesExceededAtCapture':header_amount>scope['HEADER_READ_MAX_BYTES']}\n"
         "  scan=scan.tb_next\n"
         " if budget_diagnostic['available'] and known_table is not None:budget_diagnostic['table']=known_table\n"
         " report['budgetDiagnostic']=budget_diagnostic\n")
@@ -222,7 +228,8 @@ def validate_budget_diagnostic(body):
         need(observed == {'available': False}, 'ScopeBudgetDiagnosticInvalid')
     else:
         fields = {'available', 'budgetBytes', 'byteLimit', 'elapsedSecondsAtCapture', 'timeLimitSeconds',
-                  'bytesExceededAtCapture', 'timeExpiredAtCapture'}
+                  'bytesExceededAtCapture', 'timeExpiredAtCapture', 'headerReadCall', 'headerReadBytes',
+                  'headerReadByteLimit', 'headerReadBytesExceededAtCapture'}
         need(set(observed) in (fields, fields | {'table'})
              and type(observed['budgetBytes']) is int and observed['budgetBytes'] >= 0
              and observed['byteLimit'] == collector.MAX_BYTES and observed['timeLimitSeconds'] == collector.TIME_LIMIT_SECONDS
@@ -230,6 +237,10 @@ def validate_budget_diagnostic(body):
              and math.isfinite(observed['elapsedSecondsAtCapture']) and observed['elapsedSecondsAtCapture'] >= 0
              and observed['bytesExceededAtCapture'] is (observed['budgetBytes'] > observed['byteLimit'])
              and observed['timeExpiredAtCapture'] is (observed['elapsedSecondsAtCapture'] > collector.TIME_LIMIT_SECONDS)
+             and type(observed['headerReadCall']) is bool
+             and type(observed['headerReadBytes']) is int and observed['headerReadBytes'] >= 0
+             and observed['headerReadByteLimit'] == collector.HEADER_READ_MAX_BYTES
+             and observed['headerReadBytesExceededAtCapture'] is (observed['headerReadBytes'] > observed['headerReadByteLimit'])
              and ('table' not in observed or observed['table'] in collector.PARENTS), 'ScopeBudgetDiagnosticInvalid')
     return report
 

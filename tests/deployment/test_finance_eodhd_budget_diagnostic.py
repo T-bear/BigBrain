@@ -105,6 +105,20 @@ def capture_scope(connection, baseline):
         self.assertEqual('TypeError', report['exceptionType'])
         self.assertEqual({'available': False}, report['budgetDiagnostic'])
 
+    def test_header_guard_diagnostic_has_separate_whitelisted_counter_and_flag(self):
+        source = self.source + "\ndef capture_scope(connection, baseline):\n budget=Budget();budget.header_bytes=HEADER_READ_MAX_BYTES;budget.add(['PRIVATE_ROW_OR_EXCEPTION'],header=True)\n"
+        report, _ = self.execute(source)
+        observed = report['budgetDiagnostic']
+        self.assertTrue(observed['available'])
+        self.assertTrue(observed['headerReadCall'])
+        self.assertGreater(observed['headerReadBytes'], 16000000)
+        self.assertEqual(16000000, observed['headerReadByteLimit'])
+        self.assertTrue(observed['headerReadBytesExceededAtCapture'])
+        self.assertEqual(0, observed['budgetBytes'])
+        self.assertFalse(observed['bytesExceededAtCapture'])
+        self.assertFalse(observed['timeExpiredAtCapture'])
+        self.assertEqual(report, transport.validate_budget_diagnostic(json.dumps(report).encode()))
+
     def test_default_does_not_observe_frame_locals_or_add_diagnostic_fields(self):
         source = self.source + """
 def capture_scope(connection, baseline):
@@ -177,10 +191,12 @@ def capture_scope(connection, baseline):
             transport.validate_budget_diagnostic(json.dumps(report).encode())
 
     def test_query_contract_tracks_fixed_time_and_pinned_collector(self):
-        self.assertEqual('8cd05c0eaef54c4b3f703eb233bd100903a47ff06a271f08f10421b798253702', transport.COLLECTOR_SHA)
+        self.assertEqual('f81c1136cd26aa099679d1b4e53a43393c907f4f016bcc4bd66c47b3b49b5f1a', transport.COLLECTOR_SHA)
         contract = transport.query_contract()
         self.assertEqual(15, contract['timeLimitSeconds'])
         self.assertEqual(2000000, contract['maxBytes'])
+        self.assertEqual(16000000, contract['headerReadMaxBytes'])
+        self.assertTrue(contract['sharedWholeScopeDeadline'])
         self.assertEqual(transport.COLLECTOR_SHA, contract['collectorSha256'])
         import hashlib
         canonical = json.dumps(contract, sort_keys=True, separators=(',', ':'), ensure_ascii=True).encode()
