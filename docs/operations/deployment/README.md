@@ -157,8 +157,16 @@ Observed at capture:723251bytes (limit2000000),5.015529675409198seconds (limit5)
 bytesExceeded=false/timeExpired=true while inventorying risk_evaluations. The time
 bound is the verified cause; no byte excess was observed at capture. Complete source
 keys remain UNKNOWN. The next bounded change is a fixed15s budget for exactly the
-same metadata projection, retaining the2MB/key/body/isolation/resource limits; it is
-not yet tested, reviewed or executed at this checkpoint. The first helper and diagnostic
+same metadata projection, retaining the2MB/key/body/isolation/resource limits.
+It is independently approved atcb75abb94abb7e10d4f7d472845d546ec44733f0,
+tree8116e40735e1b42215e3fd2871ad442cc57deb2f (42 focused cases PASS), normally
+integrated with7 stopped-source producer/consumer cases PASS. The collector hash is
+8cd05c0eaef54c4b3f703eb233bd100903a47ff06a271f08f10421b798253702; wrapper
+76b97b357c9d21ec313a6d280ad4dcdd783f313322db191e73d38f20d6b881d0; query contract
+76c39c81bbf5d8c655db38351b7b355f3d96a9508bcdd9bb23b2067ca4ac57fa.
+Only the fixed time ceiling changes: typed inventory output and all SQL/columns/key/byte
+guards remain identical, and the outer helper timeout remains30s. Actual new capture
+outcome is UNKNOWN; approval permits one bounded read, not a presumed PASS. The first helper and diagnostic
 evidence are retained without cleanup or automatic retry.
 The helper permits only readonly Finance access and no network, service restart or release
 authority. Scope integration db985af passed all six CI53170395314 jobs; earlier builder

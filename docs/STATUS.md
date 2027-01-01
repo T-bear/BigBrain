@@ -113,8 +113,9 @@ The diagnostic helper is stopped with verified after-identities and the same b79
 remains healthy. Native delta application is pending; this is not production authority.
 The cutover code separately passed independent review at4a42ada (80+14 focused cases);
 its producer/consumer path mismatch is corrected. The explicit unchanged-query budget
-diagnostic at7c5f766 is independently approved with39 focused cases PASS. A fixed15s
-budget for the same metadata projection is now being prepared; all other guards remain.
+diagnostic at7c5f766 is independently approved with39 focused cases PASS. The fixed15s
+budget atcb75abb is independently approved with42 cases PASS;7 integrated stopped-source
+consumer cases also PASS. All other guards remain; the new actual outcome is UNKNOWN.
 The full operational package still
 requires actual native EODHD export/apply and final reconciliation.
 
