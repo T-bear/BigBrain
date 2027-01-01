@@ -122,6 +122,20 @@ Prepare the bounded qualified EODHD delta and its actual dependencies with the e
 export/restore patterns; retain the valid old-input and seven-pack evidence. This does
 not require replacing unused Google series or rescanning all old result archives.
 
+The bounded readonly key/state collector and stdin transport are independently approved
+for checkpoint b69fabcda7796d77426d193841673bfafa4f60ec, tree
+0279607e8079f49d5995c57795ade936e9b18c69. Transport code SHA-256
+07d5acdc0c72f8049a3a21d578834e7fa735944abf9f748cfbd17631719d8d67;
+26 integrated scope/transport fixtures PASS. The actual closed-copy metadata preflight
+read no result/event bodies: 951497 encoded bytes in 2.21s, proof SHA-256
+f793bcb78d47cea7f768f970695d8faeeb4b54c2fb6b695a7959687d70baca7b.
+The verified finite stdin carries 951498 bytes with a 16760-byte code argument, avoiding
+the observed Linux argument-size limit; its size proof is
+54ee4a19d1e3c0497fbf6545ce427daa1dec7ff3988921dc1e861aa1dca55d17.
+Actual source capture, native-row export/apply and stopped reconciliation remain PENDING.
+The helper permits only readonly Finance access and no network, service restart or release
+authority. Exact integration CI is pending; earlier builder CI is retained at its own scope.
+
 The identical builder checkpoint a36256f passed all six CI53093314647 jobs and
 87 integrated GovInfo cases. A temporary remote transport outage prevented observation
 during copying; the user confirmed COMPLETE locally and the recovered filesystem/terminal
