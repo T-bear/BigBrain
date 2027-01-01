@@ -200,6 +200,60 @@ class EodhdScopeTests(unittest.TestCase):
                 connection.close()
         self.assertEqual(results[0], results[1])
 
+    def test_cumulative_headers_above_two_mb_fit_separate_sixteen_mb_guard(self):
+        budget = scope.Budget()
+        for _ in range(8):
+            budget.add('x' * 300000, header=True)
+        self.assertGreater(budget.header_bytes, 2000000)
+        self.assertLess(budget.header_bytes, 16000000)
+        self.assertEqual(0, budget.bytes)
+        budget.add([])
+        self.assertEqual(2, budget.bytes)
+
+    def test_header_sixteen_mb_limit_is_enforced(self):
+        self.assertEqual(16000000, scope.HEADER_READ_MAX_BYTES)
+        budget = scope.Budget()
+        budget.header_bytes = scope.HEADER_READ_MAX_BYTES
+        with self.assertRaises(ValueError):
+            budget.add([], header=True)
+        self.assertEqual(0, budget.bytes)
+
+    def test_headers_share_the_whole_fifteen_second_deadline(self):
+        with mock.patch.object(scope.time, 'monotonic', return_value=100.0) as clock:
+            budget = scope.Budget()
+            clock.return_value = 110.0
+            budget.add('header-one', header=True)
+            self.assertEqual(115.0, budget.deadline)
+            clock.return_value = 115.001
+            with self.assertRaises(ValueError):
+                budget.add('header-two', header=True)
+            self.assertEqual(115.0, budget.deadline)
+
+    def test_single_sqlite_header_value_still_has_two_mb_limit(self):
+        self.append_qualified()
+        self.writer.execute("UPDATE backtest_runs SET market_revisions_json=? WHERE run_id='backtest-new'", ('x' * 2000001,))
+        self.writer.commit()
+        with self.assertRaises(sqlite3.DataError):
+            self.capture()
+
+    def test_scope_output_still_has_two_mb_limit(self):
+        with mock.patch.object(scope, 'inventory', return_value={'tooLarge': 'x' * 2000001}):
+            with mock.patch.object(scope, 'collect_scope', return_value={}):
+                with self.assertRaises(ValueError):
+                    scope.capture_scope(None, {})
+
+    def test_scope_header_output_is_byte_identical_at_five_and_fifteen_seconds(self):
+        self.append_qualified()
+        results = []
+        for seconds in (5, 15):
+            connection = self.read_connection()
+            try:
+                with mock.patch.object(scope, 'TIME_LIMIT_SECONDS', seconds):
+                    results.append(scope.encoded(scope.capture_scope(connection, self.baseline)))
+            finally:
+                connection.close()
+        self.assertEqual(results[0], results[1])
+
     def test_budget_and_key_limit_do_not_publish_partial_scope(self):
         with mock.patch.object(scope, 'MAX_KEYS', 0):
             with self.assertRaises(ValueError):
