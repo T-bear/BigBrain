@@ -104,6 +104,10 @@ This is an observed current EODHD/dependency freshness gap, not a future hypothe
 bounded EODHD-delta reconciliation is now the next input task. Copy freshness report
 SHA7887f29aced6cd46319a89e4bc2c28a1e4846b2a1a1ad53f96938293746f3ba5.
 The macro field match is preserved and does not need another full restoration.
+The bounded readonly EODHD key/state transport is independently approved at b69fabc;
+26 integrated fixtures PASS and the actual closed-copy metadata preflight completed in
+2.21s without event/result bodies. Actual source capture and native delta application
+remain pending; this preparation does not grant #145 production authority.
 
 The existing full isolated schema-99 recovery,
 schema-100 migration/reopen, committed-WAL and same-store binary-rollback proofs
