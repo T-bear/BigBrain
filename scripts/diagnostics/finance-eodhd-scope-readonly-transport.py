@@ -9,6 +9,7 @@ import argparse
 import hashlib
 import types
 import json
+import math
 from pathlib import Path
 import re
 import sqlite3
@@ -108,7 +109,34 @@ def baseline_inventory():
     return result
 
 
-def helper_code(baseline, source, database=transport.DATABASE):
+def budget_observer_code():
+    # Only metadata from the exact pinned Budget.add frame. No frame locals are
+    # enumerated, formatted or serialized; row/value/sql/environment are unread.
+    return (
+        " budget_diagnostic={'available':False};known_table=None\n"
+        " inventory_function=scope.get('inventory');budget_class=scope.get('Budget')\n"
+        " scan=failure.__traceback__\n"
+        " while scan is not None:\n"
+        "  frame=scan.tb_frame\n"
+        "  if inventory_function is not None and frame.f_code is inventory_function.__code__ and scan.tb_lineno in (153,166,169):\n"
+        "   candidate=frame.f_locals.get('table')\n"
+        "   if type(candidate) is str and candidate in scope['PARENTS']:known_table=candidate\n"
+        "  if budget_class is not None and frame.f_code is budget_class.add.__code__:\n"
+        "   budget=frame.f_locals.get('self')\n"
+        "   if type(budget) is scope['Budget']:\n"
+        "    amount=budget.bytes;deadline=budget.deadline\n"
+        "    import math,time\n"
+        "    if type(amount) is int and amount>=0 and type(deadline) is float and math.isfinite(deadline):\n"
+        "     elapsed=max(0.0,time.monotonic()-(deadline-5.0))\n"
+        "     budget_diagnostic={'available':True,'budgetBytes':amount,'byteLimit':scope['MAX_BYTES'],"
+        "'elapsedSecondsAtCapture':elapsed,'timeLimitSeconds':5,"
+        "'bytesExceededAtCapture':amount>scope['MAX_BYTES'],'timeExpiredAtCapture':elapsed>5.0}\n"
+        "  scan=scan.tb_next\n"
+        " if budget_diagnostic['available'] and known_table is not None:budget_diagnostic['table']=known_table\n"
+        " report['budgetDiagnostic']=budget_diagnostic\n")
+
+
+def helper_code(baseline, source, database=transport.DATABASE, budget_diagnostic=False):
     baseline_body = collector.encoded(baseline) + b'\n'
     need(0 < len(baseline_body) <= collector.MAX_BYTES, 'BaselineInputBudgetExceeded')
     input_sha = hashlib.sha256(baseline_body).hexdigest()
@@ -144,7 +172,8 @@ def helper_code(baseline, source, database=transport.DATABASE):
         "  cursor=cursor.tb_next\n"
         " report={'format':'finance-eodhd-scope-source-v1','status':'SCOPE_INCOMPLETE',"
         "'exceptionType':type(failure).__name__,'frames':frames}\n"
-        "finally:\n"
+        + (budget_observer_code() if budget_diagnostic else "")
+        + "finally:\n"
         " if connection is not None:connection.close()\n"
         "print(json.dumps(report,separators=(',',':'),ensure_ascii=True))\n")
     need(len(code.encode()) <= 120000, 'ScopeCodeArgumentBudgetExceeded')
@@ -174,6 +203,36 @@ def validate_result(body, baseline):
     return result
 
 
+def validate_budget_diagnostic(body):
+    report = json.loads(body)
+    need(type(report) is dict and set(report) == {'format', 'status', 'exceptionType', 'frames', 'budgetDiagnostic'}
+         and report['format'] == 'finance-eodhd-scope-source-v1' and report['status'] == 'SCOPE_INCOMPLETE'
+         and type(report['exceptionType']) is str
+         and re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]{0,79}', report['exceptionType']) is not None,
+         'ScopeBudgetDiagnosticInvalid')
+    need(type(report['frames']) is list and len(report['frames']) <= 16, 'ScopeBudgetDiagnosticInvalid')
+    for frame in report['frames']:
+        need(type(frame) is dict and set(frame) == {'function', 'line'}
+             and type(frame['function']) is str and re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]{0,79}|<module>', frame['function']) is not None
+             and type(frame['line']) is int and 0 < frame['line'] <= 100000, 'ScopeBudgetDiagnosticInvalid')
+    observed = report['budgetDiagnostic']
+    need(type(observed) is dict and type(observed.get('available')) is bool, 'ScopeBudgetDiagnosticInvalid')
+    if not observed['available']:
+        need(observed == {'available': False}, 'ScopeBudgetDiagnosticInvalid')
+    else:
+        fields = {'available', 'budgetBytes', 'byteLimit', 'elapsedSecondsAtCapture', 'timeLimitSeconds',
+                  'bytesExceededAtCapture', 'timeExpiredAtCapture'}
+        need(set(observed) in (fields, fields | {'table'})
+             and type(observed['budgetBytes']) is int and observed['budgetBytes'] >= 0
+             and observed['byteLimit'] == collector.MAX_BYTES and observed['timeLimitSeconds'] == 5
+             and type(observed['elapsedSecondsAtCapture']) in (int, float)
+             and math.isfinite(observed['elapsedSecondsAtCapture']) and observed['elapsedSecondsAtCapture'] >= 0
+             and observed['bytesExceededAtCapture'] is (observed['budgetBytes'] > observed['byteLimit'])
+             and observed['timeExpiredAtCapture'] is (observed['elapsedSecondsAtCapture'] > 5)
+             and ('table' not in observed or observed['table'] in collector.PARENTS), 'ScopeBudgetDiagnosticInvalid')
+    return report
+
+
 def stdin_isolation(value, image, volume, name, code, identifier, completed=False):
     # The sole intentional delta from 4a1c is finite, hash-bound stdin. Verify
     # that actual flag explicitly; all remaining old isolation checks stay exact.
@@ -196,12 +255,13 @@ def docker_stdin(*args, input_data, timeout=30):
     return result.stdout
 
 
-def run(folder, call=transport.docker, call_input=docker_stdin):
+def run(folder, call=transport.docker, call_input=docker_stdin, budget_diagnostic=False):
     folder = transport.private_directory(folder)
     need(not any(folder.iterdir()), 'ExistingScopeEvidenceRequiresManualReview')
     baseline = baseline_inventory()
     source_path, source_body = checked_source('finance-eodhd-delta-scope.py', COLLECTOR_SHA)
-    code = helper_code(baseline, source_body.decode())
+    need(type(budget_diagnostic) is bool, 'ScopeDiagnosticFlagInvalid')
+    code = helper_code(baseline, source_body.decode(), budget_diagnostic=budget_diagnostic)
     volume = transport.volume_identity(transport.one_json(call('volume', 'inspect', transport.VOLUME)))
     before = transport.api_identity(transport.one_json(call('inspect', transport.API_NAME)), volume)
     image = transport.one_json(call('image', 'inspect', transport.BACKUP_IMAGE))
@@ -219,6 +279,10 @@ def run(folder, call=transport.docker, call_input=docker_stdin):
               'queryContract': contract, 'queryContractSha256': contract_sha,
               'helperImage': transport.BACKUP_IMAGE, 'helperImageId': image['Id'],
               'helperCodeSha256': hashlib.sha256(code.encode()).hexdigest(), 'name': name, 'releaseAuthority': False}
+    if budget_diagnostic:
+        intent.update(purpose='scope-budget-failure-diagnosis',
+                      priorFailureResultSha256='a277a298a0df3241e179af15d9c1dbb010d9933e47e5885ed5292261ded8120d',
+                      budgetDiagnostic=True)
     transport.save(folder / 'baseline-inventory.json', baseline_body)
     transport.save(folder / 'intent.json', transport.json_bytes(intent))
     args = ['create', '--interactive', '--name', name, '--pull', 'never', '--user', '1654:1654',
@@ -234,13 +298,23 @@ def run(folder, call=transport.docker, call_input=docker_stdin):
     body = call_input('start', '--attach', '--interactive', identifier, input_data=baseline_body, timeout=30)
     stdin_isolation(transport.one_json(call('inspect', identifier)), image, volume, name, code, identifier, completed=True)
     transport.save(folder / 'source-result.json', body)
-    result = validate_result(body, baseline)
+    diagnostic = validate_budget_diagnostic(body) if budget_diagnostic and json.loads(body).get('status') == 'SCOPE_INCOMPLETE' else None
+    result = validate_result(body, baseline) if diagnostic is None else None
     after_volume = transport.volume_identity(transport.one_json(call('volume', 'inspect', transport.VOLUME)))
     after = transport.api_identity(transport.one_json(call('inspect', transport.API_NAME)), after_volume)
     need(after == before and after_volume == volume, 'ApiOrVolumeChangedDuringScopeRead')
     need(closed_identity(BASE_FOLDER / 'qualified-schema99.db') == BASE_IDENTITY,
          'ClosedBaselineChanged')
     checked_source(source_path.name, COLLECTOR_SHA)
+    if diagnostic is not None:
+        receipt = {'format': 'finance-eodhd-scope-budget-diagnostic-receipt-v1', 'status': 'DIAGNOSTIC_SAVED',
+                   'intentSha256': hashlib.sha256(transport.json_bytes(intent)).hexdigest(),
+                   'sourceResultSha256': hashlib.sha256(body).hexdigest(), 'api': before,
+                   'helperContainerId': identifier, 'helperImageId': image['Id'], 'collectorSha256': COLLECTOR_SHA,
+                   'queryContractSha256': contract_sha, 'budgetDiagnostic': diagnostic['budgetDiagnostic'],
+                   'scopeCaptured': False, 'writerStopVerified': False, 'releaseAuthority': False}
+        transport.save(folder / 'receipt.json', transport.json_bytes(receipt))
+        return receipt
     receipt = {'format': 'finance-eodhd-scope-receipt-v1', 'status': 'SCOPE_CAPTURED',
                'intentSha256': hashlib.sha256(transport.json_bytes(intent)).hexdigest(),
                'sourceResultSha256': hashlib.sha256(body).hexdigest(), 'api': before,
@@ -262,12 +336,14 @@ def run(folder, call=transport.docker, call_input=docker_stdin):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--evidence-directory', required=True)
+    parser.add_argument('--diagnose-scope-budget', action='store_true')
     args = parser.parse_args()
     try:
-        receipt = run(args.evidence_directory)
+        receipt = run(args.evidence_directory, budget_diagnostic=args.diagnose_scope_budget)
     except Exception:
         raise SystemExit('EODHD_SCOPE_INCOMPLETE: retain evidence/helper; manual review; no automatic retry')
-    print(json.dumps({key: receipt[key] for key in ('status', 'sourceResultSha256', 'newParentCounts', 'releaseAuthority')}))
+    fields = ('status', 'sourceResultSha256', 'releaseAuthority') if receipt['status'] == 'DIAGNOSTIC_SAVED' else ('status', 'sourceResultSha256', 'newParentCounts', 'releaseAuthority')
+    print(json.dumps({key: receipt[key] for key in fields}))
 
 
 if __name__ == '__main__':
