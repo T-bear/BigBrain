@@ -133,6 +133,248 @@ predecessor are verified separately under the release conditions above.
 The production switch requires separate owner approval and the existing release checks.
 The generic BB-090 rule above continues to apply to every other migration.
 
+
+### PR145 bounded STANDARD cutover commands — review checkpoint
+
+This implementation is separate from the historical source-plan binding above.
+`--finance-corporate-actions-plan --source-plan` still reports `executeSupported: false`:
+it does not issue production authority. The executable lane is the explicit
+`--finance-corporate-actions-cutover <root-authority>` command below. No PR145
+production approval has been recorded by this preparation. The actual current
+EODHD native export/apply and final qualified scope remain prerequisites; the
+seven-import working-copy COMPLETE alone cannot satisfy them.
+
+Use the reviewed candidate commit/tree, its exact CI and the already qualified
+b792 predecessor image. Keep the existing full isolated recovery proof and the
+current predecessor binary proof. Do not repeat a full restore or scan the old
+event graph. The original mixed store, its SQLite files, FRED material, PR139
+original and old sealed input stay in their existing locations. The separately
+prepared current schema-99 input remains protected after a different active copy
+has migrated to 100. The two native sequence counters may advance in that input
+only through the request-bound, allowlisted counter step; its receipt binds the
+approved prepared hash to the final retained input hash.
+
+**Prepare the private bindings, without root or production changes.** The delivery
+agent supplies a reviewed private `bindings.json` with an `authority` object
+matching `validate_cutover_authority()` and a complete private mode-0600 qualified-scope draft (`qualifiedScopeDraftPath`).
+The latter is installed as the authority's root-owned `qualifiedScopePath` only
+after the production approval.
+Its values come from the final prepared COMPLETE/delta/apply receipts and the
+existing recovery proofs, rather than a new database copy. This is a compilation
+of evidence, not an additional owner decision. Until the actual native export/apply
+proof exists, its inputs are PENDING. Until the reserved window is approved, keep
+`ownerApprovalSha256` unbound; do not generate or install a valid authority using
+a placeholder approval digest. The scope contains:
+
+- `historicalProofs` with their existing exact digests and qualified scopes;
+- only the bounded native keys/fields needed for the observed final delta;
+- a `readback` pair (`runId`, native `sha256:` checksum) from qualified evidence;
+- documented held exclusions and no unresolved exclusions;
+- optional explicit treatment of the three derived caches; never copy mixed-source
+  global retention counts into the qualified target;
+- `sourceInventory` from the reviewed EODHD capture receipt: `collectorPath`,
+  `collectorSha256`, `packagePath`, `packageSha256`, `inventoryFieldPath`,
+  `inventorySha256`, `queryContractSha256` and `queryContract`.
+
+SOURCE inventory compares the captured mixed SOURCE with the stopped SOURCE using
+the exact hash-bound collector and projection. It does not compare the whole
+mixed source to the qualified input. Keep raw `source-result.json` bytes and their
+inventory order. A `SCOPE_CAPTURED` key inventory is neither a native row export
+nor an apply proof. Reused native export/apply proofs cover copied immutable
+bodies; this metadata comparison must not relabel pending entitlement/closure
+checks as complete. Actual final reconciliation remains required.
+
+The following read-only preparation fills code/configuration hashes and validates
+all authority fields. `$REV`, `$BINDINGS`, `$DRAFT` and the private paths are set
+from the exact reviewed decision package; do not put secrets in command output.
+
+```bash
+umask 077
+python3 -I -B - "$REV" "$BINDINGS" "$DRAFT" <<'PY'
+import hashlib, importlib.util, json, os, subprocess, sys
+from pathlib import Path
+revision, bindings, output = sys.argv[1:]
+assert subprocess.check_output(['git','rev-parse','HEAD']).decode().strip() == revision
+assert not subprocess.check_output(['git','status','--porcelain'])
+spec = importlib.util.spec_from_file_location('standard', 'scripts/deploy-standard.py')
+standard = importlib.util.module_from_spec(spec); spec.loader.exec_module(standard)
+bindings = json.loads(Path(bindings).read_bytes())
+value = bindings['authority']
+assert value['revision'] == revision
+value['operatorCodeSha256'] = {}
+for name in ('finance-corporate-cutover-operator.py', 'finance-corporate-cutover-receipt.py', 'finance-govinfo-native-export.py'):
+    body = subprocess.check_output(['git','show',revision+':scripts/diagnostics/'+name])
+    value['operatorCodeSha256'][name] = 'sha256:'+hashlib.sha256(body).hexdigest()
+model = json.loads(subprocess.check_output(['docker','--host','unix:///var/run/docker.sock','compose','--project-directory',value['bootProjectDirectory'],'config','--format','json']))
+value['bootBaselineSha256'] = standard.cutover_digest(model)
+value['qualifiedScopeSha256'] = 'sha256:'+hashlib.sha256(Path(bindings['qualifiedScopeDraftPath']).read_bytes()).hexdigest()
+value['sevenGovInfoNativeMetadataSha256'] = 'sha256:'+hashlib.sha256(Path(value['nativeGovInfoPackagePath']).read_bytes()).hexdigest()
+body = (json.dumps(value,sort_keys=True,indent=2)+'\n').encode()
+standard.validate_cutover_authority(body, revision)
+fd = os.open(output,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+with os.fdopen(fd,'wb') as stream: stream.write(body); stream.flush(); os.fsync(stream.fileno())
+print('PR145_AUTHORITY_DRAFT_VALIDATED')
+PY
+```
+
+**Only after the separate PR145 window approval:** the named operator uses two
+connected local interactive terminals with sudo. Keep terminal A connected while
+STANDARD waits; use terminal B for the root producer. Install the exact approved
+draft as a new root-owned, group-1000, mode-0640 authority file. Refuse an existing
+file or symlink; never overwrite another window's evidence. Root code below is
+started through a SHA check of the reviewed bytes before `compile`, not an
+unchecked root import from the user-writable checkout.
+
+
+```bash
+# Exact source digests and destination paths are from the approved private package.
+install_finance145_evidence() {
+  sudo -n python3 -I -B -c '
+import hashlib,os,stat,sys
+from pathlib import Path
+expected,source,target=sys.argv[1:]
+assert os.isatty(0) and os.isatty(1)
+fd=os.open(source,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+with os.fdopen(fd,"rb") as stream:
+    info=os.fstat(stream.fileno())
+    assert stat.S_ISREG(info.st_mode) and info.st_uid==info.st_gid==1000 and info.st_nlink==1
+    assert stat.S_IMODE(info.st_mode)==0o600 and 0<info.st_size<=1000000
+    body=stream.read(1000001)
+    assert hashlib.sha256(body).hexdigest()==expected.removeprefix("sha256:") and len(body)==info.st_size
+path=Path(target)
+assert path.is_absolute() and ".." not in path.parts and path.is_relative_to("/home/enigma/.local/state/")
+assert path.resolve(strict=False)==path and path.parent.is_dir()
+directory=os.open("/",os.O_RDONLY|os.O_DIRECTORY)
+try:
+    for component in path.parts[1:-1]:
+        child=os.open(component,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW,dir_fd=directory)
+        os.close(directory);directory=child
+    fd=os.open(path.name,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o640,dir_fd=directory)
+finally:
+    os.close(directory)
+with os.fdopen(fd,"wb") as stream:
+    os.fchown(stream.fileno(),0,1000);os.fchmod(stream.fileno(),0o640)
+    stream.write(body);stream.flush();os.fsync(stream.fileno())
+print("PR145_ROOT_EVIDENCE_INSTALLED")
+' "$1" "$2" "$3"
+}
+install_finance145_evidence "$SCOPE_SHA" "$SCOPE_DRAFT" "$SCOPE"
+install_finance145_evidence "$DRAFT_SHA" "$DRAFT" "$AUTHORITY"
+```
+
+Inventory known API/CLI/restore/host/cron/timer/agent starters and pause other
+manual and agent work. Retain that operator inventory. Check user crontabs and
+system timers; a zero active research count is insufficient. Reuse the #180 start
+controls: assert `bigbrain.service` was enabled, assert neither exact maintenance
+path exists, create the root-0600 marker and exact root-0600 drop-in below, disable
+the unit **without `--now`**, then daemon-reload. This does not stop any service.
+Record the initial unit state and actual marker/drop-in identities in the private
+window evidence. No old #179 wrapper, receipt, run ID or host epoch is reused.
+
+```bash
+test -t 0 && test -t 1 && sudo -v
+test "$(systemctl is-enabled bigbrain.service)" = enabled
+sudo -n sh -ceu '
+m=/run/bigbrain-finance-maintenance.block
+d=/run/systemd/system/bigbrain.service.d
+p=$d/90-finance-maintenance.conf
+for f in "$m" "$p" /etc/systemd/system/bigbrain.service.d/90-finance-maintenance.conf; do
+  test ! -e "$f" && test ! -L "$f"
+done
+test ! -L "$d"
+if test -e "$d"; then test -d "$d" && test "$(stat -c %u "$d")" = 0; else mkdir -m0755 "$d"; fi
+(umask 077; set -C; : > "$m"; printf "[Unit]\nConditionPathExists=!/run/bigbrain-finance-maintenance.block\n" > "$p")
+systemctl disable bigbrain.service
+systemctl daemon-reload
+'
+test "$(systemctl is-enabled bigbrain.service)" = disabled
+if systemd-analyze condition 'ConditionPathExists=!/run/bigbrain-finance-maintenance.block'; then exit 1; else test "$?" = 1; fi
+systemctl show bigbrain.service -p ActiveState -p DropInPaths -p UnitFileState
+```
+
+STANDARD checks both terminal ends and capacity before effects, including actual
+Docker restart policies (`no`/`unless-stopped` only). It cleanly stops existing
+Web and API itself. Do not use `systemctl stop bigbrain.service`, Compose `down`,
+a volume replacement, a whole-host restart or a manual SQLite-file removal.
+
+```bash
+# Terminal A; AUTHORITY is the separately approved root-owned file.
+python3 -I -B scripts/deploy-standard.py --revision "$REV" \
+  --finance-latency-release --finance-corporate-actions-cutover "$AUTHORITY" --execute
+```
+
+Terminal B uses the actual private `RUN` printed by A. `OPERATOR_SHA` is the
+operator script's exact digest from the approved authority. Define this wrapper
+in that terminal and use the appropriate root preset at each real stop boundary:
+
+```bash
+finance145_root() {
+  sudo -n python3 -I -B -c 'import hashlib,sys; from pathlib import Path; expected,path=sys.argv[1:3]; sys.argv=[path]+sys.argv[3:]; body=Path(path).read_bytes(); assert hashlib.sha256(body).hexdigest()==expected.removeprefix("sha256:"); exec(compile(body,path,"exec"),{"__name__":"__main__","__file__":path})' \
+    "$OPERATOR_SHA" "$PWD/scripts/diagnostics/finance-corporate-cutover-operator.py" "$@"
+}
+finance145_root --run "$RUN" --phase prepared --authority "$AUTHORITY" --action prepare
+# Only after PR145_PREPARE_COMPLETE and the exact root receipt exists: Enter in A.
+# At the subsequent migrated stop boundary:
+finance145_root --run "$RUN" --phase migrated --authority "$AUTHORITY" --action verify
+# If A explicitly requests rollback instead, use rollback, then recovered:
+# finance145_root --run "$RUN" --phase rollback --authority "$AUTHORITY" --action rollback
+# finance145_root --run "$RUN" --phase recovered --authority "$AUTHORITY" --action recovered
+```
+
+`prepare` verifies stopped writers and scientific lease, fresh SOURCE inventory,
+qualified native scope and all seven imports before its two-counter step. It
+publishes a different active copy exclusively, reads its actual destination bytes
+back to verify SHA, updates the actual default Compose mapping with `!override`,
+and emits the host audit, scoped/native comparison and assembled root receipt.
+The first candidate start is paused. It performs authenticated qualified checksum
+readback, stops again, and waits for `verify` before enabling normal activity.
+Rollback also uses a paused b792 start on that **same active 100 file**, authenticated
+readback, another clean stop and `recovered` receipt. Root reconciliation and
+STANDARD both compare the actual committed-state witness before normal b792
+activity or Web is resumed. WAL/SHM are retained as SQLite requires.
+
+Any missing/unknown evidence, new SOURCE parent/state, holder, lease, failed stop,
+changed custody/mount/daemon epoch, disconnect or failed readback leaves the
+window in `MANUAL_REVIEW_REQUIRED`. Preserve every artifact and SQLite file.
+Do not rerun an intent-bearing failed step, fabricate a receipt, restore an older
+input, or manually start the old API/research. A manual review determines the next
+bounded action under the existing window; no automatic recovery is authorized.
+
+**Close only after verified PASS or verified same-file ROLLED_BACK.** The local
+operator first checks actual healthy API image/revision/new DatabasePath, the same
+Web identity, the root migrated/recovered receipt and actual default Compose
+model against its `persistentMappingSha256`. Retain the output in the private
+window evidence. Verify the marker/drop-in identities against that window's root
+host audit and that the unit is still disabled. Only then remove those two exact
+controls and restore the recorded initial enabled state:
+
+```bash
+# Preconditions above are operator checks against the current window, not optional.
+sudo -n sh -ceu '
+m=/run/bigbrain-finance-maintenance.block
+p=/run/systemd/system/bigbrain.service.d/90-finance-maintenance.conf
+test "$(systemctl is-enabled bigbrain.service)" = disabled
+for f in "$m" "$p"; do
+  test ! -L "$f" && test -f "$f"
+  test "$(stat -c %u:%a:%h "$f")" = 0:600:1
+done
+test ! -s "$m"
+test "$(cat "$p")" = "$(printf "[Unit]\nConditionPathExists=!/run/bigbrain-finance-maintenance.block\n")"
+rm -- "$m" "$p"
+systemctl daemon-reload
+systemctl enable bigbrain.service
+'
+```
+
+There is no service start or `--now` in closure. Verify API/Web container IDs,
+PIDs and StartedAt stayed unchanged across these control changes and save the
+closure output. If the run failed after a stop, this closure is not available:
+keep the barriers and perform the existing manual reconciliation. The script
+implements the stop/audit/publication/recovery boundaries; the named local
+operator supplies the inventory, installs/removes these exact start controls and
+confirms each real stopped boundary. PAPER, Learning Ledger, Google deletion,
+other provider replacements and any new external cost remain outside this window.
+
 Meal planner, shopping list, calendar, settings and lifecycle have named volumes but no
 approved restore drill. Sentinel socket state is ephemeral. Any operator-created EODHD copy must retain exact provider and
 provenance identity; no automatic cancellation deletion deadline applies
