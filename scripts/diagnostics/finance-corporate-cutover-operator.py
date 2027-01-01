@@ -505,8 +505,14 @@ def source_inventory(context, scope, original):
     fields = {'collectorPath','collectorSha256','packagePath','packageSha256',
               'inventoryFieldPath','inventorySha256','queryContractSha256','queryContract'}
     require(isinstance(proof,dict) and set(proof)==fields, 'StoppedSourceInventoryProofRequired')
-    require(proof['collectorPath']=='scripts/diagnostics/finance-eodhd-delta-scope.py'
+    provenance=proof['collectorPath']
+    require(isinstance(provenance,str) and '..' not in Path(provenance).parts
+            and Path(provenance).name=='finance-eodhd-delta-scope.py'
+            and (Path(provenance).is_absolute()
+                 or provenance=='scripts/diagnostics/finance-eodhd-delta-scope.py')
             and proof['inventoryFieldPath']==['result','currentInventory'], 'SourceInventoryContractInvalid')
+    # collectorPath is capture provenance only. Execute exclusively the local
+    # fixed-basename component below, after its independent SHA check.
     def sha(value):
         require(isinstance(value,str) and re.fullmatch(r'(sha256:)?[0-9a-f]{64}',value), 'SourceInventoryDigestInvalid')
         return value.removeprefix('sha256:')

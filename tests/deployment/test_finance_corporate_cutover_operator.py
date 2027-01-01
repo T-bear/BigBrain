@@ -659,3 +659,30 @@ class CounterSafetyTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError,'IncumbentScientificLeaseOwnershipRequiresReview'):o.sync_counters(self.context)
         self.assertEqual(before,working.read_bytes())
         self.assertFalse((self.folder/'corporate-cutover-counter-intent.json').exists())
+
+
+class ProducedInventoryContractTests(unittest.TestCase):
+    def setUp(self):
+        import test_finance_eodhd_scope_readonly_transport as actual
+        self.fx=actual.EodhdScopeTransportTests();self.fx.setUp();self.addCleanup(self.fx.tearDown)
+        self.receipt=self.fx.run_transport()
+        self.assertTrue(Path(self.receipt['sourceInventory']['collectorPath']).is_absolute())
+        self.scope={'sourceInventory':copy.deepcopy(self.receipt['sourceInventory'])}
+        self.context={'receipts':SimpleNamespace(read_owned=lambda path,*args:Path(path).read_bytes(),decode=r.decode)}
+        p=patch.object(o,'ALLOWED_INPUT_ROOT',self.fx.root);p.start();self.addCleanup(p.stop)
+    def invoke(self):return o.source_inventory(self.context,self.scope,self.fx.fixture.path)
+    def test_real_transport_receipt_is_consumed_without_path_normalization(self):
+        result=self.invoke()
+        self.assertEqual('sha256:'+self.receipt['sourceInventory']['inventorySha256'],result['stoppedSha256'])
+        self.assertEqual(result['capturedSha256'],result['stoppedSha256'])
+    def test_absolute_provenance_path_is_never_an_execution_path(self):
+        path=self.fx.root/'finance-eodhd-delta-scope.py'
+        path.write_text('raise RuntimeError("MUST_NOT_EXECUTE_PROVENANCE_PATH")')
+        self.scope['sourceInventory']['collectorPath']=str(path)
+        self.assertTrue(self.invoke()['writerStopVerified'])
+    def test_wrong_local_code_sha_and_relative_path_injection_are_rejected(self):
+        self.scope['sourceInventory']['collectorSha256']='f'*64
+        with self.assertRaisesRegex(RuntimeError,'CollectorChanged'):self.invoke()
+        self.scope['sourceInventory']=copy.deepcopy(self.receipt['sourceInventory'])
+        self.scope['sourceInventory']['collectorPath']='../../scripts/diagnostics/finance-eodhd-delta-scope.py'
+        with self.assertRaisesRegex(RuntimeError,'ContractInvalid'):self.invoke()
