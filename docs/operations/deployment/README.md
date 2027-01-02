@@ -194,7 +194,7 @@ New parent keys:32 revisions/4 features/299 backtests/12 robustness/4 research r
 8 hypotheses/8 experiments/96 predictions/96 outcomes/96 risk evaluations/5 scheduler
 opportunities/32 acquisitions. Classification yields298 EODHD-only backtests and one
 held Google-GOOG dependency, with no mixed or unresolved feature cases. The Google
-backtest75a9d3296e3f9228 is already bound to the held intake in the existing retirement
+backtest-75a9d3296e3f9228 is already bound to the held intake in the existing retirement
 contract and remains in the untouched original; no new Google header/body read was
 needed to identify it. Existing changed state is only the research_operations row; actual
 sequence counters are474 acquisitions and24 incidents. Full native rows, entitlement and
@@ -247,6 +247,20 @@ remains a writing start path covered by the existing exclusive operator inventor
 paths can write four same-database receipt/clock/mapping tables outside PARENTS16.
 Their actual current delta/eligibility remains UNKNOWN and needs bounded disposition;
 no global completeness or new full-archive requirement is inferred from enabled flags.
+
+The bounded native metadata qualification and readonly host transport are independently
+approved at632689fdd357b349eed20da00892c3507aa9ec5a, tree
+e2f62f60890a6e6b1a3142a97a4c04deeca5ea2e (95 isolated fixtures PASS). Qualifier SHA
+71079a62f878a3405886a0cf9620aea7d845029471cce50ff8919e9bafbf0395; host
+a4ecadc19e56f168a4858ef307ecd6f0c302adb4bdce33b5f590acfe4605a940.
+One coherent readonly WAL snapshot checks native entitlement/counts/PK dependency
+closure without event/result bodies. Input984043bytes and44910-byte helper code
+argument are verified offline; complete original artifact hashes bind the reduced input.
+Only the three captured operations clocks may drift; failure markers remain protected.
+Runtime4 admission streams100rows/2MB, emitting only PK/hash/whitelisted metadata on
+difference. Stopped-helper/API/volume-after gates also apply to incomplete outcomes.
+Actual outcome is UNKNOWN; this approves one metadata operation, not body export,
+qualified-input mutation or production cutover.
 
 The identical builder checkpoint a36256f passed all six CI53093314647 jobs and
 87 integrated GovInfo cases. A temporary remote transport outage prevented observation
