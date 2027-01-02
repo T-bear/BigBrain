@@ -32,6 +32,8 @@ METADATA = {
     'robustness_windows': ('evaluation_id',), 'robustness_parameter_sensitivity': ('evaluation_id',),
     'robustness_cost_sensitivity': ('evaluation_id',),
     'research_run_experiments': ('run_id', 'experiment_id', 'ordinal'),
+    'shadow_predictions': ('prediction_id', 'instrument_id'),
+    'risk_evaluations': ('evaluation_id', 'instrument_id'),
 }
 HELD_GOOGLE = 'backtest-75a9d3296e3f9228'
 MAX_RUNTIME_ROWS = 100
@@ -345,6 +347,10 @@ def qualify(conn, baseline, captured, runtime_baseline, scope):
         if run in states['research_runs']:
             need(states['research_runs'][run]['idempotency_key'] == row['opportunity_id'],
                  'OpportunityRunIdentityMismatch')
+    for table in ('shadow_predictions', 'risk_evaluations'):
+        for key in keys[table]:
+            instrument = indexed_rows(conn, scope, budget, table, ('instrument_id',), scope.PARENTS[table], key)
+            need(len(instrument) == 1 and instrument[0][0] in scope.INSTRUMENTS, 'ScientificInstrumentUnqualified')
     for row in states['shadow_predictions'].values():
         need(row['provider'] == 'EODHD' and row['source_revision_id'] in market
              and row['operating_mode'] == 'RESEARCH', 'ShadowQualificationFailed')

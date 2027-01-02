@@ -13,7 +13,7 @@ import re
 import types
 
 SCOPE_TRANSPORT_SHA = 'bfe41846c7e98170aabbe59d944ca406c585d4d6b2dcec93a516f3ffd5bf34ad'
-QUALIFIER_SHA = '5352f5dd404a79b56b69d29a877fc41d2f0cf18fe28b6652d2aa38a26ebf280a'
+QUALIFIER_SHA = '8ffd814bff4bf85e503b9738c5b84e20c2daa0f7d0f52e502b7a7ea22fab5bad'
 BASE_PROOF = Path('/tmp/finance145-closed-key-inventory-preflight-20270101.json')
 BASE_PROOF_SHA = 'f793bcb78d47cea7f768f970695d8faeeb4b54c2fb6b695a7959687d70baca7b'
 RUNTIME_PROOF = Path('/tmp/finance145-isolated-small-metadata-field-parity-20261229.json')

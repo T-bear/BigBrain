@@ -36,6 +36,8 @@ class NativeQualificationTests(unittest.TestCase):
             'revisions': ('checksum TEXT', 'observation_count INTEGER', 'payload_count INTEGER'),
             'feature_revisions': ('value_count INTEGER', 'checksum TEXT'),
             'acquisitions': ('rows INTEGER',),
+            'shadow_predictions': ('instrument_id TEXT',),
+            'risk_evaluations': ('instrument_id TEXT',),
             'observations': ('policy TEXT',),
             'feature_values': ('instrument_id TEXT', 'source_revision_id TEXT', 'definition_id TEXT',
                                'definition_version TEXT', 'definition_fingerprint TEXT'),
@@ -117,6 +119,8 @@ class NativeQualificationTests(unittest.TestCase):
         self.writer.execute("INSERT INTO shadow_predictions(prediction_id,provider,source_revision_id,feature_revision_id,state,operating_mode) VALUES('shadow-new','EODHD',?,'in-memory-feature','Pending','RESEARCH')", (NEW,))
         self.writer.execute("INSERT INTO shadow_outcomes(outcome_id,prediction_id,source_revision_id) VALUES('outcome-new','shadow-new',?)", (NEW,))
         self.writer.execute("INSERT INTO risk_evaluations(evaluation_id,shadow_prediction_id,source_revision_id,feature_revision_id,operating_mode) VALUES('risk-new','shadow-new',?,'in-memory-feature','RESEARCH')", (NEW,))
+        self.writer.execute("UPDATE shadow_predictions SET instrument_id=? WHERE prediction_id='shadow-new'", (scope.INSTRUMENTS[0],))
+        self.writer.execute("UPDATE risk_evaluations SET instrument_id=? WHERE evaluation_id='risk-new'", (scope.INSTRUMENTS[0],))
         self.writer.commit()
         self.captured = self.capture()
 
@@ -126,6 +130,17 @@ class NativeQualificationTests(unittest.TestCase):
         self.assertEqual('METADATA_QUALIFIED', result['status'])
         self.assertEqual([['run-new', 'experiment-new', 0]], result['researchRunLinks']['run-new'])
         self.assertEqual(['shadow-new'], result['selectedParentKeys']['shadow_predictions'])
+
+    def test_shadow_and_risk_instruments_outside_admitted_watchlist_block(self):
+        self.append_research()
+        for table in ('shadow_predictions', 'risk_evaluations'):
+            with self.subTest(table=table):
+                self.writer.execute('UPDATE ' + table + " SET instrument_id='unqualified-instrument'")
+                self.writer.commit()
+                with self.assertRaisesRegex(native.Incomplete, 'ScientificInstrumentUnqualified'):
+                    self.qualify()
+                self.writer.execute('UPDATE ' + table + ' SET instrument_id=?', (scope.INSTRUMENTS[0],))
+                self.writer.commit()
 
     def test_missing_run_link_blocks_research_closure(self):
         self.append_research()
