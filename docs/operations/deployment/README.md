@@ -225,9 +225,14 @@ ObservationRuntime/AlpacaDailyObservation enabled on the same unchanged b792 API
 The scheduler writes evaluation timestamps before maintenance/due checks; configuration
 is bound once and there is no existing hotpause endpoint. A captured SOURCE inventory
 is a snapshot, not proof it will remain unchanged until stop. In addition, the temporary
-startup environment omitted the two nested scheduler disable flags even though the
-worker exits only when all three flags are false. That narrowly scoped fix is pending;
-permanent configuration must retain the original settings. The two observation workers
+startup environment had omitted the two nested scheduler disable flags even though
+the worker exits only when all three flags are false. That exact two-setting fix is
+independently approved at92af9c51743e9b28c196f85fd5a9ac5d28acb5ed, tree
+9c49dbeb852749bda94e191bd0f8ebbb220ce5ce:81 Python cutover/operator/receipt,14
+readback and1 compiled actual SchedulerWorker guard test PASS. Paused candidate and
+paused b792 recovery now disable all three flags; permanent/reopen settings preserve
+the whole original environment with only the declared DB path changed. This does not
+claim a stable incumbent SOURCE or complete native data. The two observation workers
 can write four same-database receipt/clock/mapping tables outside the16-parent inventory.
 Their actual current delta/eligibility remains UNKNOWN and needs bounded disposition;
 no global completeness or new full-archive requirement is inferred from enabled flags.

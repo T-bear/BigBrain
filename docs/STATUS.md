@@ -126,6 +126,9 @@ rows and32 acquisitions are identified. One additional native backtest is the ex
 held Google-GOOG retirement dependency and stays outside the qualified delta. This is
 metadata qualification only; native row entitlement, dependency closure and apply remain
 pending. CI53210247863 for6df4a03 completed SUCCESS.
+The two temporary historical-scheduler disable flags are corrected in reviewed92af9c5
+(81 Python+14 readback+1 actual compiled worker guard PASS). Stable final SOURCE and
+current eligible observation-table coverage remain pending before production approval.
 The full operational package still
 requires actual native EODHD export/apply and final reconciliation.
 
