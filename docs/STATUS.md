@@ -120,7 +120,12 @@ at2003023 cumulative inventory+header bytes after8.46993s while classifying line
 headers. No complete source scope was emitted. The separate fixed16MB header-read
 account at6da66db is independently approved (50 cases and actual producer/consumer
 fixture PASS), preserving2MB inventory/value/input/output caps and the same15s
-deadline. The next actual read outcome remains UNKNOWN.
+deadline. Its actual run is SCOPE_CAPTURED:32 revisions,4 features,298 EODHD-only
+backtests,12 robustness evaluations,4 research runs,96 each predictions/outcomes/risk
+rows and32 acquisitions are identified. One additional native backtest is the existing
+held Google-GOOG retirement dependency and stays outside the qualified delta. This is
+metadata qualification only; native row entitlement, dependency closure and apply remain
+pending. CI53210247863 for6df4a03 completed SUCCESS.
 The full operational package still
 requires actual native EODHD export/apply and final reconciliation.
 

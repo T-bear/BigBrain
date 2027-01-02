@@ -185,7 +185,21 @@ bfe41846c7e98170aabbe59d944ca406c585d4d6b2dcec93a516f3ffd5bf34ad; query contract
 dde26855c0fabf080219f4f5b85f1e7a711fb281c1cee2e12e1c19ce9aa1d10a.
 Only the existing HEADERS-by-PK read uses the additional account. No new query,
 column, body access or automatic retry is introduced. Its actual outcome remains
-UNKNOWN; approval permits one bounded read. The first helper and diagnostic
+initially UNKNOWN; approval permitted one bounded read. That actual run completed
+SCOPE_CAPTURED. Its1058847-byte source package has SHA-256
+163e1056490a921a86c43bb03305e7874bfc32fd3c1b8c7c33e8fd1aad504a57; receipt
+e89a8266e3894607d8112731523e7fc34111b08057774593910184d4e796a8e1 and intent
+d7123014522eedb94e7e3567e24b522f1f0cc32c9d371c2290fd3b93a0798ea5.
+New parent keys:32 revisions/4 features/299 backtests/12 robustness/4 research runs/
+8 hypotheses/8 experiments/96 predictions/96 outcomes/96 risk evaluations/5 scheduler
+opportunities/32 acquisitions. Classification yields298 EODHD-only backtests and one
+held Google-GOOG dependency, with no mixed or unresolved feature cases. The Google
+backtest75a9d3296e3f9228 is already bound to the held intake in the existing retirement
+contract and remains in the untouched original; no new Google header/body read was
+needed to identify it. Existing changed state is only the research_operations row; actual
+sequence counters are474 acquisitions and24 incidents. Full native rows, entitlement and
+research dependency closure are not yet exported/verified by this metadata result.
+CI53210247863 for6df4a03 completed SUCCESS. The first helper and diagnostic
 evidence are retained without cleanup or automatic retry.
 The helper permits only readonly Finance access and no network, service restart or release
 authority. Scope integration db985af passed all six CI53170395314 jobs; earlier builder
@@ -203,6 +217,20 @@ Git-commit false-positive fingerprint in .gitleaksignore. The exact commit/path/
 was independently checked against the Git blob: API_REVISION is the actual b792 Git
 commit, not credential material. No rule or broader pattern is disabled. CI53172107068
 completed SUCCESS; the approved application/operator code is unchanged.
+
+
+Current executable-plan gaps are explicit. Readonly runtime inspection confirmed main,
+WikiHistorical and EtfHistorical schedulers enabled, maintenancepause=false and both
+ObservationRuntime/AlpacaDailyObservation enabled on the same unchanged b792 API.
+The scheduler writes evaluation timestamps before maintenance/due checks; configuration
+is bound once and there is no existing hotpause endpoint. A captured SOURCE inventory
+is a snapshot, not proof it will remain unchanged until stop. In addition, the temporary
+startup environment omitted the two nested scheduler disable flags even though the
+worker exits only when all three flags are false. That narrowly scoped fix is pending;
+permanent configuration must retain the original settings. The two observation workers
+can write four same-database receipt/clock/mapping tables outside the16-parent inventory.
+Their actual current delta/eligibility remains UNKNOWN and needs bounded disposition;
+no global completeness or new full-archive requirement is inferred from enabled flags.
 
 The identical builder checkpoint a36256f passed all six CI53093314647 jobs and
 87 integrated GovInfo cases. A temporary remote transport outage prevented observation
