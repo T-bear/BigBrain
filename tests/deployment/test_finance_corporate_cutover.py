@@ -13,6 +13,20 @@ d, REV, OLD, NEW = standard.d, standard.REV, standard.OLD, standard.NEW
 NEW_PATH = '/finance-data/eodhd-qualified-' + 'a' * 16 + '.db'
 HASH = 'sha256:' + 'b' * 64
 READBACK = dict(runId='backtest-'+'a'*16,checksum=HASH)
+# Boolean-only configuration observed by the parent; no runtime access in tests.
+ACTUAL_ENV = {
+    'Finance__ResearchScheduler__Enabled': 'true',
+    'Finance__ResearchScheduler__WikiHistorical__Enabled': 'true',
+    'Finance__ResearchScheduler__EtfHistorical__Enabled': 'true',
+    'Finance__ResearchOperations__MaintenancePaused': 'false',
+    'Finance__Eodhd__Enabled': 'true', 'Finance__Fred__Enabled': 'false',
+    'Finance__ObservationRuntime__Enabled': 'true',
+    'Finance__AlpacaDailyObservation__Enabled': 'true',
+}
+SCHEDULER_KEYS = ('Finance__ResearchScheduler__Enabled',
+    'Finance__ResearchScheduler__WikiHistorical__Enabled',
+    'Finance__ResearchScheduler__EtfHistorical__Enabled')
+
 
 
 def authority():
@@ -147,12 +161,15 @@ class ContractTests(unittest.TestCase):
             d.cutover_environment({'Finance__Eodhd__DatabasePath': 'a', 'Finance:Eodhd:DatabasePath': 'a'}, NEW_PATH)
 
     def test_temporary_start_disables_research_and_ingress_without_permanent_settings_change(self):
-        original = {'Finance__Eodhd__Enabled': 'true', 'Finance__Eodhd__DatabasePath': NEW_PATH,
-                    'Finance__ResearchScheduler__Enabled': 'true', 'Unrelated': 'keep'}
+        original = {**ACTUAL_ENV, 'Finance__Eodhd__DatabasePath': NEW_PATH, 'Unrelated': 'keep'}
         paused = d.cutover_maintenance_environment(original)
         self.assertEqual(original['Finance__Eodhd__Enabled'], 'true')
         self.assertEqual(paused['Finance__Eodhd__Enabled'], 'false')
-        self.assertEqual(paused['Finance__ResearchScheduler__Enabled'], 'false')
+        for key in SCHEDULER_KEYS:
+            self.assertEqual(original[key], 'true')
+            self.assertEqual(paused[key], 'false')
+        self.assertEqual(paused['Finance__ObservationRuntime__Enabled'], 'false')
+        self.assertEqual(paused['Finance__AlpacaDailyObservation__Enabled'], 'true')
         self.assertEqual(paused['Finance__RecurringLocalReasoner__Enabled'], 'false')
         self.assertEqual(paused['Finance__ResearchOperations__MaintenancePaused'], 'true')
         self.assertEqual(paused['Finance__Datasets__OwnerDropDirectory'], '/proc/finance-pr145-owner-drop-disabled')
@@ -196,11 +213,12 @@ class IntegrationTests(unittest.TestCase):
         for table in (self.dep.originals, self.fx.runtime):
             api = table['api']
             api['Config']['Labels']['org.opencontainers.image.revision'] = d.CORPORATE_ACTION_AUTHORITY_BASE
-            api['Config']['Env'] = ['Finance__Eodhd__DatabasePath=' + d.CORPORATE_ACTION_OLD_PATH]
+            api['Config']['Env'] = [key+'='+value for key,value in {**ACTUAL_ENV,
+                'Finance__Eodhd__DatabasePath':d.CORPORATE_ACTION_OLD_PATH}.items()]
             api['State'].update(Pid=123, FinishedAt='not-finished')
             api['Mounts'].append(dict(Type='volume', Destination='/finance-data',
                 Name=d.PROJECT + '_finance-market-data', Source='/synthetic/finance', RW=True))
-        self.fx.config['services']['api']['environment'] = {
+        self.fx.config['services']['api']['environment'] = {**ACTUAL_ENV,
             'Finance__Eodhd__DatabasePath': d.CORPORATE_ACTION_OLD_PATH}
         self.boot = copy.deepcopy(self.fx.config)
         self.dep.cutover_boot_baseline = self.boot
@@ -273,6 +291,12 @@ class IntegrationTests(unittest.TestCase):
         self.disconnect = None
 
     def readback(self, recovery=False):
+        environment=dict(x.split('=',1) for x in self.fx.runtime['api']['Config']['Env'])
+        for key in SCHEDULER_KEYS:self.assertEqual(environment[key],'false')
+        self.assertEqual(environment['Finance__ObservationRuntime__Enabled'],'false')
+        # AlpacaDaily is a transport, not a second hosted worker. Runtime=false
+        # returns before its worker loop; keep the original transport setting.
+        self.assertEqual(environment['Finance__AlpacaDailyObservation__Enabled'],'true')
         self.assertTrue(self.dep.cutover_startup_paused)
         self.assertEqual(self.fx.runtime['api']['Image'], OLD if recovery else NEW)
         self.assertEqual(dict(x.split('=',1) for x in self.fx.runtime['api']['Config']['Env'])[
@@ -302,7 +326,10 @@ class IntegrationTests(unittest.TestCase):
         self.assertEqual(self.ups(), ['api', 'api'])
         self.assertEqual(self.started_environments[0]['Finance__ResearchOperations__MaintenancePaused'], 'true')
         self.assertEqual(self.started_environments[0]['Finance__Eodhd__Enabled'], 'false')
-        self.assertNotIn('Finance__ResearchOperations__MaintenancePaused', self.started_environments[1])
+        expected={**ACTUAL_ENV,'Finance__Eodhd__DatabasePath':NEW_PATH}
+        self.assertEqual(self.started_environments[1],expected)
+        self.assertEqual(self.dep.release['services']['api']['environment'],expected)
+        self.assertEqual(self.dep.rollback['services']['api']['environment'],expected)
         self.assertEqual(self.fx.runtime['api']['Image'], NEW)
         self.assertIn('Finance__Eodhd__DatabasePath=' + NEW_PATH, self.fx.runtime['api']['Config']['Env'])
         self.assertEqual(self.fx.runtime['web']['Id'], 'web')
@@ -380,7 +407,11 @@ class IntegrationTests(unittest.TestCase):
         self.assertEqual(self.fx.phases()[-1], 'ROLLED_BACK')
         self.assertEqual(self.ups(), ['api', 'api', 'api'])
         self.assertEqual(self.started_environments[1]['Finance__ResearchOperations__MaintenancePaused'],'true')
-        self.assertNotIn('Finance__ResearchOperations__MaintenancePaused',self.started_environments[2])
+        expected={**ACTUAL_ENV,'Finance__Eodhd__DatabasePath':NEW_PATH}
+        self.assertEqual(self.started_environments[2],expected)
+        self.assertEqual(self.dep.rollback['services']['api']['environment'],expected)
+        for paused in self.started_environments[:2]:
+            for key in SCHEDULER_KEYS:self.assertEqual(paused[key],'false')
         self.assertEqual(self.fx.runtime['api']['Image'], OLD)
         self.assertIn('Finance__Eodhd__DatabasePath=' + NEW_PATH, self.fx.runtime['api']['Config']['Env'])
         self.assertEqual(self.fx.databases[0].execute('SELECT value FROM household').fetchone()[0],
@@ -463,3 +494,14 @@ class IntegrationTests(unittest.TestCase):
         self.assertFalse(self.fx.calls)
         self.assertTrue(self.fx.runtime['api']['State']['Running'])
         self.assertTrue(self.fx.runtime['web']['State']['Running'])
+
+    def test_all_scheduler_modes_are_off_until_the_migrated_owner_receipt(self):
+        def boundary(value,phase):
+            if phase=='prepared':self.assertEqual(self.started_environments,[])
+            if phase=='migrated':
+                self.assertEqual(len(self.started_environments),1)
+                for key in SCHEDULER_KEYS:self.assertEqual(self.started_environments[0][key],'false')
+                self.assertFalse(self.fx.runtime['api']['State']['Running'])
+        self.change=boundary
+        self.dep.execute()
+        for key in SCHEDULER_KEYS:self.assertEqual(self.started_environments[-1][key],'true')

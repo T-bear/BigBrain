@@ -2840,6 +2840,8 @@ def cutover_maintenance_environment(env):
     settings = {
         'Finance__Eodhd__Enabled': 'false', 'Finance__Fred__Enabled': 'false',
         'Finance__ResearchScheduler__Enabled': 'false',
+        'Finance__ResearchScheduler__WikiHistorical__Enabled': 'false',
+        'Finance__ResearchScheduler__EtfHistorical__Enabled': 'false',
         'Finance__RecurringLocalReasoner__Enabled': 'false',
         'Finance__ObservationRuntime__Enabled': 'false',
         'Finance__ResearchOperations__MaintenancePaused': 'true',
