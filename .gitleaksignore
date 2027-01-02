@@ -7,3 +7,4 @@ d76c5d5db17aa0e43cff4769164e7fe135ffc7be:scripts/deploy-standard.py:generic-api-
 # not credential material. Do not suppress any other line, key or rule.
 f29f3f1d3ee7898e7324be8d7ae1fc1b531a1cfc:scripts/deploy-standard.py:generic-api-key:47
 d2f1cdfb37a4e1948abad638c3032fb8ebd98c6d:scripts/deploy-standard.py:generic-api-key:48
+3af8bbbbfcc472f4a17f7446304c26a6e5e7d078:scripts/diagnostics/finance-govinfo-readonly-transport.py:generic-api-key:18

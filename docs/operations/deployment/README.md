@@ -23,7 +23,319 @@ and exposes the retained results as historical evidence through the Learning API
 The release settings permit one previously exposed replay per store. Acquisition, a local
 reasoner, protected holdout and prospective admission use their own contracts.
 
-## Finance schema-100 rollback compatibility
+## Finance #145 cutover preparation — current b792 baseline, 2026-12-30
+
+The running API is `b7927246951b601221cdcc7b6fd98a7903f55ef7`, image
+`sha256:8c7cf40b28d1cc351e44b13d4a414e365fbb0ebe41cc4243d7725ebe07879d35`.
+The current #145 source plan resolves that exact predecessor composition and retains
+#177's qualified GovInfo/use-hold paths and #178's recurring-authority guard.
+The four schema/action application blobs remain pinned. Main integration was independently
+checked at `ed3cd49ee93f67e2fe0158b92fa5bc7e46d17c44`; this is not approval of a
+future cutover executor. Twenty-two focused source/recovery-plan tests pass.
+
+The existing full isolated schema-99 restore, 99-to-100 migration and reopen proofs
+remain valid for their sealed 2026-12-26 input. The plan explicitly labels this historical
+scope: it does not certify current production reconciliation. The original WAL/action
+rollback proofs used the then-current 4b1a363 binary. The present b792 binary must be
+qualified against the existing isolated schema-100 copy; another full restore is not
+required merely because the application version changed.
+
+The b792 binary step is now verified in a bounded isolated drill: two starts each
+on existing small schema-100 GovInfo (156 rows) and action fixtures (two revisions,
+two event versions, 18 acquisitions including two action acquisitions). Native schema
+readback, authentication and twelve selected tables' full typed identities passed after
+each stop; both fixture sources' DB hashes stayed unchanged. No new full recovery copy
+or production access was involved. Binary proof SHA-256:
+`f5c246db078c2b544ecdd556c6336d334db1e87779e688761dcb1ce61fe5869f`.
+This extends the binary qualification, not the old full-input scope or current seven-pack
+reconciliation. Earlier incomplete attempts and cleanup timeout remain retained.
+
+The minimal cutover uses the existing Finance volume and a new qualified filename selected
+by `Finance__Eodhd__DatabasePath`. Preserve the mixed original, its SQLite files, FRED
+material and PR139 original in place. Candidate and binary rollback must both use the same
+new active schema-100 file, retaining later writes and WAL; the old DatabasePath is not a
+rollback destination. All other environment, mounts, Web image/configuration and the six-household-database
+backup contract remain unchanged. The approved BB-090 exception nevertheless requires
+a clean stop of both API and Web before the final reconciliation; Web uptime is not
+preserved through that separately approved window. Bind the accepted API image and selected path in the
+actual Compose inputs consumed by the installed systemd unit as well as STANDARD's private
+release/rollback snapshots. Render and compare those mappings; a new whole-host reboot
+or exhaustive research-graph exercise is not an added delivery criterion.
+
+Before the separately approved window, complete the reviewed executable path, current
+b792 rollback qualification and qualified-copy reconciliation. After explicit owner approval:
+verify the named operator's connected terminal/sudo; inhibit the applicable start paths;
+cleanly stop API/Web and affected writers; verify process/file coverage and final reconciliation; publish the
+qualified file exclusively; migrate and verify that file; then start and verify the accepted
+API and persistent mapping. Missing evidence after the stop means `MANUAL_REVIEW_REQUIRED`,
+without automatic restart. The closed #179 window/receipt gives no new #145 authority.
+**Current status: preparation, execute remains disabled.** Source-plan PASS is not a
+production command or a completed operational review.
+
+All seven actual GovInfo imports (1,118 versioned observations in total) must be reconciled
+with full native candidate/revision/observation fields, including actual acquisition times:
+
+| Package | Native revision | Observations |
+| --- | --- | --- |
+| summer-2014 | `bls-govinfo-fd626f68750e716e` | 104 |
+| late-2014 | `bls-govinfo-d43ccc82e300220a` | 78 |
+| q1-2015 | `bls-govinfo-170137cc481dd9ab` | 78 |
+| mid-2015 | `bls-govinfo-3cfd3eac49e5b976` | 156 |
+| oct-2015 | `bls-govinfo-e7115146328f2567` | 26 |
+| 2016-continuity | `bls-govinfo-da2d1234d0eb8b68` | 260 |
+| wiki-2015-2016 | `bls-govinfo-9b69f0737976c8ae` | 416 |
+
+Native imports, runtime selection and the complete seven-pack native export are verified.
+The readonly transport/native-contract fix is independently approved and its identical
+integrated checkpoint b74d80d passed all six CI52967926648 jobs. Actual export captured
+7 candidates, 7 revisions and 1,118 observations with all native fields; package SHA-256
+`5e492ff7163f2bb1bed0ff36336f484e1efa63fe21f8812bccfe2a37cb1518ad`,
+transport receipt `295406aa5f77b023c4624f3c2c7ee5f695d549236826c7aa0eafdd29eef39640`.
+The completed field comparison against the protected old schema-99 input found all
+7/7/1,118 rows missing, not matching metadata. Comparison SHA-256:
+`b1a1d68f4b85e288ef34bf93213f0fc992aa53aa3d82ad90bd96ac9c59ab1513`.
+This is a current readonly snapshot, not writer-stop or final production reconciliation.
+The separate qualified working copy below now contains these exact fields; the sealed old
+input and its successful recovery proofs remain intact. Preparation capacity was observed
+as 267,441,061,888 available bytes versus 108,384,141,312 for two additional full copies;
+capacity must be rechecked before copying and before the separately approved cutover.
+
+The separate working copy is now COMPLETE (2027-01-01): schema99, 54,192,611,328
+bytes, SHA-256 `6ef7a38d721f2bfe35c0659e888fedbc99984e41423857364b2204e7af366acb`.
+Its complete receipt SHA-256 is
+`438b686c8f33de95e513c7460b8dbf2344cf874028b624fa7db8054234310226`.
+Exactly 1,132 parameterized inserts added 7 candidates, 7 revisions and 1,118
+observations. The completed native comparison has zero missing, unexpected or mismatched
+rows/fields in all three tables, including the actual acquisition/created metadata and
+legitimate Q1. Schema/history/actual sqlite_sequence stayed unchanged from the sealed base;
+that base and all original recovery proofs remain intact. This is the seven-pack working
+input, not a fully reconciled production activation input: current qualified deltas,
+stopped writer/lease evidence, native counters, the executable cutover and separately
+approved production release remain. The isolated copy has no release authority.
+
+The remaining currentness gap is now observed: all eight EODHD/Free instruments in
+this working copy end2026-12-24, while the actual healthy b792 cadence reports canonical
+session2026-12-31 and last successful collection2027-01-01T00:26:25.9089646Z.
+Readonly source response SHA81e37e37e37f68965becfd8d2b6689541fcf89b6ae248c01f8f7c064b4a3a31b;
+copy comparison SHA7887f29aced6cd46319a89e4bc2c28a1e4846b2a1a1ad53f96938293746f3ba5.
+Prepare the bounded qualified EODHD delta and its actual dependencies with the existing
+export/restore patterns; retain the valid old-input and seven-pack evidence. This does
+not require replacing unused Google series or rescanning all old result archives.
+
+The bounded readonly key/state collector and stdin transport are independently approved
+for checkpoint b69fabcda7796d77426d193841673bfafa4f60ec, tree
+0279607e8079f49d5995c57795ade936e9b18c69. Transport code SHA-256
+07d5acdc0c72f8049a3a21d578834e7fa735944abf9f748cfbd17631719d8d67;
+26 integrated scope/transport fixtures PASS. The actual closed-copy metadata preflight
+read no result/event bodies: 951497 encoded bytes in 2.21s, proof SHA-256
+f793bcb78d47cea7f768f970695d8faeeb4b54c2fb6b695a7959687d70baca7b.
+The verified finite stdin carries 951498 bytes with a 16760-byte code argument, avoiding
+the observed Linux argument-size limit; its size proof is
+54ee4a19d1e3c0497fbf6545ce427daa1dec7ff3988921dc1e861aa1dca55d17.
+The first actual source attempt is INCOMPLETE: Budget.add rejected its combined
+five-second/two-MB check. Its sanitized result SHA-256 is
+a277a298a0df3241e179af15d9c1dbb010d9933e47e5885ed5292261ded8120d.
+The exact exceeded predicate is UNKNOWN; no limit is raised on that evidence alone.
+The readonly helper exited0 with PID0/noOOM after its structured failure, and the same
+b792 API remains running/healthy. Its helper and intent are retained; there is no retry
+or cleanup. A bounded diagnostic will distinguish time from byte usage without changing
+the query or limits. Complete source keysets, native-row export/apply and stopped
+reconciliation remain unverified.
+
+The explicit budget diagnostic is independently approved at7c5f766bb44623b0fd2780677eab18822e5563bf,
+tree7f9650a82f0e5beb665ae4231aa7541048d300b5; wrapper SHA-256
+44d167c3117b8e5d25f4da8b1639b7644780830a54d9a9e01164190b53ad0d55.
+39 integrated EODHD fixtures PASS. The reviewed collector, query, five-second/two-MB
+limits and normal helper bytes remain unchanged. The diagnostic only adds whitelisted
+Budget.add measurements at capture, verifies stopped-helper/API/volume-after identities
+and records the separate diagnostic outcome. A genuine complete capture can be reused
+only after every original capture gate passes; no automatic retry or scope promotion
+follows. The diagnostic completed with result SHA-256
+70ea8f77f3c2554e6a07099beeefa16ec95d5bed3f7a23792807551d9d7508d3
+and receipt027a8d60f06d17aa47b44b280a8b75b5960f33cbda0b5783716892c1d9245c72.
+Observed at capture:723251bytes (limit2000000),5.015529675409198seconds (limit5),
+bytesExceeded=false/timeExpired=true while inventorying risk_evaluations. The time
+bound is the verified cause; no byte excess was observed at capture. Complete source
+keys remain UNKNOWN. The next bounded change is a fixed15s budget for exactly the
+same metadata projection, retaining the2MB/key/body/isolation/resource limits.
+It is independently approved atcb75abb94abb7e10d4f7d472845d546ec44733f0,
+tree8116e40735e1b42215e3fd2871ad442cc57deb2f (42 focused cases PASS), normally
+integrated with7 stopped-source producer/consumer cases PASS. The collector hash is
+8cd05c0eaef54c4b3f703eb233bd100903a47ff06a271f08f10421b798253702; wrapper
+76b97b357c9d21ec313a6d280ad4dcdd783f313322db191e73d38f20d6b881d0; query contract
+76c39c81bbf5d8c655db38351b7b355f3d96a9508bcdd9bb23b2067ca4ac57fa.
+Only the fixed time ceiling changes: typed inventory output and all SQL/columns/key/byte
+guards remain identical, and the outer helper timeout remains30s. Actual new capture
+outcome was initially UNKNOWN; approval permitted one bounded read, not a presumed PASS.
+That actual run produced diagnostic result
+b548d3ee07e059bb1298b8efd647968bfe1b968255ccc2225294ae79b1f6b075 and receipt
+ef29f8df64c65ed48cf8179af5bae7716d593c1bdc68c5f61b457afc4e60312f.
+The combined inventory-plus-header account reached2003023bytes at8.469930279seconds
+(limit15) during collect_scope header processing: bytesExceeded=true/timeExpired=false.
+Inventory had completed, but classification did not; complete source scope remains UNKNOWN.
+This does not show oversized output or that headers alone exceeded2MB. The next minimal
+change separates a fixed16MB cumulative header-read account from the unchanged2MB
+inventory/single-value/stdin/output caps, keeping the same shared15s deadline, fixed
+SQL/columns and all isolation guards. It is independently approved at
+6da66db4490223341adb58c4440c7902e884762c/tree90488cdd5b028ce3fbd14be85d97c8215e8f06b5:
+50 cases, SQL-literal comparison and an actual producer-to-existing-cutover-consumer
+fixture PASS. The collector hash is
+f81c1136cd26aa099679d1b4e53a43393c907f4f016bcc4bd66c47b3b49b5f1a; wrapper
+bfe41846c7e98170aabbe59d944ca406c585d4d6b2dcec93a516f3ffd5bf34ad; query contract
+dde26855c0fabf080219f4f5b85f1e7a711fb281c1cee2e12e1c19ce9aa1d10a.
+Only the existing HEADERS-by-PK read uses the additional account. No new query,
+column, body access or automatic retry is introduced. Its actual outcome remains
+initially UNKNOWN; approval permitted one bounded read. That actual run completed
+SCOPE_CAPTURED. Its1058847-byte source package has SHA-256
+163e1056490a921a86c43bb03305e7874bfc32fd3c1b8c7c33e8fd1aad504a57; receipt
+e89a8266e3894607d8112731523e7fc34111b08057774593910184d4e796a8e1 and intent
+d7123014522eedb94e7e3567e24b522f1f0cc32c9d371c2290fd3b93a0798ea5.
+New parent keys:32 revisions/4 features/299 backtests/12 robustness/4 research runs/
+8 hypotheses/8 experiments/96 predictions/96 outcomes/96 risk evaluations/5 scheduler
+opportunities/32 acquisitions. Classification yields298 EODHD-only backtests and one
+held Google-GOOG dependency, with no mixed or unresolved feature cases. The Google
+backtest-75a9d3296e3f9228 is already bound to the held intake in the existing retirement
+contract and remains in the untouched original; no new Google header/body read was
+needed to identify it. Existing changed state is only the research_operations row; actual
+sequence counters are474 acquisitions and24 incidents. Full native rows, entitlement and
+research dependency closure are not yet exported/verified by this metadata result.
+CI53210247863 for6df4a03 completed SUCCESS. The first helper and diagnostic
+evidence are retained without cleanup or automatic retry.
+The helper permits only readonly Finance access and no network, service restart or release
+authority. Scope integration db985af passed all six CI53170395314 jobs; earlier builder
+CI is retained at its own scope.
+
+Independent cutover review round2 approved4a42ada1a0b2331696eb2d38660efa08e447388f,
+tree de3d6ce5ece4888b64a5d8354e0bbe5f9be28cd6 (80 cutover/operator/receipt and14
+authenticated-readback cases PASS). Root integration870786a has exactly that tree.
+The first-round producer/consumer path defect and its corrected actual-producer fixture
+remain in history. This approves the bounded code, not native delta completeness,
+production authority or a completed operational package.
+The subsequent fa0226bccadbf17972c3db75f3cbeff1a0b37715/tree
+1f12c718751bf4f390660d8215661cfee1f5f28e changes only one historical
+Git-commit false-positive fingerprint in .gitleaksignore. The exact commit/path/rule/line
+was independently checked against the Git blob: API_REVISION is the actual b792 Git
+commit, not credential material. No rule or broader pattern is disabled. CI53172107068
+completed SUCCESS; the approved application/operator code is unchanged.
+
+
+Current executable-plan gaps are explicit. Readonly runtime inspection confirmed main,
+WikiHistorical and EtfHistorical schedulers enabled, maintenancepause=false and both
+ObservationRuntime/AlpacaDailyObservation enabled on the same unchanged b792 API.
+The scheduler writes evaluation timestamps before maintenance/due checks; configuration
+is bound once and there is no existing hotpause endpoint. A captured SOURCE inventory
+is a snapshot, not proof it will remain unchanged until stop. [ADR0036](../../adr/0036-finance-autonomous-research-operations-recovery.md)
+does not require last_scheduler_evaluation_utc, last_success_utc and updated_utc to
+remain frozen while the source runs. Their final values still belong in the qualified
+copy. The minimal pending implementation extends the existing stopped-source counter
+bridge with exactly one operations-row refresh in the NEW99input: copy those three
+SOURCE values only after verified stop, retain exact singleton/failure/incident/science/
+policy/recovery comparisons, record separate raw capture/stopped hashes and the final
+whole-input hash. This introduces no hotpause platform or additional owner decision;
+the privileged change still requires tests and focused independent review. In addition, the temporary
+startup environment had omitted the two nested scheduler disable flags even though
+the worker exits only when all three flags are false. That exact two-setting fix is
+independently approved at92af9c51743e9b28c196f85fd5a9ac5d28acb5ed, tree
+9c49dbeb852749bda94e191bd0f8ebbb220ce5ce:81 Python cutover/operator/receipt,14
+readback and1 compiled actual SchedulerWorker guard test PASS. Paused candidate and
+paused b792 recovery now disable all three flags; permanent/reopen settings preserve
+the whole original environment with only the declared DB path changed. This does not
+claim a stable incumbent SOURCE or complete native data. ObservationRuntime is the hosted
+worker and is disabled by the existing temporary setting. AlpacaDaily is a transport
+configuration, not a second hosted worker. The separate finance-alpaca-daily-once CLI
+remains a writing start path covered by the existing exclusive operator inventory. These
+paths can write four same-database receipt/clock/mapping tables outside PARENTS16.
+Their actual current delta/eligibility remains UNKNOWN and needs bounded disposition;
+no global completeness or new full-archive requirement is inferred from enabled flags.
+
+The bounded native metadata qualification and readonly host transport are independently
+approved at632689fdd357b349eed20da00892c3507aa9ec5a, tree
+e2f62f60890a6e6b1a3142a97a4c04deeca5ea2e (95 isolated fixtures PASS). Qualifier SHA
+71079a62f878a3405886a0cf9620aea7d845029471cce50ff8919e9bafbf0395; host
+a4ecadc19e56f168a4858ef307ecd6f0c302adb4bdce33b5f590acfe4605a940.
+One coherent readonly WAL snapshot checks native entitlement/counts/PK dependency
+closure without event/result bodies. Input984043bytes and44910-byte helper code
+argument are verified offline; complete original artifact hashes bind the reduced input.
+Only the three captured operations clocks may drift; failure markers remain protected.
+Runtime4 admission streams100rows/2MB, emitting only PK/hash/whitelisted metadata on
+difference. Stopped-helper/API/volume-after gates also apply to incomplete outcomes.
+Actual outcome is UNKNOWN; this approves one metadata operation, not body export,
+qualified-input mutation or production cutover.
+
+The identical builder checkpoint a36256f passed all six CI53093314647 jobs and
+87 integrated GovInfo cases. A temporary remote transport outage prevented observation
+during copying; the user confirmed COMPLETE locally and the recovered filesystem/terminal
+route then verified the existing receipt. No copy retry, restart or manual SQLite-file
+cleanup occurred. The API remains healthy on b792724; no production switch was made.
+
+The first export and diagnostic are retained. The diagnostic identified a reader contract
+error at the observation predicate: the old synthetic fixture and reader incorrectly used
+whole-package SHA for each observation. The accepted native parser uses the individual
+release's artifact SHA. The corrected reader binds all 43 accepted release boundaries,
+hashes, intervals and counts; candidate whole-package and normalized revision hashes
+remain separate. All actual acquisition/created fields, NULLs and typed values are retained.
+No database field was rewritten to make the old assertion pass. The first helper remains
+stopped, and no retry ran before the concrete defect was identified, fixed, tested and reviewed.
+ Preserve legitimate Q1 rows: the old reconstruction's
+Q1 rehearsal exclusion is historical and cannot be carried into this reconciliation.
+Equal normalized import checksums do not prove equal native acquisition metadata.
+Use a bounded read-only transaction respecting committed WAL, not immutable access to the
+active database. Reconcile only the required native rows before updating a separate qualified
+copy; preserve the sealed old proof. Other final deltas still need stopped-state reconciliation.
+
+For Google retirement, replace only the actual uses required by the approved delivery.
+Neither the eighteen existing holds nor the #145 cutover require eighteen one-for-one
+replacement series. Physical Google deletion, Learning Ledger and PAPER activation retain
+their separate owner decisions. The original 34 requirements and eight Data Foundation
+DoD points remain unchanged.
+
+## Finance schema-100 rollback compatibility — historical preparation
+
+Corporate-action preparation (2026-12-04) is Git-only. On 2026-12-10 the source proof
+was extended from the original PR146 checkpoint to the exact deployed WIKI successor
+`f18d827b50a8be0aef952fc2186fe1e520c30309` while retaining the original preparation test.
+The API still installs through schema 99, and the WIKI result was verified through Learning API.
+The corporate action pilot remains unexecutable; full-volume recovery is unresolved.
+
+On 2026-12-13 the Git-only proof also passed against exact deployed main
+`aaca9df06350605a337efbd0e195a501ec668bc7`. The current source plan pins the four
+corporate-action files and resolves the accepted prior STANDARD composition, including WIKI
+GOOG and cash-dividend settlement. A separate read-only probe verified both healthy current
+images and the completed STANDARD receipt chain on BigBrain. The pilot plan stays source-only.
+The owner-directed Google retirement
+preview verified the known references and reported incomplete broader coverage. Permitted full
+backup, isolated restoration and schema rollback evidence on an actual current-baseline copy
+are still open.
+
+On 2026-12-15 the existing STANDARD source composer was verified for the isolated
+reader drill. It reconstructs the exact rollback and schema-100 candidate archives
+from the same reviewed plan, with only the four corporate-action blobs different.
+The current production reader remains `3154308fc79fc518708e705031eaeb95a5f28816`.
+The Git-only plan is revalidated by the composer. Modified plans and normal latency
+release admission of the pilot are rejected. The checks read no live receipts or
+volumes and grant no migration execution.
+
+Original Git-only source plan:
+`python3 scripts/deploy-standard.py --revision 669696cbc756071f285a9664c3c8411c650e2033 --finance-corporate-actions-plan --source-plan`.
+It pins exactly four API blobs on PR146 `8c69b190798609b9daf6ab2e683b46456ad66b9f`,
+reuses the compatibility source contract and rejects runtime/execute options before host reads.
+The existing receipt validator now recognizes the PR146 compatibility hop, requiring completed
+prior receipts, composition/archive/build/base-image identity and unchanged Web. A separate
+read-only check of the actual BigBrain PR146 image and completed receipt chain passed on
+2026-12-04. The Git-only plan itself reads no runtime state.
+
+There is **no pilot execute path**: disabled acquisition still installs schema 100 at startup.
+STANDARD's six-database backup excludes Finance; its API probe uses empty Finance tmpfs, and
+`same_data` rejects schema changes. Those checks cannot establish migration/recovery safety.
+Before a future checked execute path: separately authorize the restricted EODHD copy scope;
+retain a hashed, provider-tagged full pre-migration Finance snapshot in protected inventory;
+prove isolated restore, schema/data versions, evidence counts, provenance, checksum and applicable
+retention/deletion requirements; then test candidate migration/restart and PR146 reader rollback
+against that restored data. Bind authentic PR146 image/receipt proof and current recovery evidence
+to the accepted candidate before any separately authorized release. See the
+[snapshot contract](../backup-restore/README.md#befintligt-modulunderlag) and
+[Finance provenance contract](../../architecture/finance/market-data-memory-and-provenance.md).
+No new copy scope, approval mechanism or build/recovery implementation is introduced here.
 
 The STANDARD API-only runner can deploy the compatibility API from the verified WIKI preview
 release `d2368654baaf5db0e63055bd8cbafabb8ce9ff31`. It validates the existing WIKI release

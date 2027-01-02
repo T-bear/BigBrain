@@ -71,7 +71,68 @@ not a claim of uninterrupted collection, complete archive coverage or zero gaps.
 No collection job or provider request was started by the read. Response proof
 SHA-256: 02fbee5122bf1adc28b09f1d037887da536cede66dd8621a51c2129853829b8a.
 
-#145 remains source-only at a242b9f. The existing full isolated schema-99 recovery,
+#145 preparation now binds the actual b792724 predecessor (source checkpoint c1f3041),
+with main integrated and the later #177/#178/#179 protections preserved. Twenty-two
+focused source/recovery-plan cases pass; execution remains disabled while the bounded
+cutover path is prepared. The native seven-pack export and closed-copy all-field
+comparison have 29 isolated cases PASS; actual current metadata comparison is not yet
+performed. [Current cutover scope](operations/deployment/README.md#finance-145-cutover-preparation--current-b792-baseline-2026-12-30).
+The native-contract fix at integrated b74d80d passed all six CI52967926648 jobs and
+independent review. Actual readonly export now captured all seven imports: 7 candidate
+rows, 7 revision rows and 1,118 observations, full native metadata preserved. Package
+SHA-256: 5e492ff7163f2bb1bed0ff36336f484e1efa63fe21f8812bccfe2a37cb1518ad.
+Complete comparison found all these rows missing from the protected old qualified input;
+no metadata parity or final production reconciliation is claimed. A separate schema99 working copy is now COMPLETE with exactly1,132 inserted rows:
+7 candidates/7 revisions/1,118 observations, all native fields matching the captured input.
+SHA-256:6ef7a38d721f2bfe35c0659e888fedbc99984e41423857364b2204e7af366acb;
+complete receipt438b686c8f33de95e513c7460b8dbf2344cf874028b624fa7db8054234310226.
+Schema/history/actualsequence and sealedold5bf input are preserved. Builder a36256f:
+all6CI53093314647 jobs and87 integrated cases PASS. Current non-macro/final stopped
+reconciliation and executable145release remain; this is not production approval.
+The first stopped helper and diagnostic are retained. Their concrete reader/fixture error
+confused per-release observation hash with whole-package hash; the corrected 43 release
+bindings were checked against accepted artifacts and actual native C# code.
+The b792 binary step separately passed two starts each against existing small schema-100
+GovInfo/action fixtures with twelve selected tables' typed identities and source hashes
+preserved. Binary proof SHA-256: f5c246db078c2b544ecdd556c6336d334db1e87779e688761dcb1ce61fe5869f.
+This is not final production reconciliation or a new full restore.
+A new bounded readonly Jan1 check found enabled/Healthy cadence, reliable clock,
+last successful acquisition2027-01-01T00:26:25.9089646Z and latest canonical session
+2026-12-31 (response SHA81e37e37e37f68965becfd8d2b6689541fcf89b6ae248c01f8f7c064b4a3a31b).
+The new macro-qualified copy still ends2026-12-24 for all eight EODHD/Free instruments.
+This is an observed current EODHD/dependency freshness gap, not a future hypothesis;
+bounded EODHD-delta reconciliation is now the next input task. Copy freshness report
+SHA7887f29aced6cd46319a89e4bc2c28a1e4846b2a1a1ad53f96938293746f3ba5.
+The macro field match is preserved and does not need another full restoration.
+The bounded readonly EODHD key/state transport is independently approved at b69fabc;
+26 integrated fixtures PASS and the actual closed-copy metadata preflight completed in
+2.21s without event/result bodies. The first actual source capture stopped at the combined five-second/two-MB budget
+check; no complete source keyset was emitted. The approved bounded diagnostic then
+observed723251bytes below2MB and5.01553s above the5s deadline: TIME is verified.
+The diagnostic helper is stopped with verified after-identities and the same b792 API
+remains healthy. Native delta application is pending; this is not production authority.
+The cutover code separately passed independent review at4a42ada (80+14 focused cases);
+its producer/consumer path mismatch is corrected. The explicit unchanged-query budget
+diagnostic at7c5f766 is independently approved with39 focused cases PASS. The fixed15s
+budget atcb75abb is independently approved with42 cases PASS;7 integrated stopped-source
+consumer cases also PASS. The actual15s run completed inventory but then stopped
+at2003023 cumulative inventory+header bytes after8.46993s while classifying lineage
+headers. No complete source scope was emitted. The separate fixed16MB header-read
+account at6da66db is independently approved (50 cases and actual producer/consumer
+fixture PASS), preserving2MB inventory/value/input/output caps and the same15s
+deadline. Its actual run is SCOPE_CAPTURED:32 revisions,4 features,298 EODHD-only
+backtests,12 robustness evaluations,4 research runs,96 each predictions/outcomes/risk
+rows and32 acquisitions are identified. One additional native backtest is the existing
+held Google-GOOG retirement dependency and stays outside the qualified delta. This is
+metadata qualification only; native row entitlement, dependency closure and apply remain
+pending. CI53210247863 for6df4a03 completed SUCCESS.
+The two temporary historical-scheduler disable flags are corrected in reviewed92af9c5
+(81 Python+14 readback+1 actual compiled worker guard PASS). Stable final SOURCE and
+current eligible observation-table coverage remain pending before production approval.
+The full operational package still
+requires actual native EODHD export/apply and final reconciliation.
+
+The existing full isolated schema-99 recovery,
 schema-100 migration/reopen, committed-WAL and same-store binary-rollback proofs
 retain their exact-input scope. Two bounded all-field comparisons now match 34
 small OLD-input tables (358 rows, 229 columns); the old isolated two-counter pair
@@ -83,8 +144,10 @@ check stopped after 494 classified headers at an unclassified feature reference.
 A separate one-header context identifies an IWM native ETF route that derives its
 feature in memory without a stored feature_revisions row; absence from that table
 is not automatically an orphan. Exact row-lineage checksum binding and complete
-header coverage remain unverified. Complete all-table/JSON lineage, large result
-archives, current deltas and final stopped reconciliation remain open.
+header coverage remain unverified. Exhaustive all-table/JSON lineage and large-result coverage remain unverified, not
+new delivery criteria. The retained native ETF proof binds the selected run/feature
+checksum tuple; its actual stored row body has not been read. Current required deltas
+and final stopped reconciliation remain operational cutover conditions.
 [Exact input/evidence scope](operations/backup-restore/README.md#qualified-old-input-field-and-counter-comparisons--2026-12-29).
 
 The final qualified projection must include all seven admitted #177 vintages,
@@ -199,6 +262,16 @@ scheduler completed its 02:31 UTC cycle. Existing data, source decisions and qua
 recorded in the [verified inventory](architecture/finance/dataset-intake-quarantine.md#extended-market-memory--archived-data-verified-on-2026-12-03)
 and [provider selection](architecture/finance/market-data-provider-selection.md#extended-market-memory--source-decision-2026-12-03).
 This is runtime evidence for the existing release. BB-045/073/082 remain open.
+
+## Finance — WIKI preview in production, 2026-12-03
+
+[PR144](https://github.com/T-bear/BigBrain/pull/144) was released through STANDARD from main
+`d2368654baaf5db0e63055bd8cbafabb8ce9ff31`, with green
+[candidate CI](https://github.com/T-bear/BigBrain/actions/runs/47142732161) and
+[merge CI](https://github.com/T-bear/BigBrain/actions/runs/47144166025). The healthy running API
+reproduced both WIKI backtest checksums across 391 sessions. EODHD cadence and deterministic research
+reported a healthy completed cycle with all eight instruments and ready feature lineage, and
+the Web container kept its existing identity. The [archive evidence and limits](architecture/finance/dataset-intake-quarantine.md#bounded-model-free-wiki-replay) apply.
 
 ## Syntetisk TEST — 2026-11-14
 

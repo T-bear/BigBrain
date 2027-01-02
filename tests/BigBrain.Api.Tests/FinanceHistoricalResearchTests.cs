@@ -293,7 +293,7 @@ public sealed class FinanceHistoricalResearchTests
         await memory.RunRecurringResearchAsync(1, grant.ReasonerIdentity, clock, (input, _) => Task.FromResult(Proposal(input)), CancellationToken.None);
         db.Execute("UPDATE observations SET close='101' WHERE session_date='2014-01-02'");
         Assert.Throws<InvalidDataException>(() => db.Memory().ReadRecurringResearchProgram());
-        Assert.Equal(99, FinanceSchemaMigrator.State(db.Path).CurrentVersion);
+        Assert.Equal(FinanceSchemaMigrator.LatestVersion, FinanceSchemaMigrator.State(db.Path).CurrentVersion);
     }
 
     [Theory]

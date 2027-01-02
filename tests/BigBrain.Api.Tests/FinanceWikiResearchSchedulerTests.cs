@@ -62,7 +62,7 @@ public sealed class FinanceWikiResearchSchedulerTests
         Assert.Equal(0L, db.Scalar("SELECT COUNT(*) FROM robustness_evaluations"));
         Assert.Equal(0L, db.Scalar("SELECT COUNT(*) FROM shadow_predictions"));
         Assert.Equal(0L, db.Scalar("SELECT COUNT(*) FROM recurring_research_program"));
-        Assert.Equal(99L, db.Scalar("SELECT MAX(version) FROM finance_schema_migrations"));
+        Assert.Equal((long)FinanceSchemaMigrator.LatestVersion, db.Scalar("SELECT MAX(version) FROM finance_schema_migrations"));
     }
 
     [Theory]
