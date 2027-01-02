@@ -38,6 +38,7 @@ METADATA = {
 HELD_GOOGLE = 'backtest-75a9d3296e3f9228'
 MAX_RUNTIME_ROWS = 100
 MAX_RUNTIME_BYTES = 2_000_000
+OPERATIONS_CLOCKS = frozenset(('last_scheduler_evaluation_utc', 'last_success_utc', 'updated_utc'))
 
 
 class Incomplete(ValueError):
@@ -188,29 +189,50 @@ def runtime_identity(conn, scope, budget, table, baseline):
     keys = [row[1] for row in sorted(layout, key=lambda row: row[5]) if row[5]]
     need(tuple(names) == RUNTIME[table] and keys and not any(row[6] for row in layout),
          'RuntimeLayoutInvalid')
-    # Admission is capped before a complete native identity can be reported.
-    rows = list(conn.execute('SELECT ' + ','.join(map(q, names)) + ' FROM main.' + q(table)
-                            + ' ORDER BY ' + ','.join(q(key) + ' COLLATE BINARY' for key in keys)
-                            + ' LIMIT ?', (MAX_RUNTIME_ROWS + 1,)))
-    need(len(rows) <= MAX_RUNTIME_ROWS, 'RuntimeAdmissionRowsExceeded')
+    # Admission is checked WHILE streaming. Never materialize up to 100 unknown
+    # 2MB JSON rows first; at most one native row and sanitized metadata remain.
+    cursor = conn.execute('SELECT ' + ','.join(map(q, names)) + ' FROM main.' + q(table)
+                          + ' ORDER BY ' + ','.join(q(key) + ' COLLATE BINARY' for key in keys)
+                          + ' LIMIT ?', (MAX_RUNTIME_ROWS + 1,))
     header = {'format': 'finance-table-identity-v1', 'table': table, 'columns': names, 'primaryKey': keys}
-    digest, size, coded = hashlib.sha256(), 0, []
-    for value in (header, *[[scope.typed(item) for item in row] for row in rows]):
+    digest, size, count, metadata = hashlib.sha256(), 0, 0, []
+    def append(value):
+        nonlocal size
         body = scope.encoded(value)
         size += len(body)
         need(size <= MAX_RUNTIME_BYTES, 'RuntimeAdmissionBytesExceeded')
         digest.update(len(body).to_bytes(8, 'big')); digest.update(body)
         budget.add(None)
-        if value is not header:
-            need(all(row_key[0] != 'null' for row_key in
-                     [value[names.index(key)] for key in keys]), 'RuntimeNullKey')
-            coded.append(value)
-    identity = {**header, 'rowCount': len(rows), 'sha256': digest.hexdigest()}
-    match = (identity['sha256'] == baseline['sha256'] and len(rows) == baseline['rowCount']
+    append(header)
+    for row in cursor:
+        count += 1
+        need(count <= MAX_RUNTIME_ROWS, 'RuntimeAdmissionRowsExceeded')
+        need(all(row[names.index(key)] is not None for key in keys), 'RuntimeNullKey')
+        append([scope.typed(item) for item in row])
+        metadata.append(runtime_row_metadata(scope, table, names, keys, row))
+    identity = {**header, 'rowCount': count, 'sha256': digest.hexdigest()}
+    match = (identity['sha256'] == baseline['sha256'] and count == baseline['rowCount']
              and names == baseline['columns'] and keys == baseline['primaryKey'])
     return {'identity': identity, 'matchesQualifiedBaseline': match,
             'disposition': 'REUSE_BASELINE' if match else 'QUALIFICATION_DISPOSITION_REQUIRED',
-            'currentRowMetadata': [] if match else [runtime_row_metadata(scope, table, names, keys, row) for row in rows]}
+            'currentRowMetadata': [] if match else metadata}
+
+
+def operations_changes(captured, current, scope):
+    # The source of comparison is the captured SOURCE163e row, not the older
+    # qualified baseline. ADR0036 permits exactly these three heartbeat clocks.
+    columns = list(scope.STATES['research_operations'])
+    before = captured['result']['currentInventory']
+    need(list(before['stateColumns']['research_operations']) == columns
+         and len(before['stateHeaders']['research_operations']) == 1, 'CapturedOperationsInvalid')
+    rows = current['stateHeaders']['research_operations']
+    if len(rows) != 1 or list(current['stateColumns']['research_operations']) != columns:
+        return ['singleton']
+    original = before['stateHeaders']['research_operations'][0]
+    need(len(original) == len(columns), 'CapturedOperationsInvalid')
+    need(len(rows[0]) == len(columns), 'CurrentOperationsInvalid')
+    return [column for index, column in enumerate(columns)
+            if column not in OPERATIONS_CLOCKS and original[index] != rows[0][index]]
 
 
 def qualify(conn, baseline, captured, runtime_baseline, scope):
@@ -232,9 +254,13 @@ def qualify(conn, baseline, captured, runtime_baseline, scope):
     compared = ('newParentKeys', 'newEodhdRevisionCandidates', 'eodhdOnlyScienceCandidates',
                 'nonEodhdScienceExcluded', 'mixedScienceRejected', 'featureDependencyUnresolved')
     changed = [field for field in compared if fresh[field] != previous[field]]
+    protected_operations = operations_changes(captured, current, scope)
+    if protected_operations:
+        changed.append('researchOperationsProtectedFields')
     if changed:
         result = {'format': 'finance-eodhd-native-qualification-v1', 'status': 'OBSERVED_SCOPE_CHANGED',
-                  'changedScopeFields': changed, 'currentInventory': current, 'freshScope': fresh,
+                  'changedScopeFields': changed, 'protectedOperationsFieldsChanged': protected_operations,
+                  'currentInventory': current, 'freshScope': fresh,
                   'runtimeTables': runtime, 'runtimeDispositionComplete': all(value['matchesQualifiedBaseline'] for value in runtime.values()),
                   'sourceSnapshotCoherent': True, 'fullNativeRowsExported': False,
                   'researchDependencyClosureVerified': False, 'observationEntitlementRowCheck': 'PENDING',

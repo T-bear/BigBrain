@@ -23,7 +23,10 @@ class QualificationTransportTests(unittest.TestCase):
         self.fixture = fixtures.NativeQualificationTests()
         self.fixture.setUp()
         self.package = {'baseline': self.fixture.baseline,
-                        'captured': {**self.fixture.captured, 'result': {'scope': self.fixture.captured['result']['scope']}},
+                        'captured': {**self.fixture.captured, 'result': {'scope': self.fixture.captured['result']['scope'],
+                            'currentInventory': {
+                                'stateColumns': {'research_operations': fixtures.scope.STATES['research_operations']},
+                                'stateHeaders': {'research_operations': self.fixture.captured['result']['currentInventory']['stateHeaders']['research_operations']}}}},
                         'runtimeBaseline': self.fixture.runtime_base}
         self.report = {'format': 'finance-eodhd-native-metadata-source-v1', 'status': 'METADATA_CAPTURED',
                        'result': self.fixture.qualify()}

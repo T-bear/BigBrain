@@ -13,7 +13,7 @@ import re
 import types
 
 SCOPE_TRANSPORT_SHA = 'bfe41846c7e98170aabbe59d944ca406c585d4d6b2dcec93a516f3ffd5bf34ad'
-QUALIFIER_SHA = '8ffd814bff4bf85e503b9738c5b84e20c2daa0f7d0f52e502b7a7ea22fab5bad'
+QUALIFIER_SHA = '71079a62f878a3405886a0cf9620aea7d845029471cce50ff8919e9bafbf0395'
 BASE_PROOF = Path('/tmp/finance145-closed-key-inventory-preflight-20270101.json')
 BASE_PROOF_SHA = 'f793bcb78d47cea7f768f970695d8faeeb4b54c2fb6b695a7959687d70baca7b'
 RUNTIME_PROOF = Path('/tmp/finance145-isolated-small-metadata-field-parity-20261229.json')
@@ -72,8 +72,12 @@ def inputs():
     runtime = qualifier.runtime_baseline_from_proof(read_pinned(RUNTIME_PROOF, RUNTIME_PROOF_SHA, 65536))
     # Do not transfer duplicate captured inventory; its exact whole SHA remains
     # intent-bound. Only previous scope is used as the observed selection boundary.
+    operations = captured['result']['currentInventory']
     package = {'baseline': base['inventory'], 'captured': {**captured,
-               'result': {'scope': captured['result']['scope']}}, 'runtimeBaseline': runtime}
+               'result': {'scope': captured['result']['scope'], 'currentInventory': {
+                   'stateColumns': {'research_operations': operations['stateColumns']['research_operations']},
+                   'stateHeaders': {'research_operations': operations['stateHeaders']['research_operations']}}}},
+               'runtimeBaseline': runtime}
     return package, receipt['api']
 
 
@@ -165,6 +169,9 @@ def run(folder, call=transport.docker, call_input=previous.docker_stdin):
               'api': before, 'baselineSha256': previous.BASE_SHA,
               'baselineInventoryProofSha256': BASE_PROOF_SHA, 'runtimeBaselineProofSha256': RUNTIME_PROOF_SHA,
               'priorScopeSha256': CAPTURE_SHA, 'priorScopeReceiptSha256': CAPTURE_RECEIPT_SHA,
+              'capturedOperationsFieldPath': ['result', 'currentInventory', 'stateHeaders', 'research_operations'],
+              'capturedOperationsColumns': package['captured']['result']['currentInventory']['stateColumns']['research_operations'],
+              'capturedOperationsProjectionSha256': hashlib.sha256(collector.encoded(package['captured']['result']['currentInventory'])).hexdigest(),
               'qualifierSha256': QUALIFIER_SHA, 'collectorSha256': previous.COLLECTOR_SHA,
               'scopeTransportSha256': SCOPE_TRANSPORT_SHA, 'transportSha256': previous.TRANSPORT_SHA,
               'inputSha256': hashlib.sha256(body_input).hexdigest(), 'inputBytes': len(body_input),

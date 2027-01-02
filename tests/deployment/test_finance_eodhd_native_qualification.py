@@ -213,6 +213,42 @@ class NativeQualificationTests(unittest.TestCase):
         result = self.qualify()
         self.assertIn('fresh-clock', json.dumps(result['currentInventory']['stateHeaders']['research_operations']))
 
+    def test_all_three_exact_operations_clocks_may_change_since_capture(self):
+        self.writer.execute("UPDATE research_operations SET last_scheduler_evaluation_utc='fresh-scheduler',last_success_utc='fresh-success',updated_utc='fresh-update'")
+        self.writer.commit()
+        self.assertEqual('METADATA_QUALIFIED', self.qualify()['status'])
+        self.assertEqual({'last_scheduler_evaluation_utc', 'last_success_utc', 'updated_utc'}, set(native.OPERATIONS_CLOCKS))
+
+    def test_operations_failure_fields_since_capture_require_explicit_disposition(self):
+        for column, value in (('last_failure_utc', 'new-failure-time'),
+                              ('consecutive_operational_failures', 2), ('last_failure_reason', 'new-failure-reason')):
+            with self.subTest(column=column):
+                self.writer.execute('UPDATE research_operations SET ' + column + '=?', (value,))
+                self.writer.commit()
+                result = self.qualify()
+                self.assertEqual('OBSERVED_SCOPE_CHANGED', result['status'])
+                self.assertIn(column, result['protectedOperationsFieldsChanged'])
+                self.assertFalse(result['researchDependencyClosureVerified'])
+                self.writer.execute('UPDATE research_operations SET ' + column + '=NULL')
+                self.writer.commit()
+
+    def test_operations_comparison_uses_captured_source_not_old_qualified_baseline(self):
+        self.writer.execute("UPDATE research_operations SET last_failure_reason='captured-source-reason'")
+        self.writer.commit()
+        self.captured = self.capture()
+        self.writer.execute("UPDATE research_operations SET updated_utc='new-clock-only'")
+        self.writer.commit()
+        self.assertEqual('METADATA_QUALIFIED', self.qualify()['status'])
+        self.writer.execute("UPDATE research_operations SET last_failure_reason='later-reason'")
+        self.writer.commit()
+        self.assertEqual('OBSERVED_SCOPE_CHANGED', self.qualify()['status'])
+
+    def test_operations_singleton_drift_never_qualifies(self):
+        self.writer.execute('UPDATE research_operations SET singleton=2')
+        self.writer.commit()
+        with self.assertRaises(ValueError):
+            self.qualify()
+
     def test_wal_snapshot_remains_coherent_when_writer_commits_after_first_inventory(self):
         c = self.fixture.read_connection()
         try:
@@ -311,6 +347,27 @@ class NativeQualificationTests(unittest.TestCase):
         self.writer.commit()
         with self.assertRaisesRegex(native.Incomplete, 'RuntimeAdmissionRowsExceeded'):
             self.qualify()
+
+    def test_runtime_two_megabyte_cap_stops_cursor_before_100_large_json_rows(self):
+        c = self.fixture.read_connection()
+        consumed = []
+        raw = 'x' * 1_100_000
+        class StreamingConnection:
+            def execute(inner, sql, args=()):
+                if sql.startswith('SELECT ') and 'FROM main."market_observation_receipts"' in sql:
+                    def rows():
+                        for ordinal in range(100):
+                            consumed.append(ordinal)
+                            yield ('receipt-' + str(ordinal), 'logical', ordinal, 'checksum', raw)
+                    return rows()
+                return c.execute(sql, args)
+        try:
+            with self.assertRaisesRegex(native.Incomplete, 'RuntimeAdmissionBytesExceeded'):
+                native.runtime_identity(StreamingConnection(), scope, scope.Budget(),
+                                        'market_observation_receipts', self.runtime_base['market_observation_receipts'])
+            self.assertEqual([0, 1], consumed)
+        finally:
+            c.close()
 
     def test_runtime_admission_still_enforces_two_megabytes(self):
         self.writer.execute("UPDATE market_observation_receipts SET receipt_json=?", ('x' * 2_000_001,))
