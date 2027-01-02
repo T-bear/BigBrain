@@ -224,7 +224,15 @@ WikiHistorical and EtfHistorical schedulers enabled, maintenancepause=false and 
 ObservationRuntime/AlpacaDailyObservation enabled on the same unchanged b792 API.
 The scheduler writes evaluation timestamps before maintenance/due checks; configuration
 is bound once and there is no existing hotpause endpoint. A captured SOURCE inventory
-is a snapshot, not proof it will remain unchanged until stop. In addition, the temporary
+is a snapshot, not proof it will remain unchanged until stop. [ADR0036](../../adr/0036-finance-autonomous-research-operations-recovery.md)
+does not require last_scheduler_evaluation_utc, last_success_utc and updated_utc to
+remain frozen while the source runs. Their final values still belong in the qualified
+copy. The minimal pending implementation extends the existing stopped-source counter
+bridge with exactly one operations-row refresh in the NEW99input: copy those three
+SOURCE values only after verified stop, retain exact singleton/failure/incident/science/
+policy/recovery comparisons, record separate raw capture/stopped hashes and the final
+whole-input hash. This introduces no hotpause platform or additional owner decision;
+the privileged change still requires tests and focused independent review. In addition, the temporary
 startup environment had omitted the two nested scheduler disable flags even though
 the worker exits only when all three flags are false. That exact two-setting fix is
 independently approved at92af9c51743e9b28c196f85fd5a9ac5d28acb5ed, tree
@@ -232,8 +240,11 @@ independently approved at92af9c51743e9b28c196f85fd5a9ac5d28acb5ed, tree
 readback and1 compiled actual SchedulerWorker guard test PASS. Paused candidate and
 paused b792 recovery now disable all three flags; permanent/reopen settings preserve
 the whole original environment with only the declared DB path changed. This does not
-claim a stable incumbent SOURCE or complete native data. The two observation workers
-can write four same-database receipt/clock/mapping tables outside the16-parent inventory.
+claim a stable incumbent SOURCE or complete native data. ObservationRuntime is the hosted
+worker and is disabled by the existing temporary setting. AlpacaDaily is a transport
+configuration, not a second hosted worker. The separate finance-alpaca-daily-once CLI
+remains a writing start path covered by the existing exclusive operator inventory. These
+paths can write four same-database receipt/clock/mapping tables outside PARENTS16.
 Their actual current delta/eligibility remains UNKNOWN and needs bounded disposition;
 no global completeness or new full-archive requirement is inferred from enabled flags.
 
